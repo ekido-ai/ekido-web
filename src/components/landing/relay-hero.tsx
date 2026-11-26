@@ -3,13 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BadgeCheck, Gamepad2, Laptop, RotateCcw, Smartphone } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useMotionOn, useSeen } from "@/components/motion/use-seen";
 import { cx } from "@/components/ui/cx";
 
 /*
  * The landing page's one moving moment: Ekido's idea in eight seconds. A gaming PC trains a small model, drops out,
  * and the sash (the job) passes to a laptop, which carries on from the last checkpoint. The model then has to pass the
  * customer's test and beat the untrained model. It is an illustration, labelled as one; the real recording is further
- * down the page. It plays once, can be replayed, and shows the finished state straight away with reduced motion.
+ * down the page. It plays once, when half of it is on screen (it sits below the fold, so playing on load meant it had
+ * usually finished before anyone saw it), can be replayed, and shows the finished state straight away with reduced
+ * motion.
  */
 
 type Phase = "pc" | "dropped" | "laptop" | "checking" | "passed";
@@ -29,27 +32,31 @@ export function RelayHero() {
   const [phase, setPhase] = useState<Phase>("pc");
   const [run, setRun] = useState(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const box = useRef<HTMLElement>(null);
+  const seen = useSeen(box, 0.5);
+  const motion = useMotionOn();
 
   const play = useCallback(() => {
     timers.current.forEach(clearTimeout);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!motion) {
       setPhase("passed");
       return;
     }
     setPhase("pc");
     setRun((r) => r + 1);
     timers.current = TIMELINE.slice(1).map(([p, at]) => setTimeout(() => setPhase(p), at));
-  }, []);
+  }, [motion]);
 
   useEffect(() => {
+    // With motion off there is nothing to wait for: show the finished state at once.
+    if (motion && !seen) return;
     // Start on the next tick, not inside the effect itself (react-hooks/set-state-in-effect).
     const first = setTimeout(play, 0);
-    const pending = timers.current;
     return () => {
       clearTimeout(first);
-      pending.forEach(clearTimeout);
+      timers.current.forEach(clearTimeout);
     };
-  }, [play]);
+  }, [play, motion, seen]);
 
   const order: Phase[] = ["pc", "dropped", "laptop", "checking", "passed"];
   const reached = (p: Phase) => order.indexOf(phase) >= order.indexOf(p);
@@ -64,7 +71,7 @@ export function RelayHero() {
   ];
 
   return (
-    <figure className="relative" aria-label={t("aria")}>
+    <figure ref={box} className="relative" aria-label={t("aria")}>
       <div className="theme-dark device grain relative overflow-hidden p-5 sm:p-7">
         <div className="flex items-center justify-between gap-3 text-sm">
           <span className="font-medium text-ink">{t("job")}</span>
