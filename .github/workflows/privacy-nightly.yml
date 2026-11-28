@@ -28,7 +28,7 @@ jobs:
       - name: Privacy test against staging
         run: npx playwright test e2e/privacy.e2e.ts --reporter=list --trace=off
         env:
-          E2E_BASE_URL: https://ekido-staging.duckdns.org
+          E2E_BASE_URL: https://staging.ekido.xyz
           # Optional: with it, the test also checks provider names, ids and keys from the operator's /providers list.
           EKIDO_OPERATOR_TOKEN: ${{ secrets.EKIDO_OPERATOR_TOKEN }}
       # Only the redacted findings (kind, place, sha256 tag). Never playwright-report or test-results: their HTML,

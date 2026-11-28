@@ -146,7 +146,7 @@ export default function ProvidePage() {
   const [busy, setBusy] = useState(25);
   const [sha, setSha] = useState<string | null>(null);
   const [kitBytes, setKitBytes] = useState<number | null>(null);
-  const origin = useSyncExternalStore(noSubscribe, () => window.location.origin, () => "https://ekido.duckdns.org");
+  const origin = useSyncExternalStore(noSubscribe, () => window.location.origin, () => "https://ekido.xyz");
 
   useEffect(() => {
     fetch("/ekido-provider-kit.sha256").then((r) => (r.ok ? r.text() : null)).then((t) => setSha(t?.split(/\s+/)[0] ?? null)).catch(() => {});
@@ -283,7 +283,7 @@ export default function ProvidePage() {
               ) : (
                 <p className="rounded-lg border border-line bg-surface-2 p-3 text-sm text-ink">
                   {t.rich("steps.join.localNet", {
-                    link: (c) => <a className="underline underline-offset-4" href="https://ekido.duckdns.org/provide">{c}</a>,
+                    link: (c) => <a className="underline underline-offset-4" href="https://ekido.xyz/provide">{c}</a>,
                   })}
                 </p>
               )}
