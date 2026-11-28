@@ -17,7 +17,7 @@ The live direction, decided with Piyush after several rounds. **A professional c
 
 # The Sash
 
-The design direction for ekido.duckdns.org, written before the 17 Nov 2026 redesign and revised the same day: the first draft (numbered legs, full-width bands, a scroll-drawn rail) read like scrolling through slides, so the page now works like a product site. When a design decision is hard, this page decides it; when it can't, add the missing sentence here first.
+The design direction for ekido.xyz, written before the 17 Nov 2026 redesign and revised the same day: the first draft (numbered legs, full-width bands, a scroll-drawn rail) read like scrolling through slides, so the page now works like a product site. When a design decision is hard, this page decides it; when it can't, add the missing sentence here first.
 
 Ekido is a relay, and the page is the race. A visitor runs it from top to bottom, and the sash, the job itself, is passed from section to section. Each section is one leg. The design's job is to make that baton pass feel physical and inevitable, so that by the end the visitor has watched a job travel from a description to a model they own.
 

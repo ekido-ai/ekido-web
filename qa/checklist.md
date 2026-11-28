@@ -1,6 +1,6 @@
 # Staging test checklist
 
-Run this every evening on `https://ekido-staging.duckdns.org`, once on a phone-sized screen (375 px wide, or a real phone) and once on desktop. Mark each line pass or fail in the daily summary comment on the week-1 QA issue. File every failure as an issue in `ekido-ai/Ekido`, using the bug template with the labels `bug` and `week-1`.
+Run this every evening on `https://staging.ekido.xyz`, once on a phone-sized screen (375 px wide, or a real phone) and once on desktop. Mark each line pass or fail in the daily summary comment on the week-1 QA issue. File every failure as an issue in `ekido-ai/Ekido`, using the bug template with the labels `bug` and `week-1`.
 
 New lines are added as features land. A line marked *(from day N)* applies only from that day.
 

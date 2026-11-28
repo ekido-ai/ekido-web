@@ -73,13 +73,13 @@ export async function DevelopersSection() {
           {"\n\n"}
           <span className="text-muted"># Who am I, and which organisations can this key use?</span>
           {"\n"}
-          <span className="text-ink">curl https://ekido.duckdns.org/sepolia/v1/me \</span>
+          <span className="text-ink">curl https://ekido.xyz/sepolia/v1/me \</span>
           {"\n"}
           <span className="text-ink">{"  "}-H &quot;Authorization: Bearer $EKIDO_KEY&quot;</span>
           {"\n\n"}
           <span className="text-muted"># What did my model save me? Every figure links to its evidence.</span>
           {"\n"}
-          <span className="text-ink">curl https://ekido.duckdns.org/sepolia/v1/models/$MODEL_ID/savings-report \</span>
+          <span className="text-ink">curl https://ekido.xyz/sepolia/v1/models/$MODEL_ID/savings-report \</span>
           {"\n"}
           <span className="text-ink">{"  "}-H &quot;Authorization: Bearer $EKIDO_KEY&quot;</span>
         </pre>

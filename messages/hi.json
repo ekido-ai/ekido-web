@@ -2195,7 +2195,7 @@
         "cpu": "CPU only",
         "nameBad": "Use letters, numbers, spaces, dots, hyphens or underscores.",
         "copy": "Copy join command",
-        "localNet": "This copy of the site runs the local demo network. To join the public test network, open this page on <link>ekido.duckdns.org</link>.",
+        "localNet": "This copy of the site runs the local demo network. To join the public test network, open this page on <link>ekido.xyz</link>.",
         "key": "The first run creates your key in <code>~/.ekido/provider.key</code> (a key made by an earlier version of the kit keeps working) and prints only your address. Never share that file."
       },
       "paid": {

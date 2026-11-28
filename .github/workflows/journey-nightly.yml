@@ -28,5 +28,5 @@ jobs:
       - name: Journey against staging
         run: npx playwright test e2e/journey.e2e.ts --project=desktop --reporter=list --trace=off
         env:
-          E2E_BASE_URL: https://ekido-staging.duckdns.org
+          E2E_BASE_URL: https://staging.ekido.xyz
           JOURNEY_SESSION: ${{ secrets.JOURNEY_SESSION }}
