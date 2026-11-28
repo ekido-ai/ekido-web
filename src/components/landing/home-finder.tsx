@@ -50,12 +50,18 @@ export function HomeFinder() {
     // After mount, so the first render matches the server's.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setCanSpeak(speechCtor() !== null);
-    let live = true;
-    train.recipes().then((list) => live && setRecipes(list)).catch(() => {});
-    return () => {
-      live = false;
-    };
   }, []);
+
+  /*
+   * The recipe list is fetched the first time the visitor asks, never when the page loads: a marketing page makes no API call for a
+   * visitor who has done nothing (ekido-ai/ekido-internal#93). Until it arrives the finder works from its own list and fallback titles.
+   */
+  const loading = useRef(false);
+  function loadRecipes() {
+    if (recipes || loading.current) return;
+    loading.current = true;
+    train.recipes().then(setRecipes).catch(() => {}).finally(() => (loading.current = false));
+  }
 
   const known = useMemo(() => (recipes ? recipes.map((r) => r.recipe_id) : RECIPE_IDS), [recipes]);
   const result: FinderResult | null = useMemo(() => (asked === null ? null : findRecipe(asked, known)), [asked, known]);
@@ -75,11 +81,13 @@ export function HomeFinder() {
 
   function submit(event?: React.FormEvent) {
     event?.preventDefault();
+    loadRecipes();
     setChosen(null);
     setAsked(text);
   }
 
   function pick(sentence: string) {
+    loadRecipes();
     setText(sentence);
     setChosen(null);
     setAsked(sentence);
