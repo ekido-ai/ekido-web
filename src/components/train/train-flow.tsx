@@ -104,6 +104,18 @@ export function TrainFlow() {
     [recipe],
   );
 
+  /** The small demo file for the kirana-shop task (20 training and 20 test examples), read as if the person had chosen it. */
+  async function loadDemo() {
+    setError(null);
+    try {
+      const response = await fetch("/demo/kirana-20-20.csv");
+      if (!response.ok) throw new Error("not found");
+      await readFile(new File([await response.text()], "kirana-demo.csv", { type: "text/csv" }));
+    } catch {
+      setError(t("demoFailed"));
+    }
+  }
+
   async function uploadAndQuote() {
     if (!org || !recipe || !rows) return;
     setBusy(true);
@@ -267,6 +279,14 @@ export function TrainFlow() {
             <p className="rounded-lg border border-warning bg-surface-2 p-3 text-sm text-ink">{t("privacyNote")}</p>
             {recipe.labels.length > 0 && <p className="text-sm text-ink-2">{t("labels", { labels: recipe.labels.join(", ") })}</p>}
             <DropZone accept={[".csv"]} maxBytes={20 * 1024 * 1024} onFile={(f) => void readFile(f)} reading={reading} chosen={file} disabled={busy} />
+            {recipe.recipe_id === "ticket-sorter-hinglish" && (
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-2 p-3">
+                <button type="button" className={buttonStyles("secondary", "md")} disabled={busy || reading !== null} onClick={() => void loadDemo()}>
+                  {t("demoButton")}
+                </button>
+                <p className="text-sm text-ink-2">{t("demoNote")}</p>
+              </div>
+            )}
             {problems.length > 0 && (
               <div role="alert" className="rounded-lg border border-danger bg-surface-2 p-3 text-sm text-ink">
                 <p className="font-semibold">{t("problemsTitle", { count: problems.length })}</p>
