@@ -13,6 +13,10 @@ import { DropZone } from "@/components/platform/drop-zone";
 import { QuoteCard } from "@/components/platform/quote-card";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { parseCsv, rowsForRecipe, train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
+import { checkRows, PROBLEMS_SHOWN, type Problem } from "@/lib/platform/check-rows";
+
+// Recipes that have a ready sample file in /public/samples (synthetic examples, test rows already marked).
+const SAMPLES: Record<string, number> = { "review-sentiment": 600, "ticket-sorter-hinglish": 600 };
 
 /*
  * Tickets C9 and A14's customer side: pick a recipe, bring examples, see the price and the quality bar, pay, and the
@@ -46,6 +50,7 @@ export function TrainFlow() {
   const [rows, setRows] = useState<{ train: Record<string, string>[]; test: Record<string, string>[] } | null>(null);
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [reading, setReading] = useState<string | null>(null);
+  const [problems, setProblems] = useState<Problem[]>([]);
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [step, setStep] = useState<Step>("recipe");
@@ -65,11 +70,16 @@ export function TrainFlow() {
       setError(null);
       setRows(null);
       setFile(null);
+      setProblems([]);
       setReading(file.name);
       try {
         // The drop zone has already refused a wrong type, an empty file and anything over the limit.
         const parsed = rowsForRecipe(parseCsv(await file.text()), recipe);
-        if (parsed.test.length < 20) throw new Error(t("needTest", { have: parsed.test.length }));
+        const found = checkRows(parsed, recipe);
+        if (found.length > 0) {
+          setProblems(found);
+          return;
+        }
         setRows(parsed);
         setFile({ name: file.name, size: file.size });
       } catch (e) {
@@ -78,8 +88,22 @@ export function TrainFlow() {
         setReading(null);
       }
     },
-    [recipe, t],
+    [recipe],
   );
+
+  /** Loads the ready-made sample for this recipe and reads it as if the person had chosen the file. */
+  async function loadSample() {
+    if (!recipe) return;
+    setError(null);
+    try {
+      const response = await fetch(`/samples/${recipe.recipe_id}.csv`);
+      if (!response.ok) throw new Error("not found");
+      const text = await response.text();
+      await readFile(new File([text], `${recipe.recipe_id}-sample.csv`, { type: "text/csv" }));
+    } catch {
+      setError(t("sampleFailed"));
+    }
+  }
 
   async function uploadAndQuote() {
     if (!org || !recipe || !rows) return;
@@ -229,6 +253,26 @@ export function TrainFlow() {
             <p className="rounded-lg border border-warning bg-surface-2 p-3 text-sm text-ink">{t("privacyNote")}</p>
             {recipe.labels.length > 0 && <p className="text-sm text-ink-2">{t("labels", { labels: recipe.labels.join(", ") })}</p>}
             <DropZone accept={[".csv"]} maxBytes={20 * 1024 * 1024} onFile={(f) => void readFile(f)} reading={reading} chosen={file} disabled={busy} />
+            {SAMPLES[recipe.recipe_id] && (
+              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-2 p-3">
+                <button type="button" className={buttonStyles("secondary", "md")} disabled={busy || reading !== null} onClick={() => void loadSample()}>
+                  {t("sampleButton")}
+                </button>
+                <p className="text-sm text-ink-2">{t("sampleNote", { rows: SAMPLES[recipe.recipe_id] })}</p>
+              </div>
+            )}
+            {problems.length > 0 && (
+              <div role="alert" className="rounded-lg border border-danger bg-surface-2 p-3 text-sm text-ink">
+                <p className="font-semibold">{t("problemsTitle", { count: problems.length })}</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5">
+                  {problems.slice(0, PROBLEMS_SHOWN).map((p, i) => (
+                    <li key={i}>{t(p.key, { ...p.values, ...(p.values.split ? { split: t(p.values.split === "test" ? "splitTest" : "splitTrain") } : {}) })}</li>
+                  ))}
+                </ul>
+                {problems.length > PROBLEMS_SHOWN && <p className="mt-1 text-ink-2">{t("problemsMore", { n: problems.length - PROBLEMS_SHOWN })}</p>}
+                <p className="mt-2 text-ink-2">{t("problemsFix")}</p>
+              </div>
+            )}
             {rows && file && (
               <div className="space-y-3">
                 <p className="text-sm text-ink">{t("rowsRead", { file: file.name, train: rows.train.length, test: rows.test.length })}</p>
