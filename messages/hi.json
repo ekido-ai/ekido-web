@@ -1178,7 +1178,20 @@
     "dropAnother": "Choose another file",
     "dropWrongType": "{file} isn't a CSV file. Choose a file that ends in .csv.",
     "dropTooBig": "{file} is larger than {mb} MB. Use fewer or shorter examples.",
-    "dropEmpty": "{file} is empty. Choose the file with your examples."
+    "dropEmpty": "{file} is empty. Choose the file with your examples.",
+    "problemNoTrain": "The file has no training examples.",
+    "problemEmpty": "{split} row {n}: {column} is empty.",
+    "problemLong": "{split} row {n}: {column} is longer than {max} characters.",
+    "problemLabel": "{split} row {n}: {column} must be one of {labels}.",
+    "problemLeak": "{n} test examples also appear in the training examples. The check must use examples the model never saw.",
+    "problemsTitle": "{count, plural, one {1 problem with this file} other {# problems with this file}}",
+    "problemsMore": "…and {n} more.",
+    "problemsFix": "Fix the file and choose it again. Nothing was uploaded.",
+    "splitTrain": "Training",
+    "splitTest": "Test",
+    "sampleButton": "Try it with sample examples",
+    "sampleNote": "Synthetic examples made for this demo, not real customer data. {rows} rows, with the test examples already set aside.",
+    "sampleFailed": "Couldn't load the sample file. Check your connection and try again."
   },
   "job": {
     "title": "Your model",
