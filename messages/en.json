@@ -1195,7 +1195,15 @@
     "splitTest": "Test",
     "sampleButton": "Try it with sample examples",
     "sampleNote": "Synthetic examples made for this demo, not real customer data. {rows} rows, with the test examples already set aside.",
-    "sampleFailed": "Couldn't load the sample file. Check your connection and try again."
+    "sampleFailed": "Couldn't load the sample file. Check your connection and try again.",
+    "signInAtUpload": "Sign in to upload your examples",
+    "signInAtUploadLead": "Enter your email. We send a one-time link, and bring you back here with this task chosen. No password.",
+    "teamAtUploadTitle": "One last thing: name your team",
+    "teamAtUploadLead": "Models and invoices belong to a team. It takes one field.",
+    "teamCreate": "Create team and continue",
+    "teamFailed": "Couldn't create the team. Try again.",
+    "teamName": "Team name",
+    "teamPlaceholder": "Sharma Electronics"
   },
   "job": {
     "title": "Your model",
@@ -2415,5 +2423,55 @@
     "running": "Running four checks…",
     "again": "Check again",
     "lastChecked": "Last checked {at}"
+  },
+  "finder": {
+    "label": "Tell us the job, in your own words",
+    "placeholder": "For example: sort my customer messages into complaints, orders and questions",
+    "find": "Find my job",
+    "examplesLabel": "Or start from one of these",
+    "chips": [
+      {
+        "label": "Kirana shop",
+        "text": "Mere support tickets ko complaint, refund aur order mein baant do"
+      },
+      {
+        "label": "Clinic",
+        "text": "A bot that answers patients' questions about our clinic timings and fees"
+      },
+      {
+        "label": "Online store",
+        "text": "Write product descriptions for my online store from the specs"
+      },
+      {
+        "label": "Accountant",
+        "text": "Read my supplier bills and give me the invoice number, date and total"
+      },
+      {
+        "label": "Restaurant",
+        "text": "Tell me which of my product reviews are positive or negative"
+      }
+    ],
+    "voiceStart": "Speak instead",
+    "voiceStop": "Listening… tap to stop",
+    "voiceFailed": "The microphone didn't work. Type the job instead.",
+    "howNote": "This finds the right job from your words, here in your browser. Nothing you type is sent anywhere.",
+    "found": "This sounds like:",
+    "bring": "You bring: a CSV with the columns {input} and {answer}.",
+    "bar": "Quality bar: {terms}.",
+    "refund": "If the model misses the bar, you get a full refund.",
+    "estimate": "About {total} for {train} training and {test} test examples. A guide: the real price is fixed after you upload.",
+    "estimateLater": "Your fixed price appears after you upload your examples.",
+    "start": "Start with this",
+    "sample": "Or try it first with sample examples",
+    "signInLast": "No sign-up now. You sign in with one email link only when you upload.",
+    "unsure": "Which of these is closest?",
+    "notYet": "Ekido can't do that yet. Today it can sort messages, read invoices, write product descriptions, answer customers' questions or judge review sentiment.",
+    "notYetClosest": "The closest job we have is:",
+    "tooShort": "Say a little more about the job.",
+    "steps": {
+      "say": "Say your job",
+      "price": "See the price and the quality bar",
+      "upload": "Upload examples, sign in with one email link"
+    }
   }
 }

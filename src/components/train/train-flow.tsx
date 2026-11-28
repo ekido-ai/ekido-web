@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -10,6 +9,9 @@ import { cx } from "@/components/ui/cx";
 import { Panel } from "@/components/ui/panel";
 import { ErrorState, SkeletonLines } from "@/components/ui/states";
 import { DropZone } from "@/components/platform/drop-zone";
+import { SignInForm } from "@/components/auth/sign-in-form";
+import { Field } from "@/components/auth/field";
+import { rememberReturn } from "@/lib/auth-return";
 import { QuoteCard } from "@/components/platform/quote-card";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { parseCsv, rowsForRecipe, train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
@@ -42,7 +44,6 @@ function loadCheckout(): Promise<RazorpayCtor> {
 
 export function TrainFlow() {
   const t = useTranslations("train");
-  const auth = useTranslations("auth");
   const router = useRouter();
   const [me, setMe] = useState<Me | null | "signed-out">(null);
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
@@ -51,6 +52,8 @@ export function TrainFlow() {
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [reading, setReading] = useState<string | null>(null);
   const [problems, setProblems] = useState<Problem[]>([]);
+  const [askSignIn, setAskSignIn] = useState(false);
+  const [teamName, setTeamName] = useState("");
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [step, setStep] = useState<Step>("recipe");
@@ -59,7 +62,19 @@ export function TrainFlow() {
 
   useEffect(() => {
     platform.me().then(setMe).catch((e) => setMe(e instanceof PlatformError && e.status === 401 ? "signed-out" : null));
-    train.recipes().then(setRecipes).catch((e) => setError((e as Error).message));
+    train
+      .recipes()
+      .then((list) => {
+        setRecipes(list);
+        // The homepage box sends /train?recipe=<id>: start at the examples for that task.
+        const wanted = new URLSearchParams(window.location.search).get("recipe");
+        const found = wanted ? list.find((r) => r.recipe_id === wanted) : undefined;
+        if (found) {
+          setRecipe(found);
+          setStep("file");
+        }
+      })
+      .catch((e) => setError((e as Error).message));
   }, []);
 
   const org = me && me !== "signed-out" ? me.orgs[0] : undefined;
@@ -196,16 +211,31 @@ export function TrainFlow() {
   }
 
   if (me === null && !error) return <Panel><SkeletonLines lines={4} /></Panel>;
-  if (me === "signed-out")
+  // Signed out is allowed up to the upload: a person can choose the task, read the format and try the sample first. Signing in comes
+  // last, in this page (askSignIn below). A signed-in person with no team yet names one here, in one field.
+  if (me && me !== "signed-out" && !org)
     return (
-      <Panel title={t("signInTitle")} subtitle={t("signInLead")}>
-        <Link href="/login" className={buttonStyles("primary", "md")}>{auth("headerSignIn")}</Link>
-      </Panel>
-    );
-  if (me && !org)
-    return (
-      <Panel title={t("teamTitle")} subtitle={t("teamLead")}>
-        <Link href="/settings" className={buttonStyles("primary", "md")}>{t("teamButton")}</Link>
+      <Panel title={t("teamAtUploadTitle")} subtitle={t("teamAtUploadLead")}>
+        <form
+          className="flex flex-wrap items-end gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const name = teamName.trim();
+            if (!name || busy) return;
+            setBusy(true);
+            setError(null);
+            platform
+              .createOrg(name)
+              .then(() => platform.me())
+              .then(setMe)
+              .catch(() => setError(t("teamFailed")))
+              .finally(() => setBusy(false));
+          }}
+        >
+          <Field label={t("teamName")} placeholder={t("teamPlaceholder")} value={teamName} maxLength={80} onChange={(e) => setTeamName(e.target.value)} className="min-w-64 flex-1" />
+          <button type="submit" className={buttonStyles("primary", "md")} disabled={busy || !teamName.trim()}>{t("teamCreate")}</button>
+        </form>
+        {error && <div className="mt-3"><ErrorState title={t("errorTitle")} detail={error} /></div>}
       </Panel>
     );
 
@@ -290,10 +320,24 @@ export function TrainFlow() {
             )}
             <div className="flex flex-wrap gap-3">
               <Button onClick={() => setStep("recipe")}>{t("back")}</Button>
-              <button type="button" className={buttonStyles("primary", "md")} disabled={!rows || busy} onClick={() => void uploadAndQuote()}>
+              <button type="button" className={buttonStyles("primary", "md")} disabled={!rows || busy} onClick={() => {
+                if (me === "signed-out") {
+                  if (recipe) rememberReturn(`/train?recipe=${recipe.recipe_id}`);
+                  setAskSignIn(true);
+                  return;
+                }
+                void uploadAndQuote();
+              }}>
                 {busy ? t("uploading") : t("getQuote")}
               </button>
             </div>
+            {askSignIn && me === "signed-out" && (
+              <div className="space-y-3 rounded-xl border border-line bg-surface-2 p-4">
+                <p className="font-semibold text-ink">{t("signInAtUpload")}</p>
+                <p className="text-sm text-ink-2">{t("signInAtUploadLead")}</p>
+                <SignInForm />
+              </div>
+            )}
           </div>
         </Panel>
       )}
