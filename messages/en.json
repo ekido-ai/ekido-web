@@ -789,7 +789,11 @@
       "watchRecording": "Watch the recording instead",
       "synthetic": "CPU fallback: a small workload through the same pipeline. Loss and accuracy are not the real model's.",
       "localChain": "Payments on a local Anvil chain, not Base Sepolia.",
-      "shortWindows": "Local demos can use short dispute windows; check the job's on-chain terms."
+      "shortWindows": "Local demos can use short dispute windows; check the job's on-chain terms.",
+      "lastJob": "Last job",
+      "lastJobFrom": "<b>Nothing is running right now.</b> This is the last job on this server, from {date} ({age}). It is test data from earlier work, not a live run.",
+      "ageDays": "{days, plural, one {1 day ago} other {# days ago}}",
+      "ageHours": "{hours, plural, one {1 hour ago} other {# hours ago}}"
     },
     "states": {
       "offline": "Lost connection to the coordinator. Reconnecting. What you see may be stale.",

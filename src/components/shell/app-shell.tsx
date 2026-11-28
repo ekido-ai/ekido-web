@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -27,6 +28,7 @@ import { LogoMark } from "@/components/gpu/logo-mark";
 import { EasterEggs } from "@/components/gpu/easter-eggs";
 import { StorageNotice } from "./storage-notice";
 import { showsJob } from "@/lib/events/job-paths";
+import { staleness } from "@/lib/events/stale";
 
 
 
@@ -59,6 +61,11 @@ function ModeSwitch() {
   );
 }
 
+const noSubscription = () => () => {};
+let browserLoadedAt: number | null = null;
+const browserClock = () => (browserLoadedAt ??= Date.now());
+const serverClock = () => null;
+
 /**
  * One line under the header that says, in words, what every number below is.
  * Offline is not a footnote: it gets the recovery card with working buttons.
@@ -73,6 +80,10 @@ function SourceBar() {
   const local = config.localChain || view.state.chain.some((t) => t.chain === "anvil");
   const synthetic = config.fallbackSynthetic || (mode === "live" && live.synthetic);
   const unreachable = mode === "live" && (live.connection === "offline" || live.connection === "reconnecting");
+  // The clock is read in the browser only (the server snapshot is null, so nothing time-dependent is prerendered), and once: a job turns
+  // "last job" after hours of silence, not between two renders.
+  const loadedAt = useSyncExternalStore(noSubscription, browserClock, serverClock);
+  const stale = loadedAt === null ? ({ stale: false } as const) : staleness(view.state.now, loadedAt);
   // Mission control shows the full recovery card itself when it has nothing to draw.
   const fullCardOnPage = path === "/dashboard" && view.state.log.length === 0;
 
@@ -97,6 +108,24 @@ function SourceBar() {
             <Radio className="size-3.5" aria-hidden /> {t("switchToLive")}
           </button>
         </div>
+      </div>
+    );
+  } else if (mode === "live" && live.connection === "live" && stale.stale) {
+    // A live connection to a job that stopped long ago: say so, instead of a green "Live" badge over old test data.
+    const age = stale.days >= 1 ? t("ageDays", { days: stale.days }) : t("ageHours", { hours: stale.hours });
+    const date = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" }).format(stale.at);
+    main = (
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 panel rounded-2xl border border-line px-4 py-2.5" role="status">
+        <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink">
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-ink-2">
+            <History className="size-3" aria-hidden />
+            {t("lastJob")}
+          </span>
+          <span>{t.rich("lastJobFrom", { date, age, b: (c) => <b className="font-semibold">{c}</b> })}</span>
+        </p>
+        <button type="button" onClick={() => setMode("replay")} className={buttonStyles("secondary", "sm")}>
+          <History className="size-3.5" aria-hidden /> {t("watchRecording")}
+        </button>
       </div>
     );
   } else {
