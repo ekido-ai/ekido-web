@@ -15,6 +15,7 @@ import { rememberReturn } from "@/lib/auth-return";
 import { QuoteCard } from "@/components/platform/quote-card";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { parseCsv, rowsForRecipe, train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
+import { checkTime } from "@/lib/platform/check-time";
 import { checkRows, PROBLEMS_SHOWN, type Problem } from "@/lib/platform/check-rows";
 
 
@@ -347,9 +348,16 @@ export function TrainFlow() {
             onPay={() => void pay()}
             onNewQuote={() => void newQuote()}
           />
+          {recipe && quote && <CheckTimeNote task={recipe.task} testRows={dataset.test_rows} />}
         </Panel>
       )}
     </div>
   );
 }
 
+/** The quote's time is for training; the quality check comes after it and can take longer. */
+function CheckTimeNote({ task, testRows }: { task: string; testRows: number }) {
+  const t = useTranslations("train");
+  const { minutes, longAnswers } = checkTime(task, testRows);
+  return <p className="mt-3 text-sm text-ink-2">{t(longAnswers ? "checkTimeLong" : "checkTimeShort", { n: minutes })}</p>;
+}
