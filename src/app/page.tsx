@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, BadgeCheck, Check, ChevronDown, MessageSquare
 import { DashboardLink } from "@/components/nexora/dashboard-link";
 import { LogoMark } from "@/components/gpu/logo-mark";
 import { RelayHero } from "@/components/landing/relay-hero";
+import { HomeFinder } from "@/components/landing/home-finder";
 import { HeroArt } from "@/components/landing/hero-art";
 import { Quote, Result } from "@/components/landing/product-preview";
 import { ProductCatalog } from "@/components/landing/platform-sections";
@@ -82,6 +83,7 @@ export default async function Landing() {
               {t("title")} <span className="text-muted">{t("titleMuted")}</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink-2">{t("lead")}</p>
+            <HomeFinder />
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <DashboardLink mode="recorded" className={`${buttonStyles("primary", "lg")} press rounded-full`}>
                 {t("ctaRun")} <ArrowRight className="nudge size-4" aria-hidden />
