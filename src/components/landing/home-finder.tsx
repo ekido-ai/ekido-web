@@ -202,9 +202,6 @@ export function HomeFinder() {
               </p>
               <div className="flex flex-wrap items-center gap-3">
                 <Link href={start} className={buttonStyles("primary", "md")}>{t("start")}</Link>
-                {(recipeId === "review-sentiment" || recipeId === "ticket-sorter-hinglish") && (
-                  <Link href={start} className="text-sm font-semibold text-ink underline underline-offset-4">{t("sample")}</Link>
-                )}
               </div>
               <p className="text-xs text-muted">{t("signInLast")}</p>
             </>

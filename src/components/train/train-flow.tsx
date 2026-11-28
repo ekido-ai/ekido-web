@@ -17,8 +17,6 @@ import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { parseCsv, rowsForRecipe, train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
 import { checkRows, PROBLEMS_SHOWN, type Problem } from "@/lib/platform/check-rows";
 
-// Recipes that have a ready sample file in /public/samples (synthetic examples, test rows already marked).
-const SAMPLES: Record<string, number> = { "review-sentiment": 600, "ticket-sorter-hinglish": 600 };
 
 /*
  * Tickets C9 and A14's customer side: pick a recipe, bring examples, see the price and the quality bar, pay, and the
@@ -105,20 +103,6 @@ export function TrainFlow() {
     },
     [recipe],
   );
-
-  /** Loads the ready-made sample for this recipe and reads it as if the person had chosen the file. */
-  async function loadSample() {
-    if (!recipe) return;
-    setError(null);
-    try {
-      const response = await fetch(`/samples/${recipe.recipe_id}.csv`);
-      if (!response.ok) throw new Error("not found");
-      const text = await response.text();
-      await readFile(new File([text], `${recipe.recipe_id}-sample.csv`, { type: "text/csv" }));
-    } catch {
-      setError(t("sampleFailed"));
-    }
-  }
 
   async function uploadAndQuote() {
     if (!org || !recipe || !rows) return;
@@ -211,7 +195,7 @@ export function TrainFlow() {
   }
 
   if (me === null && !error) return <Panel><SkeletonLines lines={4} /></Panel>;
-  // Signed out is allowed up to the upload: a person can choose the task, read the format and try the sample first. Signing in comes
+  // Signed out is allowed up to the upload: a person can choose the task, read the format first. Signing in comes
   // last, in this page (askSignIn below). A signed-in person with no team yet names one here, in one field.
   if (me && me !== "signed-out" && !org)
     return (
@@ -283,14 +267,6 @@ export function TrainFlow() {
             <p className="rounded-lg border border-warning bg-surface-2 p-3 text-sm text-ink">{t("privacyNote")}</p>
             {recipe.labels.length > 0 && <p className="text-sm text-ink-2">{t("labels", { labels: recipe.labels.join(", ") })}</p>}
             <DropZone accept={[".csv"]} maxBytes={20 * 1024 * 1024} onFile={(f) => void readFile(f)} reading={reading} chosen={file} disabled={busy} />
-            {SAMPLES[recipe.recipe_id] && (
-              <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-2 p-3">
-                <button type="button" className={buttonStyles("secondary", "md")} disabled={busy || reading !== null} onClick={() => void loadSample()}>
-                  {t("sampleButton")}
-                </button>
-                <p className="text-sm text-ink-2">{t("sampleNote", { rows: SAMPLES[recipe.recipe_id] })}</p>
-              </div>
-            )}
             {problems.length > 0 && (
               <div role="alert" className="rounded-lg border border-danger bg-surface-2 p-3 text-sm text-ink">
                 <p className="font-semibold">{t("problemsTitle", { count: problems.length })}</p>
