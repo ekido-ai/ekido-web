@@ -281,11 +281,11 @@
       ],
       "today": [
         "Job specifications are validated strictly before they're accepted",
-        "Five business recipes with their datasets and quality bars"
+        "Five business recipes with their datasets and quality bars",
+        "एक चैट जो काम का प्रस्ताव देती है, हमारे अपने सर्वर पर चलती है और टीम-दर-टीम चालू की जाती है"
       ],
       "next": [
-        "The chat that writes the job for you",
-        "A self-hosted assistant, so your words stay on our servers"
+        "चैट हर टीम के लिए खुली"
       ]
     },
     "train": {
@@ -340,11 +340,12 @@
       ],
       "today": [
         "Accounts, organisations and test or live API keys",
-        "The savings report endpoint"
+        "The savings report endpoint",
+        "जाँच पास करने वाले मॉडल का डाउनलोड",
+        "तैयार मॉडल का API पर जवाब, फ़िलहाल हमारी टीम चालू करती है"
       ],
       "next": [
-        "Running models over the API",
-        "One-click download of your model"
+        "हर पास हुआ मॉडल अपने आप चालू"
       ]
     },
     "pay": {
@@ -450,7 +451,7 @@
         }
       ],
       "terminal": "terminal",
-      "caption": "Real endpoints of the Platform API. Running a model over the API is being built."
+      "caption": "Platform API के असली एंडपॉइंट। तैयार मॉडल हमारी टीम के चालू करने के बाद API पर जवाब देता है।"
     },
     "trust": {
       "items": [

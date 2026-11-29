@@ -22,10 +22,10 @@ export type Product = {
 export type Solution = { name: string; line: string; href: string };
 
 export const PRODUCT_META: { key: string; status: Status; href: string; app?: string }[] = [
-  { key: "assistant", status: "building", href: "/products/assistant" },
+  { key: "assistant", status: "live", href: "/products/assistant" },
   { key: "train", status: "live", href: "/products/train", app: "/recovery" },
   { key: "verify", status: "live", href: "/products/verify", app: "/quality" },
-  { key: "host", status: "building", href: "/products/host" },
+  { key: "host", status: "live", href: "/products/host" },
   { key: "pay", status: "live", href: "/products/pay", app: "/settlement" },
   { key: "devices", status: "live", href: "/products/devices", app: "/provide" },
 ];
