@@ -1156,6 +1156,8 @@
     "getQuote": "Upload and see the price",
     "quoteTitle": "Your price and quality bar",
     "quoteLead": "For {train} training and {test} test examples.",
+    "checkTimeShort": "Then comes the quality check: about {n} minutes more. You can close this page; the job carries on.",
+    "checkTimeLong": "Then comes the quality check: about {n} minutes more, sometimes longer. This task writes long answers, which are slow to check. You can close this page; the job carries on.",
     "training": "Training",
     "gst": "GST (18%)",
     "total": "Total",

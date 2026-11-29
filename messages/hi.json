@@ -1156,6 +1156,8 @@
     "getQuote": "Upload and see the price",
     "quoteTitle": "Your price and quality bar",
     "quoteLead": "For {train} training and {test} test examples.",
+    "checkTimeShort": "इसके बाद गुणवत्ता जाँच होगी: लगभग {n} मिनट और। आप यह पेज बंद कर सकते हैं; काम चलता रहेगा।",
+    "checkTimeLong": "इसके बाद गुणवत्ता जाँच होगी: लगभग {n} मिनट और, कभी-कभी उससे ज़्यादा। इस काम में जवाब लंबे होते हैं, जिनकी जाँच धीमी होती है। आप यह पेज बंद कर सकते हैं; काम चलता रहेगा।",
     "training": "Training",
     "gst": "GST (18%)",
     "total": "Total",
