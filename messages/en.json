@@ -2498,5 +2498,24 @@
     "send": "Send",
     "thinking": "Thinking… this can take a little while.",
     "start": "Start this job"
+  },
+  "tryModel": {
+    "title": "Try your model",
+    "lead": "Make a test key, type something and see your model answer.",
+    "makeKey": "Make a test key and try",
+    "keyOnce": "This key is shown only now. It can only ask your models; revoke it under Settings.",
+    "input": "Your input",
+    "ask": "Ask",
+    "asking": "Asking…",
+    "took": "Answered in {seconds} s",
+    "notServed": "Your model is not being served yet. This takes a few minutes after it passes; try again shortly.",
+    "needTeam": "Make a team first.",
+    "apiTitle": "The same call from your own code"
+  },
+  "liveTraining": {
+    "title": "Live training view",
+    "lead": "What the training device is doing, as it happens.",
+    "full": "Open the full dashboard",
+    "waiting": "Waiting for the first training numbers."
   }
 }

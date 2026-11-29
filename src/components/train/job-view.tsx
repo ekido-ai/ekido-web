@@ -6,6 +6,8 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { Panel } from "@/components/ui/panel";
 import { ErrorState, SkeletonLines } from "@/components/ui/states";
 import { JobProgress } from "@/components/platform/job-progress";
+import { LiveTraining } from "@/components/train/live-training";
+import { TryModel } from "@/components/train/try-model";
 import { PlatformError } from "@/lib/platform/api";
 import { apiBase, downloadUrl, rupees, train, type CustomerJob } from "@/lib/platform/train";
 
@@ -76,12 +78,6 @@ export function JobView({ jobId }: { jobId: string }) {
   if (error && !job) return <ErrorState title={t("loadFailed")} detail={error} />;
   if (!job) return <Panel><SkeletonLines lines={5} /></Panel>;
 
-  const curl = [
-    `curl -X POST ${apiBase()}/models/${job.job_id}/predict \\`,
-    `  -H "Authorization: Bearer $EKIDO_KEY" -H "Content-Type: application/json" \\`,
-    `  -d '{"inputs": ["Mera refund abhi tak nahi aaya"]}'`,
-  ].join("\n");
-
   return (
     <div className="space-y-6">
       <Panel title={job.recipe_title ?? t("title")} subtitle={t(`stageLead.${job.stage}`)}>
@@ -92,15 +88,13 @@ export function JobView({ jobId }: { jobId: string }) {
         </div>
       </Panel>
 
+      {job.stage !== "cancelled" && <LiveTraining jobId={job.job_id} />}
+
       {job.model_ready && (
         <Panel title={t("modelTitle")} subtitle={t("modelLead")}>
           <div className="space-y-4">
             <a href={downloadUrl(job.job_id)} className={buttonStyles("primary", "md")}>{t("download")}</a>
-            <div>
-              <p className="text-sm font-semibold text-ink">{t("callTitle")}</p>
-              <p className="mt-1 text-sm text-ink-2">{t("callLead")}</p>
-              <pre className="mt-2 overflow-x-auto rounded-xl border border-line bg-surface-2 p-4 font-mono text-xs text-ink"><code>{curl}</code></pre>
-            </div>
+            <TryModel jobId={job.job_id} recipeId={job.recipe_id} />
           </div>
         </Panel>
       )}
