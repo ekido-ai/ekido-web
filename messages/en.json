@@ -281,11 +281,11 @@
       ],
       "today": [
         "Job specifications are validated strictly before they're accepted",
-        "Five business recipes with their datasets and quality bars"
+        "Five business recipes with their datasets and quality bars",
+        "A chat that proposes the job, running on our own server and switched on team by team"
       ],
       "next": [
-        "The chat that writes the job for you",
-        "A self-hosted assistant, so your words stay on our servers"
+        "The chat open to every team"
       ]
     },
     "train": {
@@ -340,11 +340,12 @@
       ],
       "today": [
         "Accounts, organisations and test or live API keys",
-        "The savings report endpoint"
+        "The savings report endpoint",
+        "Download of a model that passed its check",
+        "A finished model answering over the API, set up by our team for now"
       ],
       "next": [
-        "Running models over the API",
-        "One-click download of your model"
+        "Every passed model served automatically"
       ]
     },
     "pay": {
@@ -450,7 +451,7 @@
         }
       ],
       "terminal": "terminal",
-      "caption": "Real endpoints of the Platform API. Running a model over the API is being built."
+      "caption": "Real endpoints of the Platform API. A finished model answers over the API once our team has switched it on."
     },
     "trust": {
       "items": [
