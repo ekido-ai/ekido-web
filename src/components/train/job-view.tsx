@@ -9,6 +9,7 @@ import { JobProgress } from "@/components/platform/job-progress";
 import { LiveTraining } from "@/components/train/live-training";
 import { TryModel } from "@/components/train/try-model";
 import { PlatformError } from "@/lib/platform/api";
+import { explainError } from "@/lib/platform/explain-error";
 import { apiBase, downloadUrl, rupees, train, type CustomerJob } from "@/lib/platform/train";
 
 /*
@@ -20,6 +21,7 @@ const DONE = new Set(["passed", "refunded", "cancelled"]);
 
 export function JobView({ jobId }: { jobId: string }) {
   const t = useTranslations("job");
+  const te = useTranslations("errors");
   const [job, setJob] = useState<CustomerJob | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,7 +44,7 @@ export function JobView({ jobId }: { jobId: string }) {
         })
         .catch((e) => {
           if (stop) return;
-          setError(e instanceof PlatformError && e.status === 404 ? t("notFound") : (e as Error).message);
+          setError(e instanceof PlatformError && e.status === 404 ? t("notFound") : explainError(e, te));
           timer = setTimeout(tick, 10000);
         });
     const connect = () => {
@@ -73,7 +75,7 @@ export function JobView({ jobId }: { jobId: string }) {
       socket?.close();
       if (timer) clearTimeout(timer);
     };
-  }, [jobId, t]);
+  }, [jobId, t, te]);
 
   if (error && !job) return <ErrorState title={t("loadFailed")} detail={error} />;
   if (!job) return <Panel><SkeletonLines lines={5} /></Panel>;

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { inputClass } from "@/components/auth/field";
 import { Button } from "@/components/ui/button";
 import { platform, PlatformError } from "@/lib/platform/api";
+import { explainError } from "@/lib/platform/explain-error";
 import { curlFor, exampleInput, predict } from "@/lib/platform/try-model";
 
 /*
@@ -13,6 +14,8 @@ import { curlFor, exampleInput, predict } from "@/lib/platform/try-model";
  */
 export function TryModel({ jobId, recipeId }: { jobId: string; recipeId: string | null }) {
   const t = useTranslations("tryModel");
+  const te = useTranslations("errors");
+  const [hosting, setHosting] = useState<number | null>(null);
   const [key, setKey] = useState<string | null>(null);
   const [value, setValue] = useState(() => exampleInput(recipeId));
   const [answer, setAnswer] = useState<{ output: string; latencyMs: number | null } | null>(null);
@@ -25,9 +28,27 @@ export function TryModel({ jobId, recipeId }: { jobId: string; recipeId: string 
     try {
       await action();
     } catch (e) {
-      setError(e instanceof PlatformError && e.status === 404 ? t("notServed") : e instanceof Error ? e.message : String(e));
+      setError(explainError(e, te));
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** A model that just passed is put on a server by itself within a few minutes: until then the answer is "no such model", so ask again. */
+  async function askWhenServed(secret: string) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const answer = await predict(jobId, secret, recipeId, value);
+        setHosting(null);
+        return answer;
+      } catch (e) {
+        if (!(e instanceof PlatformError && e.status === 404) || attempt >= 40) {
+          setHosting(null);
+          throw e instanceof PlatformError && e.status === 404 ? new PlatformError(404, "NOT_SERVED", t("notServed")) : e;
+        }
+        setHosting(attempt + 1);
+        await new Promise((r) => setTimeout(r, 15_000));
+      }
     }
   }
 
@@ -51,10 +72,11 @@ export function TryModel({ jobId, recipeId }: { jobId: string; recipeId: string 
         <div className="space-y-3">
           <p className="text-sm text-ink-2">{t("keyOnce")}</p>
           <pre className="overflow-x-auto rounded-xl border border-line bg-surface-2 p-3 font-mono text-xs text-ink"><code>export EKIDO_KEY={key}</code></pre>
-          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => { setAnswer(null); setAnswer(await predict(jobId, key, recipeId, value)); }); }}>
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void run(async () => { setAnswer(null); setAnswer(await askWhenServed(key)); }); }}>
             <input className={inputClass} value={value} onChange={(e) => setValue(e.target.value)} aria-label={t("input")} placeholder={t("input")} maxLength={2000} />
             <Button type="submit" disabled={busy || !value.trim()}>{busy ? t("asking") : t("ask")}</Button>
           </form>
+          {hosting !== null && <p className="text-sm text-ink-2" role="status">{t("hosting", { n: hosting })}</p>}
           {answer && (
             <div className="rounded-xl border border-line bg-surface-2 p-3" aria-live="polite">
               <p className="whitespace-pre-wrap text-[15px] text-ink">{answer.output.trim()}</p>

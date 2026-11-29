@@ -11,3 +11,7 @@ export function checkTime(task: string, testRows: number): { minutes: number; lo
   const seconds = testRows * SECONDS_PER_EXAMPLE[longAnswers ? "long" : "short"];
   return { minutes: Math.max(2, Math.ceil(seconds / 60)), longAnswers };
 }
+
+/** Recipes whose answers are one word: their check takes minutes. Every other recipe writes text, and its check can take far longer. */
+const SHORT_ANSWERS = new Set(["ticket-sorter-hinglish", "review-sentiment"]);
+export const usualCheck = (recipeId: string | null): "short" | "long" => (recipeId && SHORT_ANSWERS.has(recipeId) ? "short" : "long");
