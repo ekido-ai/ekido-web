@@ -282,11 +282,12 @@
       "today": [
         "Job specifications are validated strictly before they're accepted",
         "Five business recipes with their datasets and quality bars",
-        "A chat that proposes the job, running on our own server and switched on team by team"
+        "A chat on this site that names the recipe for your job, running on our own server"
       ],
       "next": [
-        "The chat open to every team"
-      ]
+        "Writing the whole job from your examples"
+      ],
+      "appLabel": "Open the chat"
     },
     "train": {
       "name": "Ekido Train",
@@ -2480,6 +2481,41 @@
       "say": "Say your job",
       "price": "See the price and the quality bar",
       "upload": "Upload examples, sign in with one email link"
-    }
+    },
+    "voiceBlocked": "The microphone is blocked. Click the lock icon next to the address, allow the microphone, then reload the page.",
+    "voiceNetwork": "This browser's speech service could not be reached. Try Google Chrome, or type the job.",
+    "voiceSilent": "Nothing was heard. Press the button and speak, or type the job.",
+    "voiceNoMic": "No microphone was found. Check your system's sound settings, or type the job."
+  },
+  "assistantChat": {
+    "title": "Ekido Assistant",
+    "lead": "Say what you want a model to do, in English, Hindi or Hinglish. It names the recipe that fits.",
+    "signIn": "Sign in to talk to the assistant",
+    "needTeam": "Make a team first",
+    "goTrain": "Go to training",
+    "example": "For example: sort customer messages into complaint, order or question.",
+    "placeholder": "Describe the job",
+    "send": "Send",
+    "thinking": "Thinking… this can take a little while.",
+    "start": "Start this job"
+  },
+  "tryModel": {
+    "title": "Try your model",
+    "lead": "Make a test key, type something and see your model answer.",
+    "makeKey": "Make a test key and try",
+    "keyOnce": "This key is shown only now. It can only ask your models; revoke it under Settings.",
+    "input": "Your input",
+    "ask": "Ask",
+    "asking": "Asking…",
+    "took": "Answered in {seconds} s",
+    "notServed": "Your model is not being served yet. This takes a few minutes after it passes; try again shortly.",
+    "needTeam": "Make a team first.",
+    "apiTitle": "The same call from your own code"
+  },
+  "liveTraining": {
+    "title": "Live training view",
+    "lead": "What the training device is doing, as it happens.",
+    "full": "Open the full dashboard",
+    "waiting": "Waiting for the first training numbers."
   }
 }

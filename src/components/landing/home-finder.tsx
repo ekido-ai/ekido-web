@@ -26,8 +26,10 @@ const FALLBACK: Record<string, string> = {
   "review-sentiment": "Review sentiment",
 };
 
-type Recognition = { lang: string; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null; start: () => void; stop: () => void };
+type Recognition = { lang: string; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: ((e: { error?: string }) => void) | null; onend: (() => void) | null; start: () => void; stop: () => void };
 type RecognitionCtor = new () => Recognition;
+/** What the browser says went wrong, as the message that tells the person what to do about it. */
+const VOICE_ERRORS: Record<string, string> = { "not-allowed": "voiceBlocked", "service-not-allowed": "voiceBlocked", network: "voiceNetwork", "no-speech": "voiceSilent", "audio-capture": "voiceNoMic" };
 const speechCtor = (): RecognitionCtor | null => {
   if (typeof window === "undefined") return null;
   const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
@@ -42,7 +44,7 @@ export function HomeFinder() {
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [listening, setListening] = useState(false);
-  const [voiceError, setVoiceError] = useState(false);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
   const [canSpeak, setCanSpeak] = useState(false);
   const recognition = useRef<Recognition | null>(null);
 
@@ -108,15 +110,15 @@ export function HomeFinder() {
         const heard = Array.from(e.results).map((x) => x[0]?.transcript ?? "").join(" ").trim();
         if (heard) pick(heard);
       };
-      r.onerror = () => setVoiceError(true);
+      r.onerror = (e) => setVoiceError(VOICE_ERRORS[e?.error ?? ""] ?? "voiceFailed");
       r.onend = () => setListening(false);
       recognition.current = r;
-      setVoiceError(false);
+      setVoiceError(null);
       setListening(true);
       r.start();
     } catch {
       setListening(false);
-      setVoiceError(true);
+      setVoiceError("voiceFailed");
     }
   }
 
@@ -148,7 +150,7 @@ export function HomeFinder() {
             </button>
           )}
         </div>
-        {voiceError && <p className="text-sm text-ink-2" role="status">{t("voiceFailed")}</p>}
+        {voiceError && <p className="text-sm text-ink-2" role="status">{t(voiceError)}</p>}
       </form>
 
       <div className="mt-3 flex flex-wrap items-center gap-2" aria-label={t("examplesLabel")}>
