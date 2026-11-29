@@ -34,7 +34,7 @@ export function AssistantChat() {
     });
   }, []);
 
-  if (me === null) return <Panel>{error ? <p className="text-sm text-danger">{error}</p> : <SkeletonLines lines={3} />}</Panel>;
+  if (me === null) return <Panel>{error ? <p className="text-sm text-critical">{error}</p> : <SkeletonLines lines={3} />}</Panel>;
   if (me === "signed-out") return <Panel title={t("signIn")}><SignInForm /></Panel>;
   const org = me.orgs[0];
   if (!org) return <Panel title={t("needTeam")}><Link href="/train" className={buttonStyles("primary", "md")}>{t("goTrain")}</Link></Panel>;
@@ -73,7 +73,7 @@ export function AssistantChat() {
           </div>
         ))}
         {busy && <p className="text-sm text-ink-2">{t("thinking")}</p>}
-        {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+        {error && <p className="text-sm text-critical" role="alert">{error}</p>}
       </div>
       <form className="mt-4 flex gap-2" onSubmit={(e) => { e.preventDefault(); void send(); }}>
         <input className={inputClass} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("placeholder")} maxLength={4000} aria-label={t("placeholder")} />
