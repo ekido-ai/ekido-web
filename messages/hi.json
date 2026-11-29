@@ -282,11 +282,12 @@
       "today": [
         "Job specifications are validated strictly before they're accepted",
         "Five business recipes with their datasets and quality bars",
-        "एक चैट जो काम का प्रस्ताव देती है, हमारे अपने सर्वर पर चलती है और टीम-दर-टीम चालू की जाती है"
+        "इसी साइट पर चैट जो आपके काम की रेसिपी बताती है, हमारे अपने सर्वर पर"
       ],
       "next": [
-        "चैट हर टीम के लिए खुली"
-      ]
+        "आपके उदाहरणों से पूरा काम तैयार करना"
+      ],
+      "appLabel": "चैट खोलें"
     },
     "train": {
       "name": "Ekido Train",
@@ -2481,5 +2482,17 @@
       "price": "See the price and the quality bar",
       "upload": "Upload examples, sign in with one email link"
     }
+  },
+  "assistantChat": {
+    "title": "Ekido सहायक",
+    "lead": "बताइए कि आप मॉडल से क्या करवाना चाहते हैं: अंग्रेज़ी, हिंदी या हिंग्लिश में। यह सही रेसिपी बताता है।",
+    "signIn": "सहायक से बात करने के लिए साइन इन करें",
+    "needTeam": "पहले एक टीम बनाइए",
+    "goTrain": "ट्रेनिंग पर जाएँ",
+    "example": "जैसे: ग्राहकों के संदेशों को शिकायत, ऑर्डर या सवाल में छाँटना।",
+    "placeholder": "काम बताइए",
+    "send": "भेजें",
+    "thinking": "सोच रहा है… थोड़ा समय लग सकता है।",
+    "start": "यह काम शुरू करें"
   }
 }
