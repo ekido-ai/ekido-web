@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { StatusIcon, type Tone } from "@/components/ui/status";
+import { usualCheck } from "@/lib/platform/check-time";
 import { rupees, type CustomerJob } from "@/lib/platform/train";
 
 /*
@@ -55,7 +56,8 @@ export function JobProgress({ job }: { job: CustomerJob }) {
   const pct = (n: number) => Math.round(n * 100);
 
   const steps: Step[] = jobSteps(job).map((s) => {
-    if (s.key === "starting" && s.tone === "active" && job.timing?.waiting_for_device) return { ...s, detail: t("waitingForDevice") };
+    if (s.key === "starting" && s.tone === "active")
+      return { ...s, detail: job.timing?.waiting_for_device ? t("waitingForDevice") : t("startingNow") };
     if (s.key === "training" && job.total_steps) {
       const speed = job.timing?.steps_per_second;
       const left = speed && speed > 0 ? Math.max(0, job.total_steps - job.steps_done) / speed : null;
@@ -68,6 +70,7 @@ export function JobProgress({ job }: { job: CustomerJob }) {
         ...s,
         detail: [
           t("qualityPending", { floor: pct(job.quality.floor) }),
+          t(usualCheck(job.recipe_id) === "short" ? "usualShort" : "usualLong"),
           checking !== null ? t("checkingFor", { time: clock(checking) }) : null,
           answered > 0 ? t("checksAnswered", { n: answered }) : null,
         ].filter(Boolean).join(" "),

@@ -1255,7 +1255,10 @@
     "callTitle": "Call it from your code",
     "callLead": "Create a key with Run models in Settings, then:",
     "timelineLabel": "Where your training is",
-    "percent": "{n}% trained"
+    "percent": "{n}% trained",
+    "startingNow": "A device has been chosen and is loading your model. Training starts in a moment.",
+    "usualShort": "Short answers: usually 2 to 5 minutes.",
+    "usualLong": "This model writes text: it can take 30 minutes or more."
   },
   "demo": {
     "settlement": {
@@ -2510,12 +2513,29 @@
     "took": "Answered in {seconds} s",
     "notServed": "Your model is not being served yet. This takes a few minutes after it passes; try again shortly.",
     "needTeam": "Make a team first.",
-    "apiTitle": "The same call from your own code"
+    "apiTitle": "The same call from your own code",
+    "hosting": "Your model passed and is being put on a server. This takes a few minutes; asking again by itself (try {n})…"
   },
   "liveTraining": {
     "title": "Live training view",
     "lead": "What the training device is doing, as it happens.",
     "full": "Open the full dashboard",
     "waiting": "Waiting for the first training numbers."
+  },
+  "errors": {
+    "unknown": "Something went wrong on our side. Try again; if it repeats, tell us.",
+    "offline": "Can't reach Ekido. Check your internet and try again.",
+    "signIn": "You are signed out. Sign in again and retry.",
+    "noAccess": "This account may not do that. Check you are in the right team.",
+    "missing": "Not found. Check the link, or that you are in the team that owns it.",
+    "slowDown": "Too many tries. Wait {seconds} seconds and try again.",
+    "serverBusy": "Ekido is busy right now. Wait half a minute and try again; your money and job are safe.",
+    "refused": "That was refused.",
+    "assistantOff": "The assistant is not switched on for your team yet. Ask us to turn it on, or pick a job on the training page.",
+    "assistantPaused": "The assistant paused you for a while after several refused requests. Try again later, or use the training page.",
+    "assistantBusy": "The assistant is busy. Wait a moment and send it again.",
+    "assistantDown": "The assistant is not available right now. Pick a job on the training page instead.",
+    "notReady": "This model has not passed its check yet, so there is nothing to use.",
+    "badKey": "That key is not valid or was revoked. Make a new one."
   }
 }
