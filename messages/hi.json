@@ -2481,7 +2481,11 @@
       "say": "Say your job",
       "price": "See the price and the quality bar",
       "upload": "Upload examples, sign in with one email link"
-    }
+    },
+    "voiceBlocked": "माइक्रोफ़ोन बंद है। पते के पास ताले के निशान पर क्लिक करके माइक्रोफ़ोन की अनुमति दें, फिर पेज दोबारा खोलें।",
+    "voiceNetwork": "इस ब्राउज़र की आवाज़ पहचानने वाली सेवा नहीं मिली। Google Chrome आज़माएँ, या काम लिख दें।",
+    "voiceSilent": "कुछ सुनाई नहीं दिया। बटन दबाकर बोलें, या काम लिख दें।",
+    "voiceNoMic": "कोई माइक्रोफ़ोन नहीं मिला। सिस्टम की आवाज़ सेटिंग देखें, या काम लिख दें।"
   },
   "assistantChat": {
     "title": "Ekido सहायक",

@@ -2481,7 +2481,11 @@
       "say": "Say your job",
       "price": "See the price and the quality bar",
       "upload": "Upload examples, sign in with one email link"
-    }
+    },
+    "voiceBlocked": "The microphone is blocked. Click the lock icon next to the address, allow the microphone, then reload the page.",
+    "voiceNetwork": "This browser's speech service could not be reached. Try Google Chrome, or type the job.",
+    "voiceSilent": "Nothing was heard. Press the button and speak, or type the job.",
+    "voiceNoMic": "No microphone was found. Check your system's sound settings, or type the job."
   },
   "assistantChat": {
     "title": "Ekido Assistant",
