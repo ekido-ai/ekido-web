@@ -3,7 +3,15 @@
  *
  * Speaks the shapes in plan.md section E, plus two PROPOSED additions the dashboard uses:
  *   - first WS message {"kind":"hello","server":"mock-coordinator","provenance":"sample"}
- *   - WS query ?after_seq=N so a reconnect resumes instead of replaying everything
+ *   - WS query ?after=N so a reconnect resumes instead of replaying everything
+ *     (?after_seq=N is the same, for the old LiveSource dialect)
+ *
+ * The stream speaks the real coordinator's wire shape (docs/schemas/events.schema.json):
+ * one frame per event, {"id","ts","type","job_id","data"} with gapless ids from 1,
+ * translated from the sample recording at startup. The live page (RealLiveSource) drops
+ * any frame without a numeric id and wraps each frame in [event], so a batched array
+ * frame would lose the whole batch: never send one. The REST side answers the live
+ * page's poll too: GET /jobs/<id>, GET /jobs/<id>/timeline?after=N, GET /providers.
  *
  *   npm run mock                       # http://127.0.0.1:8787, 1x speed
  *   npm run mock -- --speed=4          # faster
@@ -19,6 +27,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer, type WebSocket } from "ws";
 import type { Recording } from "../src/lib/events/types.ts";
+import type { RealEvent, RealProvider } from "../src/lib/live/translate.ts";
 
 const arg = (name: string, def: string) =>
   process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=")[1] ?? def;
@@ -30,6 +39,166 @@ const here = dirname(fileURLToPath(import.meta.url));
 const rec: Recording = JSON.parse(readFileSync(join(here, "recordings", "sample-demo.json"), "utf8"));
 const events = [...rec.events].sort((a, b) => a.seq - b.seq);
 const t0 = Date.parse(events[0].ts);
+/** The recorded run's budget, as the live page's source-context assumes for every demo job. */
+const SAMPLE_BUDGET_USDC = "5";
+
+/**
+ * The sample recording is the dashboard's own event shape (plan.md section J):
+ * {seq, type, ts, payload}. The live page (RealLiveSource) speaks the real
+ * coordinator's wire shape instead: {id, ts, type, job_id, data}, with gapless
+ * ids from 1 — receive() only stores events with a numeric id, and translate()
+ * reads e.data, so a dashboard-shaped frame is dropped whole. Translated once
+ * at startup; the job_id is attached per connection, from the URL the client
+ * asked for, as the real coordinator streams that job's own events.
+ *
+ * Two sample types have no wire case in src/lib/live/translate.ts and are left
+ * out of the stream on purpose: provider.updated (the live page reads providers
+ * from GET /providers, answered from the same payloads below) and
+ * settlement.computed (it comes from GET /jobs/<id>/settlement-preview, which
+ * this mock does not implement yet).
+ */
+type WireTemplate = { id: number; ts: string; type: string; data: Record<string, unknown> };
+
+function toWire(e: (typeof events)[number]): Omit<WireTemplate, "id">[] {
+  const p = e.payload as Record<string, unknown>;
+  const base = { ts: e.ts, type: e.type };
+  switch (e.type) {
+    case "provider.updated":
+    case "settlement.computed":
+      return [];
+    case "chain.tx":
+      return [
+        {
+          ...base,
+          data: {
+            action: p.kind,
+            status: p.status,
+            tx_hash: p.tx_hash,
+            local_chain: p.chain !== "base-sepolia",
+            explorer_url: p.explorer_url,
+          },
+        },
+      ];
+    case "checkpoint.committed":
+    case "checkpoint.verified":
+    case "checkpoint.accepted":
+    case "checkpoint.rejected": {
+      const data: Record<string, unknown> = { checkpoint_hash: p.manifest_hash, step: p.step, signer: null };
+      if (typeof p.reason === "string") data.reason = p.reason;
+      return [{ ...base, data }];
+    }
+    case "quality.result": {
+      // One wire event per verifier; the page accumulates the votes per checkpoint.
+      const verifiers = (p.verifiers as { signer: string; verdict: string }[]) ?? [];
+      return verifiers.map((v) => ({
+        ...base,
+        data: {
+          checkpoint_hash: p.checkpoint_id,
+          verifier: v.signer,
+          verdict: v.verdict === "pass" ? "PASS" : "REJECT",
+          accuracy: p.accuracy,
+          difference: (p.accuracy as number) - (p.reference as number),
+          ci_lower: p.ci_lower,
+          margin: p.margin,
+        },
+      }));
+    }
+    case "compile.decision": {
+      const probe = (p.probe as { peak_mem_mib?: number; steps_per_s?: number } | null) ?? null;
+      return [
+        {
+          ...base,
+          data: {
+            provider_id: p.provider_id,
+            attempt: p.attempt,
+            decision: p.verdict === "accepted" ? "ACCEPTED" : "REJECTED",
+            exec: p.to,
+            from_exec: p.from,
+            peak_mem_mib: probe?.peak_mem_mib ?? null,
+            steps_per_s: probe?.steps_per_s ?? null,
+          },
+        },
+      ];
+    }
+    case "recovery.step": {
+      const data: Record<string, unknown> = {
+        attempt: p.attempt,
+        stage: p.stage,
+        fencing_token: p.fencing_token,
+        detail: p.detail,
+      };
+      if (typeof p.provider_id === "string") data.provider_id = p.provider_id;
+      if (typeof p.checkpoint_id === "string") data.checkpoint_hash = p.checkpoint_id;
+      if (typeof p.lost_steps === "number") data.lost_steps = p.lost_steps;
+      return [{ ...base, data }];
+    }
+    case "failure.detected":
+      return [{ ...base, data: { provider_id: p.provider_id, cause: p.cause, injected: p.injected } }];
+    case "telemetry.sample":
+      return [
+        {
+          ...base,
+          data: {
+            provider_id: p.provider_id,
+            util_pct: p.util_pct,
+            mem_used_mib: p.mem_used_mib,
+            temp_c: p.temp_c,
+            power_w: p.power_w,
+            source: p.source,
+          },
+        },
+      ];
+    default:
+      // job.state_changed, training.progress: the wire data is the payload as-is.
+      return [{ ...base, data: { ...p } }];
+  }
+}
+
+/** Gapless ids from 1, in recording order: the live page counts "caught up" only where there is no gap below. */
+const wireTemplates: WireTemplate[] = events
+  .flatMap(toWire)
+  .map((w, i) => ({ ...w, id: i + 1 }));
+
+/** The providers the live page reads from GET /providers, from the recording's first provider.updated per id. */
+const wireProviders: RealProvider[] = (() => {
+  const seen = new Map<string, RealProvider>();
+  for (const e of events) {
+    if (e.type !== "provider.updated") continue;
+    const p = e.payload as {
+      provider_id: string;
+      name: string;
+      kind: "REAL" | "CAPPED_PROFILE" | "INJECTED_FAULT";
+      status: string;
+      physical_gpu_id: string;
+      gpu: { model: string; vram_mib: number; compute_cap: string; cap_mib: number | null; evidence: string };
+      price_per_step_usdc: string;
+    };
+    if (seen.has(p.provider_id)) continue;
+    seen.set(p.provider_id, {
+      provider_id: p.provider_id,
+      name: p.name,
+      kind: p.kind,
+      status: p.status.toUpperCase(),
+      capacity_mib: p.gpu.cap_mib,
+      price_per_step: p.price_per_step_usdc,
+      gpu_model: p.gpu.model,
+      gpu_vram_mib: p.gpu.vram_mib,
+      compute_cap: p.gpu.compute_cap,
+      hardware_evidence: p.gpu.evidence,
+      physical_gpu_id: p.physical_gpu_id,
+    });
+  }
+  return [...seen.values()];
+})();
+
+function wireEvent(w: WireTemplate, jobId: string): RealEvent {
+  return { id: w.id, ts: w.ts, type: w.type, job_id: jobId, data: w.data };
+}
+
+/** Wall-clock ms the sample stream started playing (first socket connection); the /timeline clock. */
+let streamStartWall: number | null = null;
+/** Offset of the first streamed event from the recording start; the stream's clock starts there. */
+const streamStartOffset = Date.parse(wireTemplates[0].ts) - t0;
 
 /**
  * GET /settlements, shaped like the coordinator's Settlement rows (job_id, status, verdict, txs).
@@ -107,7 +276,7 @@ const server = createServer(async (req, res) => {
       return send(res, 200, { ok: true, server: "mock-coordinator", provenance: "sample" });
     }
     // Lets the live shell connect, with no job to follow.
-    if (req.method === "GET" && url.pathname === "/providers") return send(res, 200, []);
+    if (req.method === "GET" && url.pathname === "/providers") return send(res, 200, wireProviders);
     if (req.method === "GET" && url.pathname === "/jobs") return send(res, 200, []);
     // The same shapes staging answers with, so /status and /admin load against the mock (ticket P1).
     if (req.method === "GET" && url.pathname === "/readyz") {
@@ -194,6 +363,31 @@ const server = createServer(async (req, res) => {
         return { status: 202, body: { fault_id: randomUUID(), applied_at: null, label: "INJECTED", mock: true } };
       });
     }
+    // The live page's poll (RealLiveSource) follows the job it was told to follow: without this route the
+    // poll 404s, follow() never runs, and the event socket is never opened at all. Any id answers with the
+    // sample job, as the stream below does for any /ws/jobs/<id>.
+    const jobRoute = url.pathname.match(/^\/jobs\/([^/]+)$/);
+    if (req.method === "GET" && jobRoute) {
+      const id = decodeURIComponent(jobRoute[1]);
+      const created = jobs.get(id);
+      return send(res, 200, { job_id: id, state: created?.state ?? "RUNNING", budget_usdc: SAMPLE_BUDGET_USDC });
+    }
+    // The fill backstop: what the poll carries when the socket is blocked. Only the events the stream
+    // has reached by now — the whole recording at once would jump the page straight to the settled end.
+    // The clock starts with the first socket connection, the same moment the stream starts playing.
+    const timelineRoute = url.pathname.match(/^\/jobs\/([^/]+)\/timeline$/);
+    if (req.method === "GET" && timelineRoute) {
+      const id = decodeURIComponent(timelineRoute[1]);
+      const after = Number(url.searchParams.get("after") ?? 0);
+      const elapsed = streamStartWall === null ? 0 : (Date.now() - streamStartWall) * SPEED;
+      return send(
+        res,
+        200,
+        wireTemplates
+          .filter((w) => w.id > after && Date.parse(w.ts) - t0 - streamStartOffset <= elapsed)
+          .map((w) => wireEvent(w, id)),
+      );
+    }
     send(res, 404, { error: "NOT_FOUND" });
   } catch (e) {
     send(res, 400, { error: e instanceof Error ? e.message : "BAD_REQUEST" });
@@ -204,26 +398,35 @@ const wss = new WebSocketServer({ noServer: true });
 
 server.on("upgrade", (req, socket, head) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
-  if (!/^\/ws\/jobs\/[^/]+$/.test(url.pathname)) return socket.destroy();
-  wss.handleUpgrade(req, socket, head, (ws) => stream(ws, Number(url.searchParams.get("after_seq") ?? -1)));
+  const match = url.pathname.match(/^\/ws\/jobs\/([^/]+)$/);
+  if (!match) return socket.destroy();
+  // RealLiveSource resumes with ?after=<last wire id>; the old LiveSource dialect used ?after_seq=<last seq>.
+  const after = Number(url.searchParams.get("after") ?? url.searchParams.get("after_seq") ?? 0);
+  wss.handleUpgrade(req, socket, head, (ws) =>
+    stream(ws, Number.isFinite(after) ? after : 0, decodeURIComponent(match[1])),
+  );
 });
 
-function stream(ws: WebSocket, afterSeq: number) {
+function stream(ws: WebSocket, afterId: number, jobId: string) {
   ws.send(JSON.stringify({ kind: "hello", server: "mock-coordinator", provenance: "sample" }));
-  let i = events.findIndex((e) => e.seq > afterSeq);
+  let i = wireTemplates.findIndex((w) => w.id > afterId);
   if (i === -1) return; // nothing new; keep the socket open
-  console.log(`[mock] client connected, streaming from seq ${events[i].seq}`);
+  if (streamStartWall === null) streamStartWall = Date.now();
+  console.log(`[mock] client connected, streaming from wire id ${wireTemplates[i].id} for ${jobId}`);
   const startWall = Date.now();
-  const startOffset = Date.parse(events[i].ts) - t0;
+  const startOffset = Date.parse(wireTemplates[i].ts) - t0;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const tick = () => {
     const elapsed = (Date.now() - startWall) * SPEED;
-    const batch = [];
-    while (i < events.length && Date.parse(events[i].ts) - t0 - startOffset <= elapsed) batch.push(events[i++]);
-    if (batch.length && ws.readyState === ws.OPEN) ws.send(JSON.stringify(batch.length === 1 ? batch[0] : batch));
-    if (i < events.length) {
-      const wait = (Date.parse(events[i].ts) - t0 - startOffset - elapsed) / SPEED;
+    // One frame per event: the live page wraps each frame in [event] and drops anything without a numeric
+    // id, so sending a batch as one array frame would lose the whole batch.
+    while (i < wireTemplates.length && Date.parse(wireTemplates[i].ts) - t0 - startOffset <= elapsed) {
+      const w = wireTemplates[i++];
+      if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(wireEvent(w, jobId)));
+    }
+    if (i < wireTemplates.length) {
+      const wait = (Date.parse(wireTemplates[i].ts) - t0 - startOffset - elapsed) / SPEED;
       timer = setTimeout(tick, Math.max(0, wait));
     } else console.log("[mock] stream finished");
   };
