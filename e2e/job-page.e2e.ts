@@ -13,9 +13,10 @@ import { expect, test, type Page } from "@playwright/test";
  *
  * The live-training test waits for the sample stream (~11 s to the first training numbers), so it runs
  * once, on the desktop project; everything else here is fast. The Platform is answered by page.route
- * (the stand-in pattern from signed-out-calls.e2e.ts); the job page's WebSocket to the mock coordinator
- * is refused there, so the page falls back to polling the mocked GET, as it does for real visitors
- * behind a proxy without WebSockets.
+ * (the stand-in pattern from signed-out-calls.e2e.ts). JobView asks for the job over a WebSocket first
+ * and polls the GET only once that socket closes; the mock coordinator has no /v1/jobs/<id>/live
+ * endpoint, so each test closes the socket itself (refuseJobSocket) and the page falls back to polling
+ * the mocked GET, as it does for real visitors behind a proxy without WebSockets.
  */
 
 const ME = {
@@ -47,6 +48,17 @@ async function mockJob(page: Page, job: Record<string, unknown>) {
   await page.route(`**/v1/jobs/${job.job_id}`, (route) => route.fulfill({ json: job }));
 }
 
+/**
+ * JobView opens a WebSocket to /v1/jobs/<id>/live before it ever fetches the job, and starts polling
+ * only from the socket's close handler (src/components/train/job-view.tsx). Nothing in the test
+ * environment answers that endpoint, so close the socket from the test: the close is the signal the
+ * page is waiting for, and the routed GET above is then its answer. (The coordinator's own event
+ * stream, /ws/jobs/<id>, is a different socket and is left alone.)
+ */
+async function refuseJobSocket(page: Page) {
+  await page.routeWebSocket("**/v1/jobs/*/live", (ws) => ws.close());
+}
+
 test("a running job shows the live training view", async ({ page }, testInfo) => {
   testInfo.skip(
     testInfo.project.name !== "desktop",
@@ -62,6 +74,7 @@ test("a running job shows the live training view", async ({ page }, testInfo) =>
     page,
     customerJob({ job_id: "job-sample-0001", stage: "training", steps_done: 12, total_steps: 300 }),
   );
+  await refuseJobSocket(page);
 
   await page.goto("/jobs/job-sample-0001");
   await expect(page.getByText("Training on your examples.")).toBeVisible();
@@ -89,6 +102,7 @@ test("a passed job shows Download and the Try panel", async ({ page }) => {
       model_ready: true,
     }),
   );
+  await refuseJobSocket(page);
 
   await page.goto(`/jobs/${jobId}`);
   await expect(page.getByText("Your model passed its quality bar and is ready.")).toBeVisible();
@@ -141,6 +155,7 @@ test("predict 404 shows the hosting wait, then the answer once the model is serv
       model_ready: true,
     }),
   );
+  await refuseJobSocket(page);
 
   await page.goto(`/jobs/${jobId}`);
   await page.getByRole("button", { name: "Make a test key and try" }).click();

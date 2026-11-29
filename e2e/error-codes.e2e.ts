@@ -59,7 +59,10 @@ test("a refused assistant call shows the Platform's sentence for its code", asyn
   await page.goto("/assistant");
   await page.getByLabel("Describe the job").fill("Sort customer messages into complaint, order or question");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByRole("alert")).toHaveText("The assistant is busy. Wait a minute and try again.");
+  // The assistant renders its error as a <p role="alert"> (assistant-chat.tsx). A bare getByRole("alert")
+  // also matches Next's empty route announcer (<div role="alert" id="__next-route-announcer__">), which is
+  // a strict-mode violation, so aim at the paragraph itself.
+  await expect(page.locator("p[role='alert']")).toHaveText("The assistant is busy. Wait a minute and try again.");
 });
 
 test("OFFLINE: an unreachable assistant shows the connection sentence", async ({ page }) => {
@@ -68,13 +71,18 @@ test("OFFLINE: an unreachable assistant shows the connection sentence", async ({
   await page.goto("/assistant");
   await page.getByLabel("Describe the job").fill("Sort customer messages into complaint, order or question");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Couldn't reach Ekido. Check your connection and try again.");
+  await expect(page.locator("p[role='alert']")).toHaveText("Couldn't reach Ekido. Check your connection and try again.");
 });
 
 test("JOB_NOT_FOUND: an unknown job id shows the no-such-job sentence", async ({ page }) => {
   await page.route("**/v1/jobs/job-e2e-missing", (route) =>
     route.fulfill({ status: 404, json: { error: "JOB_NOT_FOUND", detail: "No such job." } }),
   );
+  // JobView asks for the job over a WebSocket first and only polls this GET once the socket closes
+  // (src/components/train/job-view.tsx); the mock coordinator has no /v1/jobs/<id>/live endpoint to
+  // refuse it. Close the socket here so the page takes its polling path, as it does behind a proxy
+  // without WebSockets.
+  await page.routeWebSocket("**/v1/jobs/*/live", (ws) => ws.close());
   await page.goto("/jobs/job-e2e-missing");
   await expect(page.getByText("Couldn't load this job")).toBeVisible();
   await expect(page.getByText("There's no such job in your team.")).toBeVisible();
