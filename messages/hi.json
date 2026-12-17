@@ -861,6 +861,34 @@
       "in": "You can try again in <b>{time}</b>",
       "inMinutes": "You can try again in {minutes, plural, one {# minute} other {# minutes}}.",
       "ready": "Ready. You can try again now."
+    },
+    "wallet": {
+      "connect": "Connect wallet",
+      "connectShort": "Wallet",
+      "checkWallet": "Check your wallet…",
+      "demoBadge": "Demo · {role}",
+      "signInWithWallet": "Sign in with a wallet",
+      "signsMessage": "Your wallet signs a message. No password, nothing sent.",
+      "noWallet": "No browser wallet here. Install MetaMask or Coinbase Wallet, or try a demo below.",
+      "orDemo": "Or look around with a read-only demo account",
+      "demos": {
+        "client": {
+          "label": "Demo client",
+          "note": "Jobs paid for and refunds"
+        },
+        "provider": {
+          "label": "Demo provider",
+          "note": "Earnings and withdrawals"
+        },
+        "owner": {
+          "label": "Demo owner",
+          "note": "The owner console"
+        }
+      },
+      "demoNote": "Read-only demo view of a public testnet address. Nothing can be signed or sent.",
+      "signedInUntil": "Signed in with a wallet signature until {time}. This tab only.",
+      "myAccount": "My account",
+      "signOut": "Sign out"
     }
   },
   "auth": {
@@ -1913,6 +1941,65 @@
       "detail": {
         "waiting": "Waiting for the first event",
         "step": "Step {step} of {total}"
+      }
+    },
+    "account": {
+      "title": "Your account",
+      "kicker": "ACCOUNT",
+      "lead": "Sign in with your wallet to see what you're owed, the jobs you paid for, and your listing as a provider.",
+      "noPassword": "No password and no email. Your wallet signs a short message that only proves the address is yours.",
+      "costsNothing": "Signing in costs nothing and can't move money. Withdrawals ask your wallet again, every time.",
+      "testWallet": "Use a test wallet on Base Sepolia. Never a wallet that holds real funds.",
+      "lookAround": "Or look around without a wallet:",
+      "viewAsClient": "View as a demo client",
+      "viewAsProvider": "View as a demo provider",
+      "demoPill": "{role, select, client {Demo view as the client, read-only} provider {Demo view as the provider, read-only} other {Demo view as the {role}, read-only}}",
+      "signedInUntil": "Signed in until {time}",
+      "readByBrowser": "Everything below is read from Base Sepolia by your browser.",
+      "readFallback": "The chain couldn't be read.",
+      "errorTitle": "Couldn't read Base Sepolia",
+      "noWallet": "No browser wallet found.",
+      "reading": "Reading…",
+      "owed": "Owed to you by the escrow",
+      "confirmInWallet": "Confirm in your wallet…",
+      "withdraw": "Withdraw to my wallet",
+      "demoCantWithdraw": "Demo views can't withdraw. Sign in with your own wallet to move money.",
+      "needGas": "You need a little test ETH for gas first.",
+      "withdrawn": "Withdrawn. It's in your wallet now.",
+      "withdrawFailed": "The withdrawal failed.",
+      "viewTx": "View transaction",
+      "usdcTitle": "Test USDC in your wallet",
+      "usdcNote": "Used to fund jobs. Circle's faucet gives test USDC for Base Sepolia.",
+      "ethTitle": "Test ETH for gas",
+      "ethNote": "Pays network fees for withdrawing, funding and listing. Free from a Base Sepolia faucet.",
+      "provider": {
+        "title": "As a provider",
+        "subtitle": "Your listing, and the jobs that paid you",
+        "listedAs": "Listed by the coordinator as <b>{name}</b> at <num>{price}</num> USDC a step.",
+        "matches": "Your on-chain commitment matches the coordinator's listing.",
+        "differs": "The coordinator shows different terms from the ones you committed on-chain.",
+        "unlisted": "You're on-chain, but the coordinator doesn't list you.",
+        "notOnChain": "Not listed on-chain yet. Run the join command again once this wallet has test ETH.",
+        "paidIn": "Paid in {n, plural, one {# settled job} other {# settled jobs}}.",
+        "notProvider": "This wallet isn't a provider. <link>Join as a device owner</link> to start earning."
+      },
+      "client": {
+        "title": "As a client",
+        "subtitle": "Jobs this wallet funded",
+        "none": "No jobs funded from this wallet yet.",
+        "amounts": "{locked} locked · {paid} paid · {back} back"
+      },
+      "statement": {
+        "title": "Statement",
+        "subtitle": "Every movement of your money through the escrow, rebuilt from on-chain events",
+        "download": "Download CSV",
+        "none": "Nothing yet."
+      },
+      "signingIn": {
+        "title": "What signing in does",
+        "proves": "<b>Proves the address is yours.</b> Your wallet signed a message naming this site, a one-time code and an expiry. We check it in your browser.",
+        "cantSpend": "<b>Can't spend.</b> A signature like this can't move money. Withdrawals open your wallet again for a separate confirmation.",
+        "staysInTab": "<b>Stays in this tab.</b> No password, email or cookie. Closing the tab or signing out forgets it. <link>Details</link>"
       }
     }
   },
