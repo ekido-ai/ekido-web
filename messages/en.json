@@ -2967,6 +2967,8 @@
     "title": "Ekido Assistant",
     "lead": "Say what you want a model to do, in English, Hindi or Hinglish. It names the recipe that fits.",
     "signIn": "Sign in to talk to the assistant",
+    "alreadySignedIn": "Already signed in?",
+    "checkingSession": "Checking your session…",
     "needTeam": "Make a team first",
     "goTrain": "Go to training",
     "example": "For example: sort customer messages into complaint, order or question.",

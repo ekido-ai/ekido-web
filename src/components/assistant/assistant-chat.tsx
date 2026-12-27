@@ -10,6 +10,7 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { Panel } from "@/components/ui/panel";
 import { SkeletonLines } from "@/components/ui/states";
 import { rememberReturn } from "@/lib/auth-return";
+import { hasAccountHint } from "@/lib/platform/account-hint";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { askAssistant, type AssistantReply } from "@/lib/platform/assistant";
 import { explainError } from "@/lib/platform/explain-error";
@@ -21,6 +22,8 @@ export function AssistantChat() {
   const t = useTranslations("assistantChat");
   const te = useTranslations("errors");
   const [me, setMe] = useState<Me | null | "signed-out">(null);
+  const [checkedSession, setCheckedSession] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [conversation, setConversation] = useState<string | undefined>();
@@ -28,16 +31,69 @@ export function AssistantChat() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    platform.me().then(setMe).catch((e) => {
-      if (e instanceof PlatformError && e.status === 401) {
-        rememberReturn("/assistant");
-        setMe("signed-out");
-      } else setError(explainError(e, te));
-    });
+    let alive = true;
+    // Skip /v1/me on load when this browser has no account note, so signed-out visitors get no 401 (ekido-ai/ekido-internal#93).
+    // A missing note can still be rechecked from the sign-in panel so a signed-in user is never locked out.
+    const hadHint = hasAccountHint();
+    const account = hadHint ? platform.me() : Promise.resolve("signed-out" as const);
+    account
+      .then((value) => {
+        if (!alive) return;
+        if (hadHint) setCheckedSession(true);
+        setMe(value);
+      })
+      .catch((e) => {
+        if (!alive) return;
+        if (e instanceof PlatformError && e.status === 401) {
+          setCheckedSession(true);
+          rememberReturn("/assistant");
+          setMe("signed-out");
+        } else setError(explainError(e, te));
+      });
+    return () => {
+      alive = false;
+    };
   }, [te]);
 
+  async function checkSession() {
+    setCheckingSession(true);
+    setError(null);
+    try {
+      const value = await platform.me();
+      setCheckedSession(true);
+      setMe(value);
+    } catch (e) {
+      if (e instanceof PlatformError && e.status === 401) {
+        setCheckedSession(true);
+        rememberReturn("/assistant");
+        setMe("signed-out");
+      } else {
+        setError(explainError(e, te));
+      }
+    } finally {
+      setCheckingSession(false);
+    }
+  }
+
   if (me === null) return <Panel>{error ? <p className="text-sm text-critical">{error}</p> : <SkeletonLines lines={3} />}</Panel>;
-  if (me === "signed-out") return <Panel title={t("signIn")}><SignInForm /></Panel>;
+  if (me === "signed-out") {
+    return (
+      <Panel title={t("signIn")}>
+        <SignInForm />
+        {error && <p className="mt-3 text-sm text-critical" role="alert">{error}</p>}
+        {!checkedSession && (
+          <button
+            type="button"
+            className="mt-4 text-sm text-ink-2 underline underline-offset-4 hover:text-ink disabled:opacity-60"
+            disabled={checkingSession}
+            onClick={() => void checkSession()}
+          >
+            {checkingSession ? t("checkingSession") : t("alreadySignedIn")}
+          </button>
+        )}
+      </Panel>
+    );
+  }
   const org = me.orgs[0];
   if (!org) return <Panel title={t("needTeam")}><Link href="/train" className={buttonStyles("primary", "md")}>{t("goTrain")}</Link></Panel>;
 

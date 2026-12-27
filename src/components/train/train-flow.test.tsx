@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderEn } from "@/components/platform/test-intl";
-import { platform, type Me } from "@/lib/platform/api";
+import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
 import { loadPiiStripper, loadPiiStripperFromBytes } from "@/lib/pii/strip";
 import { TrainFlow } from "./train-flow";
@@ -63,6 +63,8 @@ beforeAll(() => {
 });
 
 beforeEach(() => {
+  localStorage.clear();
+  localStorage.setItem("ekido.account", "1");
   mockedLoad.mockReset().mockResolvedValue(undefined);
   vi.spyOn(platform, "me").mockResolvedValue({ user_id: "u1", email: "a@example.com", name: null, orgs: [{ org_id: "org1", name: "Acme", role: "owner" }] } as Me);
   vi.spyOn(train, "recipes").mockResolvedValue([LABEL_RECIPE, OPEN_RECIPE]);
@@ -83,6 +85,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
+  window.history.replaceState({}, "", "/");
   vi.restoreAllMocks();
 });
 
@@ -284,5 +288,128 @@ describe("TrainFlow PII stripping (C16)", () => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(OPEN_RECIPE.title) }));
     expect(screen.queryByText("No personal details were found.")).toBeNull();
     expect(screen.queryByRole("checkbox", { name: /Keep personal details/ })).toBeNull();
+  });
+});
+
+describe("TrainFlow account hint handling", () => {
+  const cleanFile = () =>
+    csvFile([
+      ...makeRows(2, "train", (i) => `ORD${100 + i} aaya nahi`),
+      ...makeRows(20, "test", (i) => `Status check for box ${i}`),
+    ]);
+
+  it("does not call /v1/me on load when there is no account hint, and still jumps to ?recipe=", async () => {
+    localStorage.clear();
+    window.history.replaceState({}, "", "/train?recipe=ticket-sorter");
+    const meSpy = vi.spyOn(platform, "me");
+
+    renderEn(<TrainFlow />);
+    await screen.findByText("Your examples for Ticket sorter");
+    expect(meSpy).not.toHaveBeenCalled();
+  });
+
+  it("checks /v1/me on load when the hint is present and lets a signed-in user with a team upload", async () => {
+    localStorage.setItem("ekido.account", "1");
+    await openRecipe();
+    expect(platform.me).toHaveBeenCalledTimes(1);
+
+    chooseFile(cleanFile());
+    await screen.findByText("No personal details were found.");
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+    await waitFor(() => expect(train.upload).toHaveBeenCalledTimes(1));
+    expect(platform.me).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the create-team panel when signed in with no team yet", async () => {
+    localStorage.setItem("ekido.account", "1");
+    vi.spyOn(platform, "me").mockResolvedValue({ user_id: "u1", email: "a@example.com", name: null, orgs: [] } as Me);
+
+    renderEn(<TrainFlow />);
+    await screen.findByText("One last thing: name your team");
+    expect(platform.me).toHaveBeenCalledTimes(1);
+  });
+
+  it("treats an expired session (401 with hint) as signed out and forgets the hint on upload", async () => {
+    localStorage.setItem("ekido.account", "1");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ error: "SIGN_IN_REQUIRED", detail: "Sign in first." }), { status: 401 }),
+    );
+    vi.spyOn(platform, "me").mockRestore();
+
+    await openRecipe();
+    await waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+    expect(localStorage.getItem("ekido.account")).toBeNull();
+
+    chooseFile(cleanFile());
+    await screen.findByText("No personal details were found.");
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+    await screen.findByText("Sign in to upload your examples");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem("ekido.signin-return")).toContain("/train?recipe=ticket-sorter");
+    expect(train.upload).not.toHaveBeenCalled();
+  });
+
+  it("rechecks /v1/me on continue when the hint is missing while a session exists, and uploads without asking to sign in", async () => {
+    localStorage.clear();
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({ user_id: "u1", email: "a@example.com", name: null, orgs: [{ org_id: "org1", name: "Acme", role: "owner" }] }),
+        { status: 200 },
+      ),
+    );
+    vi.spyOn(platform, "me").mockRestore();
+
+    await openRecipe();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    chooseFile(cleanFile());
+    await screen.findByText("No personal details were found.");
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+
+    await waitFor(() => expect(train.upload).toHaveBeenCalledTimes(1));
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem("ekido.account")).toBe("1");
+    expect(screen.queryByText("Sign in to upload your examples")).toBeNull();
+  });
+
+  it("shows the create-team panel when the hint is missing and the active session has no team", async () => {
+    localStorage.clear();
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ user_id: "u1", email: "a@example.com", name: null, orgs: [] }), { status: 200 }),
+    );
+    vi.spyOn(platform, "me").mockRestore();
+
+    await openRecipe();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    chooseFile(cleanFile());
+    await screen.findByText("No personal details were found.");
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+
+    await screen.findByText("One last thing: name your team");
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem("ekido.account")).toBe("1");
+    expect(train.upload).not.toHaveBeenCalled();
+  });
+
+  it("shows the sign-in form and remembers return path when the hint is missing and /v1/me returns 401 on continue", async () => {
+    localStorage.clear();
+    vi.spyOn(platform, "me").mockRejectedValueOnce(new PlatformError(401, "SIGN_IN_REQUIRED", "Sign in first."));
+
+    await openRecipe();
+    expect(platform.me).not.toHaveBeenCalled();
+
+    chooseFile(cleanFile());
+    await screen.findByText("No personal details were found.");
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+
+    await screen.findByText("Sign in to upload your examples");
+    expect(platform.me).toHaveBeenCalledTimes(1);
+    expect(localStorage.getItem("ekido.signin-return")).toContain("/train?recipe=ticket-sorter");
+    expect(train.upload).not.toHaveBeenCalled();
+
+    // Clicking again does not repeat the /v1/me call.
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+    expect(platform.me).toHaveBeenCalledTimes(1);
   });
 });

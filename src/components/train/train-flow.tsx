@@ -13,6 +13,7 @@ import { SignInForm } from "@/components/auth/sign-in-form";
 import { Field } from "@/components/auth/field";
 import { rememberReturn } from "@/lib/auth-return";
 import { QuoteCard } from "@/components/platform/quote-card";
+import { hasAccountHint } from "@/lib/platform/account-hint";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { parseCsv, rowsForRecipe, train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
 import { checkTime } from "@/lib/platform/check-time";
@@ -59,6 +60,7 @@ export function TrainFlow() {
   const [reading, setReading] = useState<string | null>(null);
   const [problems, setProblems] = useState<Problem[]>([]);
   const readSeqRef = useRef(0);
+  const checkedSessionRef = useRef(false);
   const [stripping, setStripping] = useState(false);
   const [stripResult, setStripResult] = useState<StripOutcome | null>(null);
   const [stripError, setStripError] = useState(false);
@@ -73,10 +75,30 @@ export function TrainFlow() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    platform.me().then(setMe).catch((e) => setMe(e instanceof PlatformError && e.status === 401 ? "signed-out" : null));
+    let alive = true;
+    // Skip /v1/me on load when this browser has no account note, so signed-out visitors get no 401 (ekido-ai/ekido-internal#93).
+    // A missing note is rechecked when the visitor continues past upload, so a signed-in user is never locked out.
+    const hadHint = hasAccountHint();
+    const account = hadHint ? platform.me() : Promise.resolve("signed-out" as const);
+    account
+      .then((value) => {
+        if (!alive) return;
+        if (hadHint) checkedSessionRef.current = true;
+        setMe(value);
+      })
+      .catch((e) => {
+        if (!alive) return;
+        if (e instanceof PlatformError && e.status === 401) {
+          checkedSessionRef.current = true;
+          setMe("signed-out");
+        } else {
+          setMe(null);
+        }
+      });
     train
       .recipes()
       .then((list) => {
+        if (!alive) return;
         setRecipes(list);
         // The homepage box sends /train?recipe=<id>: start at the examples for that task.
         const wanted = new URLSearchParams(window.location.search).get("recipe");
@@ -86,7 +108,12 @@ export function TrainFlow() {
           setStep("file");
         }
       })
-      .catch((e) => setError((e as Error).message));
+      .catch((e) => {
+        if (alive) setError((e as Error).message);
+      });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const org = me && me !== "signed-out" ? me.orgs[0] : undefined;
@@ -200,20 +227,53 @@ export function TrainFlow() {
         ? null
         : stripResult.rows;
 
-  async function uploadAndQuote() {
-    if (!org || !recipe || !uploadRows) return;
+  async function uploadAndQuote(targetOrg = org) {
+    if (!targetOrg || !recipe || !uploadRows) return;
     setBusy(true);
     setError(null);
     try {
-      const ds = await train.upload(org.org_id, { recipe_id: recipe.recipe_id, ...uploadRows });
+      const ds = await train.upload(targetOrg.org_id, { recipe_id: recipe.recipe_id, ...uploadRows });
       setDataset(ds);
-      setQuote(await train.quote(org.org_id, ds.dataset_id));
+      setQuote(await train.quote(targetOrg.org_id, ds.dataset_id));
       setStep("quote");
     } catch (e) {
       setError((e as Error).message);
     } finally {
       setBusy(false);
     }
+  }
+
+  async function continueToQuote() {
+    if (me !== "signed-out") {
+      await uploadAndQuote();
+      return;
+    }
+    if (!checkedSessionRef.current) {
+      setBusy(true);
+      setError(null);
+      try {
+        const resolved = await platform.me();
+        checkedSessionRef.current = true;
+        setMe(resolved);
+        const resolvedOrg = resolved.orgs[0];
+        if (!resolvedOrg) return;
+        await uploadAndQuote(resolvedOrg);
+        return;
+      } catch (e) {
+        if (e instanceof PlatformError && e.status === 401) {
+          checkedSessionRef.current = true;
+          if (recipe) rememberReturn(`/train?recipe=${recipe.recipe_id}`);
+          setAskSignIn(true);
+        } else {
+          setError((e as Error).message);
+        }
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
+    if (recipe) rememberReturn(`/train?recipe=${recipe.recipe_id}`);
+    setAskSignIn(true);
   }
 
   /** A quote runs out; the examples are already uploaded, so a new price needs only the dataset. */
@@ -484,14 +544,7 @@ export function TrainFlow() {
             )}
             <div className="flex flex-wrap gap-3">
               <Button onClick={() => setStep("recipe")}>{t("back")}</Button>
-              <button type="button" className={buttonStyles("primary", "md")} disabled={!uploadRows || busy} onClick={() => {
-                if (me === "signed-out") {
-                  if (recipe) rememberReturn(`/train?recipe=${recipe.recipe_id}`);
-                  setAskSignIn(true);
-                  return;
-                }
-                void uploadAndQuote();
-              }}>
+              <button type="button" className={buttonStyles("primary", "md")} disabled={!uploadRows || busy} onClick={() => void continueToQuote()}>
                 {busy ? t("uploading") : t("getQuote")}
               </button>
             </div>
