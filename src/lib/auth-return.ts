@@ -1,14 +1,14 @@
 /*
  * Where to go after email sign-in. A person who starts on /train and is asked to sign in at upload should come back to
- * /train with the same task, not land on Settings. The sign-in link may open in another tab, so this is kept in
- * localStorage (not sessionStorage), for ten minutes, and only a path inside /train is ever followed.
+ * /train with the same task, not land on Settings; the same for /assistant and /models. The sign-in link may open in another
+ * tab, so this is kept in localStorage (not sessionStorage), for ten minutes, and only these three pages are ever followed.
  */
 const KEY = "ekido.signin-return";
 const KEEP_MS = 10 * 60 * 1000;
 
 export function safeReturnPath(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  return /^\/train(\?recipe=[a-z0-9-]{1,64})?$/.test(value) ? value : null;
+  return /^\/(assistant|models|train(\?recipe=[a-z0-9-]{1,64})?)$/.test(value) ? value : null;
 }
 
 export function rememberReturn(path: string, now = Date.now(), storage: Pick<Storage, "setItem"> = window.localStorage): void {

@@ -46,7 +46,6 @@ export function AssistantChat() {
         if (!alive) return;
         if (e instanceof PlatformError && e.status === 401) {
           setCheckedSession(true);
-          rememberReturn("/assistant");
           setMe("signed-out");
         } else setError(explainError(e, te));
       });
@@ -65,7 +64,6 @@ export function AssistantChat() {
     } catch (e) {
       if (e instanceof PlatformError && e.status === 401) {
         setCheckedSession(true);
-        rememberReturn("/assistant");
         setMe("signed-out");
       } else {
         setError(explainError(e, te));
@@ -79,7 +77,10 @@ export function AssistantChat() {
   if (me === "signed-out") {
     return (
       <Panel title={t("signIn")}>
-        <SignInForm />
+        {/* Asking for the link remembers this page, so signing in comes back here. */}
+        <div onSubmitCapture={() => rememberReturn("/assistant")}>
+          <SignInForm />
+        </div>
         {error && <p className="mt-3 text-sm text-critical" role="alert">{error}</p>}
         {!checkedSession && (
           <button
