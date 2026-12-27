@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { parseCsv, rowsForRecipe, train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
 import { checkTime } from "@/lib/platform/check-time";
 import { checkRows, PROBLEMS_SHOWN, type Problem } from "@/lib/platform/check-rows";
+import { loadPiiStripper, stripRows, type PiiKind, type Removal } from "@/lib/pii/strip";
 
 
 /*
@@ -27,16 +28,22 @@ import { checkRows, PROBLEMS_SHOWN, type Problem } from "@/lib/platform/check-ro
 
 type Step = "recipe" | "file" | "quote" | "paying" | "starting";
 type RazorpayCtor = new (options: Record<string, unknown>) => { open: () => void; on: (event: string, cb: (e: unknown) => void) => void };
+type Rows = { train: Record<string, string>[]; test: Record<string, string>[] };
+type LabeledRemoval = Removal & { split: "train" | "test" };
+type StripOutcome = { rows: Rows; removals: LabeledRemoval[]; counts: Record<PiiKind, number> };
 
-function loadCheckout(): Promise<RazorpayCtor> {
+const PII_KINDS: PiiKind[] = ["NAME", "PHONE", "EMAIL", "AADHAAR", "PAN", "GSTIN", "UPI_ID", "ADDRESS"];
+const PII_PREVIEW_LIMIT = 200;
+
+function loadCheckout(messages: { failed: string; offline: string }): Promise<RazorpayCtor> {
   const w = window as unknown as { Razorpay?: RazorpayCtor };
   if (w.Razorpay) return Promise.resolve(w.Razorpay);
   return new Promise((resolve, reject) => {
     const s = document.createElement("script");
     s.src = "https://checkout.razorpay.com/v1/checkout.js";
     s.async = true;
-    s.onload = () => (w.Razorpay ? resolve(w.Razorpay) : reject(new Error("Razorpay Checkout didn't load.")));
-    s.onerror = () => reject(new Error("Razorpay Checkout didn't load. Check your connection."));
+    s.onload = () => (w.Razorpay ? resolve(w.Razorpay) : reject(new Error(messages.failed)));
+    s.onerror = () => reject(new Error(messages.offline));
     document.body.appendChild(s);
   });
 }
@@ -47,10 +54,16 @@ export function TrainFlow() {
   const [me, setMe] = useState<Me | null | "signed-out">(null);
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
-  const [rows, setRows] = useState<{ train: Record<string, string>[]; test: Record<string, string>[] } | null>(null);
+  const [rows, setRows] = useState<Rows | null>(null);
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [reading, setReading] = useState<string | null>(null);
   const [problems, setProblems] = useState<Problem[]>([]);
+  const readSeqRef = useRef(0);
+  const [stripping, setStripping] = useState(false);
+  const [stripResult, setStripResult] = useState<StripOutcome | null>(null);
+  const [stripError, setStripError] = useState(false);
+  const [stripProblems, setStripProblems] = useState<Problem[]>([]);
+  const [keepOriginal, setKeepOriginal] = useState(false);
   const [askSignIn, setAskSignIn] = useState(false);
   const [teamName, setTeamName] = useState("");
   const [dataset, setDataset] = useState<Dataset | null>(null);
@@ -78,17 +91,76 @@ export function TrainFlow() {
 
   const org = me && me !== "signed-out" ? me.orgs[0] : undefined;
 
+  const resetFile = useCallback(() => {
+    readSeqRef.current += 1;
+    setRows(null);
+    setFile(null);
+    setProblems([]);
+    setStripping(false);
+    setStripResult(null);
+    setStripError(false);
+    setStripProblems([]);
+    setKeepOriginal(false);
+  }, []);
+
+  const runStrip = useCallback(async (parsed: Rows, targetRecipe: Recipe, existingSeq?: number) => {
+    const seq = existingSeq ?? ++readSeqRef.current;
+    setStripping(true);
+    setStripError(false);
+    setStripResult(null);
+    setStripProblems([]);
+    try {
+      await loadPiiStripper();
+      if (readSeqRef.current !== seq) return;
+      // Never change the answer column when the recipe restricts answers to a fixed list of labels.
+      const skipAnswer = targetRecipe.labels.length > 0;
+      const answerCol = targetRecipe.columns.answer;
+      const stripSplit = (list: Record<string, string>[], split: "train" | "test") => {
+        const input = skipAnswer
+          ? list.map((row) => Object.fromEntries(Object.entries(row).filter(([col]) => col !== answerCol)))
+          : list;
+        const result = stripRows(input);
+        const cleaned = skipAnswer
+          ? result.rows.map((row, i) => ({ ...row, [answerCol]: list[i][answerCol] }))
+          : result.rows;
+        return {
+          rows: cleaned,
+          removals: result.removals.map((r) => ({ ...r, split })),
+          counts: result.counts,
+        };
+      };
+      const trainOut = stripSplit(parsed.train, "train");
+      const testOut = stripSplit(parsed.test, "test");
+      const counts = Object.fromEntries(
+        PII_KINDS.map((k) => [k, trainOut.counts[k] + testOut.counts[k]]),
+      ) as Record<PiiKind, number>;
+      const cleaned: Rows = { train: trainOut.rows, test: testOut.rows };
+      setStripResult({
+        rows: cleaned,
+        removals: [...trainOut.removals, ...testOut.removals],
+        counts,
+      });
+      setStripProblems(checkRows(cleaned, targetRecipe));
+    } catch {
+      if (readSeqRef.current !== seq) return;
+      setStripError(true);
+    } finally {
+      if (readSeqRef.current === seq) setStripping(false);
+    }
+  }, []);
+
   const readFile = useCallback(
     async (file: File) => {
       if (!recipe) return;
       setError(null);
-      setRows(null);
-      setFile(null);
-      setProblems([]);
+      resetFile();
+      const seq = readSeqRef.current;
       setReading(file.name);
+      let parsed: Rows | null = null;
       try {
         // The drop zone has already refused a wrong type, an empty file and anything over the limit.
-        const parsed = rowsForRecipe(parseCsv(await file.text()), recipe);
+        parsed = rowsForRecipe(parseCsv(await file.text()), recipe);
+        if (readSeqRef.current !== seq) return;
         const found = checkRows(parsed, recipe);
         if (found.length > 0) {
           setProblems(found);
@@ -97,12 +169,15 @@ export function TrainFlow() {
         setRows(parsed);
         setFile({ name: file.name, size: file.size });
       } catch (e) {
-        setError((e as Error).message);
+        if (readSeqRef.current === seq) setError((e as Error).message);
       } finally {
-        setReading(null);
+        if (readSeqRef.current === seq) setReading(null);
+      }
+      if (parsed && readSeqRef.current === seq) {
+        await runStrip(parsed, recipe, seq);
       }
     },
-    [recipe],
+    [recipe, resetFile, runStrip],
   );
 
   /** The small demo file for the kirana-shop task (20 training and 20 test examples), read as if the person had chosen it. */
@@ -117,12 +192,20 @@ export function TrainFlow() {
     }
   }
 
+  const uploadRows = !rows
+    ? null
+    : keepOriginal
+      ? rows
+      : stripping || stripError || !stripResult || stripProblems.length > 0
+        ? null
+        : stripResult.rows;
+
   async function uploadAndQuote() {
-    if (!org || !recipe || !rows) return;
+    if (!org || !recipe || !uploadRows) return;
     setBusy(true);
     setError(null);
     try {
-      const ds = await train.upload(org.org_id, { recipe_id: recipe.recipe_id, ...rows });
+      const ds = await train.upload(org.org_id, { recipe_id: recipe.recipe_id, ...uploadRows });
       setDataset(ds);
       setQuote(await train.quote(org.org_id, ds.dataset_id));
       setStep("quote");
@@ -178,7 +261,7 @@ export function TrainFlow() {
     setError(null);
     try {
       const order = await train.order(quote.quote_id);
-      const Razorpay = await loadCheckout();
+      const Razorpay = await loadCheckout({ failed: t("checkoutFailed"), offline: t("checkoutOffline") });
       setStep("paying");
       const checkout = new Razorpay({
         key: order.key_id,
@@ -259,7 +342,9 @@ export function TrainFlow() {
                   type="button"
                   onClick={() => {
                     setRecipe(r);
-                    setRows(null);
+                    setError(null);
+                    setAskSignIn(false);
+                    resetFile();
                     setStep("file");
                   }}
                   className="rounded-xl border border-line bg-surface p-4 text-left hover:border-ink"
@@ -303,11 +388,93 @@ export function TrainFlow() {
             {rows && file && (
               <div className="space-y-3">
                 <p className="text-sm text-ink">{t("rowsRead", { file: file.name, train: rows.train.length, test: rows.test.length })}</p>
+                {stripping && <p role="status" className="text-sm text-ink-2">{t("piiChecking")}</p>}
+                {!stripping && stripError && !keepOriginal && (
+                  <div role="alert" className="space-y-2 rounded-lg border border-danger bg-surface-2 p-3 text-sm text-ink">
+                    <p>{t("piiLoadFailed")}</p>
+                    <Button size="sm" disabled={busy} onClick={() => void runStrip(rows, recipe)}>{t("piiRetry")}</Button>
+                  </div>
+                )}
+                {!stripping && stripResult && !keepOriginal && (
+                  <div className="space-y-2">
+                    {stripResult.removals.length === 0 ? (
+                      <p role="status" className="text-sm text-ink">{t("piiNoneFound")}</p>
+                    ) : (
+                      <>
+                        <p role="status" className="text-sm text-ink">
+                          {t("piiRemovedSummary", {
+                            items: PII_KINDS.filter((k) => stripResult.counts[k] > 0)
+                              .map((k) => t(`piiCount.${k}`, { count: stripResult.counts[k] }))
+                              .join(", "),
+                          })}
+                        </p>
+                        <details className="rounded-lg border border-line bg-surface-2 p-3 text-sm">
+                          <summary className="cursor-pointer font-semibold text-ink">
+                            {t("piiPreviewSummary", { count: stripResult.removals.length })}
+                          </summary>
+                          <div className="mt-2 max-h-64 overflow-auto rounded border border-line bg-surface">
+                            <table className="w-full text-left text-sm">
+                              <thead className="sticky top-0 bg-surface-2 text-ink-2">
+                                <tr>
+                                  <th className="p-2">{t("piiColSplit")}</th>
+                                  <th className="p-2">{t("piiColRow")}</th>
+                                  <th className="p-2">{t("piiColColumn")}</th>
+                                  <th className="p-2">{t("piiColKind")}</th>
+                                  <th className="p-2">{t("piiColRemoved")}</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-line">
+                                {stripResult.removals.slice(0, PII_PREVIEW_LIMIT).map((r, i) => (
+                                  <tr key={i}>
+                                    <td className="p-2">{t(r.split === "test" ? "splitTest" : "splitTrain")}</td>
+                                    <td className="p-2">{r.row + 1}</td>
+                                    <td className="p-2">{r.column}</td>
+                                    <td className="p-2">{t(`piiKindLabel.${r.type}`)}</td>
+                                    <td className="p-2 font-mono">{r.original}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                          {stripResult.removals.length > PII_PREVIEW_LIMIT && (
+                            <p className="mt-2 text-ink-2">{t("piiMore", { shown: PII_PREVIEW_LIMIT, total: stripResult.removals.length })}</p>
+                          )}
+                        </details>
+                      </>
+                    )}
+                    <p className="text-sm text-ink-2">{t("piiSafetyNet")}</p>
+                    {stripProblems.length > 0 && (
+                      <div role="alert" className="rounded-lg border border-danger bg-surface-2 p-3 text-sm text-ink">
+                        <p className="font-semibold">{t("piiProblemsTitle", { count: stripProblems.length })}</p>
+                        <ul className="mt-2 list-disc space-y-1 pl-5">
+                          {stripProblems.slice(0, PROBLEMS_SHOWN).map((p, i) => (
+                            <li key={i}>{t(p.key, { ...p.values, ...(p.values.split ? { split: t(p.values.split === "test" ? "splitTest" : "splitTrain") } : {}) })}</li>
+                          ))}
+                        </ul>
+                        {stripProblems.length > PROBLEMS_SHOWN && <p className="mt-1 text-ink-2">{t("problemsMore", { n: stripProblems.length - PROBLEMS_SHOWN })}</p>}
+                        <p className="mt-2 text-ink-2">{t("piiProblemsNote")}</p>
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className={cx("space-y-2 rounded-lg border bg-surface-2 p-3 text-sm", keepOriginal ? "border-warning" : "border-line")}>
+                  <label className="flex items-start gap-2 text-ink">
+                    <input
+                      type="checkbox"
+                      checked={keepOriginal}
+                      disabled={busy}
+                      onChange={(e) => setKeepOriginal(e.target.checked)}
+                      className="mt-1"
+                    />
+                    <span>{t("piiKeepLabel")}</span>
+                  </label>
+                  {keepOriginal && <p role="status" className="font-medium text-ink">{t("piiKeepWarning")}</p>}
+                </div>
                 <div className="overflow-x-auto rounded-lg border border-line">
                   <table className="w-full text-left text-sm">
                     <thead className="bg-surface-2 text-ink-2"><tr><th className="px-3 py-1.5">{recipe.columns.input}</th><th className="px-3 py-1.5">{recipe.columns.answer}</th></tr></thead>
                     <tbody className="divide-y divide-line">
-                      {rows.train.slice(0, 5).map((r, i) => (
+                      {(keepOriginal || !stripResult ? rows : stripResult.rows).train.slice(0, 5).map((r, i) => (
                         <tr key={i}><td className="px-3 py-1.5 text-ink">{r[recipe.columns.input].slice(0, 120)}</td><td className="px-3 py-1.5 text-ink-2">{r[recipe.columns.answer].slice(0, 60)}</td></tr>
                       ))}
                     </tbody>
@@ -317,7 +484,7 @@ export function TrainFlow() {
             )}
             <div className="flex flex-wrap gap-3">
               <Button onClick={() => setStep("recipe")}>{t("back")}</Button>
-              <button type="button" className={buttonStyles("primary", "md")} disabled={!rows || busy} onClick={() => {
+              <button type="button" className={buttonStyles("primary", "md")} disabled={!uploadRows || busy} onClick={() => {
                 if (me === "signed-out") {
                   if (recipe) rememberReturn(`/train?recipe=${recipe.recipe_id}`);
                   setAskSignIn(true);

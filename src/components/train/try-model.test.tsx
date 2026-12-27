@@ -143,4 +143,19 @@ describe("JobView after training", () => {
       expect(screen.getByRole("button").textContent).toContain("test key");
     }
   });
+
+  it("resets the check counter when jobId changes", async () => {
+    vi.stubGlobal("WebSocket", undefined);
+    vi.spyOn(train, "job").mockImplementation(async (id) => ({ ...job, job_id: id }));
+    const view = renderEn(<JobView jobId="j1" />);
+    await settle();
+    expect(screen.getByRole("status").textContent).toContain("try 1");
+    await settle(30_000);
+    expect(screen.getByRole("status").textContent).toContain("try 3");
+
+    view.rerender(<JobView jobId="j2" />);
+    expect(screen.getByRole("status").textContent).toContain("try 1");
+    await settle();
+    expect(screen.getByRole("status").textContent).toContain("try 1");
+  });
 });

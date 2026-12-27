@@ -24,7 +24,8 @@ export function JobView({ jobId }: { jobId: string }) {
   const te = useTranslations("errors");
   const [job, setJob] = useState<CustomerJob | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [checks, setChecks] = useState(0);
+  const [checksState, setChecksState] = useState({ jobId, count: 0 });
+  const checks = checksState.jobId === jobId ? checksState.count : 0;
 
   useEffect(() => {
     // Live over a WebSocket (ticket #156); the old polling takes over whenever the socket is not delivering.
@@ -87,7 +88,7 @@ export function JobView({ jobId }: { jobId: string }) {
     const start = Date.now();
     const timer = setInterval(async () => {
       const elapsed = Date.now() - start;
-      setChecks(Math.floor(elapsed / 15_000));
+      setChecksState({ jobId, count: Math.floor(elapsed / 15_000) });
       if (elapsed >= 600_000) clearInterval(timer);
       if (busy || elapsed > 600_000) return;
       busy = true;
