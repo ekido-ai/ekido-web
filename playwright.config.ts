@@ -22,7 +22,8 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], ...(channel ? { channel } : {}) } },
-    { name: "phone", use: { ...devices["Pixel 7"], ...(channel ? { channel } : {}) } },
+    // An Indian browser, as most visitors have: a text written in the browser's own format breaks here when the server wrote another.
+    { name: "phone", use: { ...devices["Pixel 7"], locale: "en-IN", timezoneId: "Asia/Kolkata", ...(channel ? { channel } : {}) } },
   ],
   webServer: remote
     ? undefined
