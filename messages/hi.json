@@ -1202,7 +1202,7 @@
         "models": "Your team's trained models",
         "predict": "Run your model on up to 32 inputs",
         "chat": "OpenAI-style chat with your model",
-        "download": "A short-lived link to download your model"
+        "download": "आपका मॉडल, ज़िप फ़ाइल में"
       },
       "auth": {
         "public": "Anyone",

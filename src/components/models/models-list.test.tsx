@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderEn } from "@/components/platform/test-intl";
+import { takeReturn } from "@/lib/auth-return";
 import { ACCOUNT_HINT_KEY } from "@/lib/platform/account-hint";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { isUsableModel, train, type TeamModel } from "@/lib/platform/train";
@@ -92,6 +93,8 @@ describe("ModelsList", () => {
 
     expect(await screen.findByText("Sign in to see your models")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/login");
+    fireEvent.click(screen.getByRole("link", { name: "Sign in" }));
+    expect(takeReturn()).toBe("/models");
     expect(meSpy).not.toHaveBeenCalled();
     expect(modelsSpy).not.toHaveBeenCalled();
   });

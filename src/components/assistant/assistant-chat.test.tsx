@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderEn } from "@/components/platform/test-intl";
+import { takeReturn } from "@/lib/auth-return";
+import { platform } from "@/lib/platform/api";
 import { AssistantChat } from "./assistant-chat";
 
 beforeEach(() => {
@@ -48,6 +50,17 @@ describe("AssistantChat account hint handling", () => {
     renderEn(<AssistantChat />);
     await screen.findByText("Make a team first");
     expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("comes back here after sign-in, once a link was asked for", async () => {
+    vi.spyOn(platform, "startEmailSignIn").mockResolvedValue({ sent: true });
+    renderEn(<AssistantChat />);
+    await screen.findByText("Sign in to talk to the assistant");
+    expect(takeReturn()).toBeNull(); // only looking at the page changes nothing
+    const email = screen.getByRole("textbox");
+    fireEvent.change(email, { target: { value: "asha@example.com" } });
+    fireEvent.submit(email.closest("form")!);
+    expect(takeReturn()).toBe("/assistant");
   });
 
   it("shows the sign-in panel and drops the hint when the session has expired (401)", async () => {

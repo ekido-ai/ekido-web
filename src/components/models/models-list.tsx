@@ -8,6 +8,7 @@ import { buttonStyles } from "@/components/ui/button-styles";
 import { Panel } from "@/components/ui/panel";
 import { EmptyState, ErrorState, LoadingState, SkeletonLines } from "@/components/ui/states";
 import { StatusPill } from "@/components/ui/status";
+import { rememberReturn } from "@/lib/auth-return";
 import { hasAccountHint } from "@/lib/platform/account-hint";
 import { platform, PlatformError } from "@/lib/platform/api";
 import { explainError } from "@/lib/platform/explain-error";
@@ -106,7 +107,7 @@ export function ModelsList() {
   if (state.kind === "signed-out") {
     return (
       <Panel title={t("signInTitle")} subtitle={t("signInLead")}>
-        <Link href="/login" className={buttonStyles("primary", "md")}>
+        <Link href="/login" onClick={() => rememberReturn("/models")} className={buttonStyles("primary", "md")}>
           {t("signIn")}
         </Link>
       </Panel>
