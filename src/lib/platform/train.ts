@@ -44,7 +44,14 @@ export type CustomerJob = {
   quality: { metric: string; floor: number; score: number | null; passed: boolean | null } | null;
   model_ready: boolean;
   /** Times and counts only (the Platform builds them): no device or checker is named. Absent from an older Platform. */
-  timing?: { waiting_for_device: boolean; training_seconds: number | null; steps_per_second: number | null; checking_seconds: number | null; checks_answered: number };
+  timing?: {
+    waiting_for_device: boolean;
+    training_seconds: number | null;
+    steps_per_second: number | null;
+    checking_seconds: number | null;
+    checks_answered: number;
+    check_progress?: { done: number; total: number } | null;
+  };
   payment: { order_id: string; status: string; amount_paise: number } | null;
 };
 

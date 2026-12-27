@@ -52,7 +52,18 @@ function useRunning(base: number | null | undefined): number | null {
 export function JobProgress({ job }: { job: CustomerJob }) {
   const t = useTranslations("job");
   const checking = useRunning(job.timing?.checking_seconds);
-  const percent = job.total_steps ? Math.min(100, Math.round((100 * job.steps_done) / job.total_steps)) : null;
+  let progress = null;
+  if (job.stage === "training" && job.total_steps) {
+    const percent = Math.min(100, Math.round((100 * job.steps_done) / job.total_steps));
+    progress = { percent, label: t("percent", { n: percent }) };
+  }
+  if (job.stage === "checking" && job.timing?.check_progress) {
+    const { done, total } = job.timing.check_progress;
+    if (Number.isSafeInteger(done) && done >= 0 && Number.isSafeInteger(total) && total > 0) {
+      const percent = done >= total ? 100 : Math.min(99, Math.round((100 * done) / total));
+      progress = { percent, label: t("answersChecked", { done: Math.min(done, total), total, percent }) };
+    }
+  }
   const pct = (n: number) => Math.round(n * 100);
 
   const steps: Step[] = jobSteps(job).map((s) => {
@@ -102,15 +113,20 @@ export function JobProgress({ job }: { job: CustomerJob }) {
           </span>
           <p className={s.tone === "idle" ? "font-medium text-muted" : "font-medium text-ink"}>{t(`stage.${s.key}`)}</p>
           {s.tone !== "idle" && s.detail && <p className="mt-0.5 text-sm text-ink-2">{s.detail}</p>}
-          {s.key === "training" && s.tone === "active" && percent !== null && (
+          {s.tone === "active" && progress && (
             <div className="mt-2 max-w-md">
-              <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={t("percent", { n: percent })} aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full bg-accent transition-all" style={{ width: `${percent}%` }} />
+              <div className="h-2 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-label={progress.label} aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full bg-accent transition-all" style={{ width: `${progress.percent}%` }} />
               </div>
-              <p className="tabular mt-1 text-xs text-ink-2">{t("percent", { n: percent })}</p>
+              <p className="tabular mt-1 text-xs text-ink-2">{progress.label}</p>
             </div>
           )}
-          {s.key === "checking" && s.tone === "active" && <p className="mt-2 text-xs text-ink-2">{t("checkingWhy")}</p>}
+          {s.key === "checking" && s.tone === "active" && (
+            <p className="mt-2 text-xs text-ink-2">
+              {progress ? t("checkingRounds") : t("checkingWhy")}
+              {progress?.percent === 100 && job.quality?.score == null && ` ${t("checkingFinishing")}`}
+            </p>
+          )}
           {s.key === "training" && s.tone !== "idle" && job.moved_devices > 0 && (
             <p className="mt-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink">{t("moved", { n: job.moved_devices })}</p>
           )}
