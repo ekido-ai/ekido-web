@@ -99,6 +99,13 @@ function idempotent(req: IncomingMessage, res: ServerResponse, make: () => { sta
   send(res, out.status, out.body);
 }
 
+/** A signed-in call sends cookies, so the browser wants the exact origin back. Only pages on this computer get it. */
+function signedInCors(origin: string | undefined): Record<string, string> {
+  const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.exec(origin ?? "");
+  if (!local) return {};
+  return { "Access-Control-Allow-Origin": `http://${local[1]}${local[2] ?? ""}`, "Access-Control-Allow-Credentials": "true" };
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
   if (req.method === "OPTIONS") return send(res, 204, undefined);
@@ -119,8 +126,7 @@ const server = createServer(async (req, res) => {
       // The web app sends the session cookie (credentials: "include"), so a wildcard origin isn't allowed: echo it.
       res.writeHead(req.method === "OPTIONS" ? 204 : 200, {
         "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": req.headers.origin ?? "*",
-        "Access-Control-Allow-Credentials": "true",
+        ...signedInCors(req.headers.origin),
         Vary: "Origin",
       });
       return res.end(req.method === "OPTIONS" ? "" : JSON.stringify({ user_id: "u_demo", email: "demo@example.com", name: null, orgs: [] }));
@@ -151,8 +157,7 @@ const server = createServer(async (req, res) => {
       ];
       res.writeHead(req.method === "OPTIONS" ? 204 : 200, {
         "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": req.headers.origin ?? "*",
-        "Access-Control-Allow-Credentials": "true",
+        ...signedInCors(req.headers.origin),
         Vary: "Origin",
       });
       return res.end(req.method === "OPTIONS" ? "" : JSON.stringify(recipes));
@@ -171,8 +176,7 @@ const server = createServer(async (req, res) => {
       const body = fixtures[url.pathname];
       res.writeHead(body === undefined ? 404 : 200, {
         "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": req.headers.origin ?? "*",
-        "Access-Control-Allow-Credentials": "true",
+        ...signedInCors(req.headers.origin),
         Vary: "Origin",
       });
       return res.end(JSON.stringify(body ?? { error: "NOT_FOUND", detail: "Not found." }));
