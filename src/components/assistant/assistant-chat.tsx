@@ -12,12 +12,14 @@ import { SkeletonLines } from "@/components/ui/states";
 import { rememberReturn } from "@/lib/auth-return";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { askAssistant, type AssistantReply } from "@/lib/platform/assistant";
+import { explainError } from "@/lib/platform/explain-error";
 
 type Turn = { from: "you" | "ekido"; text: string; proposal?: AssistantReply["proposal"] };
 
 /** A plain chat with the assistant: describe the job, get the recipe that fits and a link to start it. */
 export function AssistantChat() {
   const t = useTranslations("assistantChat");
+  const te = useTranslations("errors");
   const [me, setMe] = useState<Me | null | "signed-out">(null);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
@@ -30,9 +32,9 @@ export function AssistantChat() {
       if (e instanceof PlatformError && e.status === 401) {
         rememberReturn("/assistant");
         setMe("signed-out");
-      } else setError(e instanceof Error ? e.message : String(e));
+      } else setError(explainError(e, te));
     });
-  }, []);
+  }, [te]);
 
   if (me === null) return <Panel>{error ? <p className="text-sm text-critical">{error}</p> : <SkeletonLines lines={3} />}</Panel>;
   if (me === "signed-out") return <Panel title={t("signIn")}><SignInForm /></Panel>;
@@ -51,7 +53,7 @@ export function AssistantChat() {
       setConversation(answer.conversation_id);
       setTurns((all) => [...all, { from: "ekido", text: answer.reply, proposal: answer.proposal }]);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(explainError(e, te));
       setText(message);
     } finally {
       setBusy(false);
