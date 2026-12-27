@@ -4,13 +4,15 @@ import { describe, expect, it } from "vitest";
 import en from "../../messages/en.json";
 
 /*
- * A message key that does not exist shows the key itself on screen. This finds `useTranslations("ns")` components in the files
- * that use the train and finder namespaces and checks that every plain `t("key")` they call exists. It only follows simple
- * string-literal calls, which is how these two components are written.
+ * A message key that does not exist shows the key itself on screen. This checks that every plain `t("key")` the files below
+ * call exists in their namespace (a dotted namespace like "demo.account" is followed). It only follows simple string-literal
+ * calls; keys built from values (`t(`demos.${role}.label`)`) are not checked.
  */
 const FILES: [string, string][] = [
   ["src/components/train/train-flow.tsx", "train"],
   ["src/components/landing/home-finder.tsx", "finder"],
+  ["src/app/account/page.tsx", "demo.account"],
+  ["src/components/wallet/wallet-button.tsx", "shell.wallet"],
 ];
 
 function has(path: string[]): boolean {
@@ -28,7 +30,7 @@ describe("message keys", () => {
       const source = readFileSync(file, "utf8");
       const keys = [...source.matchAll(/\bt\("([A-Za-z0-9_.]+)"/g)].map((m) => m[1]);
       expect(keys.length).toBeGreaterThan(5);
-      const missing = keys.filter((key) => !has([namespace, ...key.split(".")]));
+      const missing = keys.filter((key) => !has([...namespace.split("."), ...key.split(".")]));
       expect(missing).toEqual([]);
     });
   }
