@@ -20,6 +20,7 @@ mod names;
 pub enum Kind {
     Gstin,
     Email,
+    #[serde(rename = "UPI_ID")] // or the page is told "UPI", which it does not know
     Upi,
     Aadhaar,
     Pan,
@@ -289,6 +290,13 @@ mod tests {
     fn found(text: &str) -> Vec<(String, &'static str)> {
         let chars: Vec<char> = text.chars().collect();
         detect(text).into_iter().map(|s| (chars[s.start..s.end].iter().collect(), s.kind.label())).collect()
+    }
+
+    #[test]
+    fn the_page_is_told_the_same_kind_names_as_the_labels() {
+        for kind in Kind::ALL {
+            assert_eq!(serde_json::to_value(kind).unwrap(), kind.label());
+        }
     }
 
     #[test]

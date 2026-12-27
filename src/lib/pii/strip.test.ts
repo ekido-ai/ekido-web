@@ -41,6 +41,14 @@ describe("stripText", () => {
 });
 
 describe("stripRows", () => {
+  it("counts every kind it can remove under the name the page knows", () => {
+    const text = "Asha Verma, 9876543210, asha.verma@example.com, asha12@okaxis, GSTIN 27AAPFU0939F1ZV";
+    const { counts, removals } = stripRows([{ text }]);
+    expect(Object.values(counts).every(Number.isInteger)).toBe(true);
+    expect(removals.every((r) => r.type in counts && counts[r.type] > 0)).toBe(true);
+    expect(counts.UPI_ID).toBe(1);
+  });
+
   it("strips every cell, lists what was removed for the preview and counts by kind", () => {
     const result = stripRows([
       { text: "Mera number 9876543210 hai", label: "question" },
