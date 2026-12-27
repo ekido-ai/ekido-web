@@ -2,9 +2,10 @@
 
 import { useMemo, useRef, useState } from "react";
 import { ChevronDown, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useDashboard, usePlayer, usePlayerSnapshot } from "@/lib/events/source-context";
 import { formatClock } from "@/lib/events/describe";
-import { momentLabel, momentsOf, type MomentKind } from "@/lib/events/moments";
+import { momentsOf, type MomentKind } from "@/lib/events/moments";
 import { cx } from "@/components/ui/cx";
 import { scrubTarget } from "./scrub";
 
@@ -22,6 +23,8 @@ const dot: Record<MomentKind, string> = {
  * moments marked (click one to jump straight there). Replay mode only.
  */
 export function ReplayBar() {
+  const t = useTranslations("shell.replayBar");
+  const tm = useTranslations("demo.moments");
   const view = useDashboard();
   const player = usePlayer();
   const snap = usePlayerSnapshot();
@@ -49,34 +52,34 @@ export function ReplayBar() {
       >
         {snap.playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
         <span className="tabular">{formatClock(snap.positionMs)}</span>
-        <span className="text-muted">Replay</span>
+        <span className="text-muted">{t("replay")}</span>
       </button>
     );
   }
 
   return (
-    <div className="replay-bar fixed inset-x-0 bottom-3 z-30 px-3 sm:bottom-4 sm:px-6" role="region" aria-label="Replay controls">
+    <div className="replay-bar fixed inset-x-0 bottom-3 z-30 px-3 sm:bottom-4 sm:px-6" role="region" aria-label={t("aria")}>
       <div className="shadow-soft mx-auto flex max-w-[1100px] flex-wrap items-center gap-x-3 gap-y-0 rounded-2xl border border-line-strong bg-surface px-3 py-2 sm:flex-nowrap sm:gap-x-4 sm:py-2.5">
         <div className="flex items-center gap-1">
-          <IconBtn label="Back to the previous moment ([)" onClick={() => jump(-1)}>
+          <IconBtn label={t("prevMoment")} onClick={() => jump(-1)}>
             <SkipBack className="size-4" aria-hidden />
           </IconBtn>
-          <IconBtn className="hidden sm:grid" label="Back 10 seconds (←)" onClick={() => player.seek(snap.positionMs - 10_000)}>
+          <IconBtn className="hidden sm:grid" label={t("back10")} onClick={() => player.seek(snap.positionMs - 10_000)}>
             <RotateCcw className="size-4" aria-hidden />
           </IconBtn>
           <button
             type="button"
             onClick={toggle}
-            aria-label={snap.playing ? "Pause (Space)" : "Play (Space)"}
-            title={snap.playing ? "Pause (Space)" : "Play (Space)"}
+            aria-label={t(snap.playing ? "pause" : "play")}
+            title={t(snap.playing ? "pause" : "play")}
             className="press grid size-10 place-items-center rounded-full bg-ink text-ink-inverse hover:opacity-90"
           >
             {snap.playing ? <Pause className="size-4" aria-hidden /> : <Play className="ml-0.5 size-4" aria-hidden />}
           </button>
-          <IconBtn className="hidden sm:grid" label="Forward 10 seconds (→)" onClick={() => player.seek(snap.positionMs + 10_000)}>
+          <IconBtn className="hidden sm:grid" label={t("forward10")} onClick={() => player.seek(snap.positionMs + 10_000)}>
             <RotateCw className="size-4" aria-hidden />
           </IconBtn>
-          <IconBtn label="Next moment (])" onClick={() => jump(1)}>
+          <IconBtn label={t("nextMoment")} onClick={() => jump(1)}>
             <SkipForward className="size-4" aria-hidden />
           </IconBtn>
         </div>
@@ -91,7 +94,7 @@ export function ReplayBar() {
             ref={track}
             role="slider"
             tabIndex={0}
-            aria-label="Replay position"
+            aria-label={t("position")}
             aria-valuemin={0}
             aria-valuemax={Math.round(dur / 1000)}
             aria-valuenow={Math.round(snap.positionMs / 1000)}
@@ -135,11 +138,11 @@ export function ReplayBar() {
               onClick={() => player.seek(m.offsetMs)}
               className="group/m absolute top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 p-1.5"
               style={{ left: pct(m.offsetMs) }}
-              aria-label={`Jump to ${momentLabel[m.kind]} at ${formatClock(m.offsetMs)}`}
+              aria-label={t("jumpTo", { label: tm(`label.${m.kind}`), time: formatClock(m.offsetMs) })}
             >
               <span className={cx("block size-2.5 rounded-full ring-2 ring-surface transition-transform group-hover/m:scale-150", dot[m.kind], snap.positionMs >= m.offsetMs ? "" : "opacity-60")} />
               <span className="pointer-events-none absolute bottom-full left-1/2 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs text-ink-inverse group-hover/m:block group-focus-visible/m:block">
-                {momentLabel[m.kind]} · {formatClock(m.offsetMs)}
+                {tm(`label.${m.kind}`)} · {formatClock(m.offsetMs)}
               </span>
             </button>
           ))}
@@ -149,12 +152,12 @@ export function ReplayBar() {
         <button
           type="button"
           onClick={() => player.setSpeed(SPEEDS[(SPEEDS.indexOf(snap.speed) + 1) % SPEEDS.length])}
-          aria-label={`Speed ${snap.speed}×, tap to change`}
+          aria-label={t("speedTap", { speed: snap.speed })}
           className="press ml-auto rounded-md bg-surface-2 px-2.5 py-1.5 text-xs font-semibold tabular text-ink sm:hidden"
         >
           {snap.speed}×
         </button>
-        <div className="hidden items-center gap-0.5 rounded-lg bg-surface-2 p-0.5 sm:flex" role="group" aria-label="Speed">
+        <div className="hidden items-center gap-0.5 rounded-lg bg-surface-2 p-0.5 sm:flex" role="group" aria-label={t("speed")}>
           {SPEEDS.map((s) => (
             <button
               key={s}
@@ -167,7 +170,7 @@ export function ReplayBar() {
             </button>
           ))}
         </div>
-        <IconBtn label="Hide replay controls" onClick={() => setOpen(false)}>
+        <IconBtn label={t("hide")} onClick={() => setOpen(false)}>
           <ChevronDown className="size-4" aria-hidden />
         </IconBtn>
       </div>

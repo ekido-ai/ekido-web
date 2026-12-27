@@ -61,6 +61,7 @@ function laterRejected(s: DashboardState, providerId: string) {
 
 export default function RecoveryPage() {
   const t = useTranslations("demo.recovery");
+  const tt = useTranslations("demo.timeline");
   const { state, mode, live } = useDashboard();
   const synthetic = mode === "live" && live.synthetic;
   const attempts = compileAttempts(state);
@@ -90,7 +91,7 @@ export default function RecoveryPage() {
             key={a.attempt}
             title={
               <span className="inline-flex flex-wrap items-center gap-2">
-                {r ? t("recovery", { index, headline: r.headline }) : t("firstPlacement")}
+                {r ? t("recovery", { index, headline: tt(`headline.${r.headlineKey}`, { who: r.headlineWho }) }) : t("firstPlacement")}
                 {r?.injected && <TruthBadge truth="INJECTED_FAULT" />}
               </span>
             }
@@ -111,7 +112,7 @@ export default function RecoveryPage() {
                   <ul className="mt-2 space-y-1 text-ink">
                     {changes.map((c) => (
                       <li key={c.field} className="flex flex-wrap items-center gap-2">
-                        <span className="text-ink-2">{c.field}</span>
+                        <span className="text-ink-2">{t(`configField.${c.key}`)}</span>
                         <span className="tabular font-semibold">{c.from}</span>
                         <ArrowRight className="size-4 text-muted" aria-label={t("to")} />
                         <span className="tabular font-semibold">{c.to}</span>

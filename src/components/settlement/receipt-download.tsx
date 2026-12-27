@@ -1,6 +1,7 @@
 "use client";
 
 import { Download } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { DashboardState } from "@/lib/events/reduce";
 import { buildReceipt, receiptCsv, type Receipt } from "@/lib/receipt/receipt";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ function save(name: string, type: string, text: string) {
 
 /** The job's statement: itemised payouts, the refund, totals, and its transactions. */
 export function ReceiptDownload({ state, source }: { state: DashboardState; source: Receipt["source"] }) {
+  const t = useTranslations("demo.settlement");
   if (!state.settlement) return null;
   const download = (format: "csv" | "json") => {
     const receipt = buildReceipt(state, new Date().toISOString(), source);
@@ -27,10 +29,10 @@ export function ReceiptDownload({ state, source }: { state: DashboardState; sour
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button onClick={() => download("csv")}>
-        <Download className="size-4" aria-hidden /> Receipt (CSV)
+        <Download className="size-4" aria-hidden /> {t("receiptCsv")}
       </Button>
       <Button onClick={() => download("json")}>
-        <Download className="size-4" aria-hidden /> Receipt (JSON)
+        <Download className="size-4" aria-hidden /> {t("receiptJson")}
       </Button>
     </div>
   );

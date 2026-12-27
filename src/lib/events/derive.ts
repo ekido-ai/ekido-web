@@ -114,6 +114,9 @@ export interface FeedEntry {
   title: string;
   detail: string | null;
   injected: boolean;
+  /** Translation key (messages: demo.timeline.feed.<key>) and values; `title` is its English. */
+  key: string;
+  values?: Record<string, string | number>;
 }
 
 /** Failures, recovery steps and compile decisions, in time order. */
@@ -122,14 +125,17 @@ export function recoveryFeed(s: DashboardState): FeedEntry[] {
 
   s.failures.forEach((f, i) => {
     const who = shortProviderName(s, f.provider_id);
+    const rejected = f.cause === "QUALITY_REJECTED";
     entries.push({
       id: `f${i}`,
       ts: f.ts,
       time: sinceStart(s, f.ts),
-      tone: f.cause === "QUALITY_REJECTED" ? "critical" : "serious",
-      title: f.cause === "QUALITY_REJECTED" ? `${who}'s result rejected` : `${who} stopped`,
+      tone: rejected ? "critical" : "serious",
+      title: rejected ? `${who}'s result rejected` : `${who} stopped`,
       detail: f.detail,
       injected: f.injected,
+      key: rejected ? "failureRejected" : "failureStopped",
+      values: { who },
     });
   });
 
@@ -145,20 +151,24 @@ export function recoveryFeed(s: DashboardState): FeedEntry[] {
       title: stageText[r.stage],
       detail: r.detail,
       injected: false,
+      key: `stage.${r.stage}`,
     });
   });
 
   s.compile.forEach((c, i) => {
     const who = shortProviderName(s, c.provider_id);
     const cfg = c.to ? `micro-batch ${c.to.micro_batch} × ${c.to.accum} accumulation, ${c.to.amp}` : null;
+    const accepted = c.verdict === "accepted";
     entries.push({
       id: `c${i}`,
       ts: c.ts,
       time: sinceStart(s, c.ts),
-      tone: c.verdict === "accepted" ? "good" : "critical",
-      title: c.verdict === "accepted" ? `${who} can run it${cfg ? `: ${cfg}` : ""}` : `${who} can't run it`,
+      tone: accepted ? "good" : "critical",
+      title: accepted ? `${who} can run it${cfg ? `: ${cfg}` : ""}` : `${who} can't run it`,
       detail: c.reason,
       injected: false,
+      key: accepted ? (c.to ? "compileAcceptedCfg" : "compileAccepted") : "compileRejected",
+      values: accepted && c.to ? { who, mb: c.to.micro_batch, accum: c.to.accum, amp: c.to.amp } : { who },
     });
   });
 
@@ -168,7 +178,10 @@ export function recoveryFeed(s: DashboardState): FeedEntry[] {
 
 // ------------------------------------------------- recoveries, grouped
 
+export type PhaseKey = "detect" | "pick" | "find" | "restore";
+
 export interface RecoveryPhase {
+  key: PhaseKey;
   label: string;
   /** null while the phase hasn't finished. */
   ms: number | null;
@@ -181,6 +194,9 @@ export interface RecoveryView {
   injected: boolean;
   failedProviderId: string | null;
   headline: string;
+  /** Translation key (messages: demo.timeline.headline.<key>) and provider name; `headline` is its English. */
+  headlineKey: "rejected" | "stopped";
+  headlineWho: string;
   startedTs: string;
   /** Failure → first resumed step (or → now while in progress). */
   elapsedMs: number;
@@ -235,8 +251,8 @@ export function recoveries(s: DashboardState): RecoveryView[] {
 
     const status = resumed !== null ? "resumed" : aborted ? "aborted" : "in_progress";
     const who = shortProviderName(s, failedId);
-    const headline =
-      failure?.cause === "QUALITY_REJECTED" ? `${who}'s result was rejected` : `${who} stopped`;
+    const rejected = failure?.cause === "QUALITY_REJECTED";
+    const headline = rejected ? `${who}'s result was rejected` : `${who} stopped`;
 
     // Entries for this attempt only. The latest step is "active" only while this attempt runs.
     const ids = new Set<string>();
@@ -254,16 +270,18 @@ export function recoveries(s: DashboardState): RecoveryView[] {
       injected: failure?.injected ?? false,
       failedProviderId: failedId,
       headline,
+      headlineKey: rejected ? "rejected" : "stopped",
+      headlineWho: who,
       startedTs: new Date(startMs).toISOString(),
       elapsedMs: (resumed ?? (aborted ? Date.parse(aborted.ts) : nowMs)) - startMs,
       checkpointStep,
       lostSteps: select?.lost_steps ?? null,
       replacementId: first("ASSIGN")?.provider_id ?? null,
       phases: [
-        { label: "Detect and fence", ms: span(startMs, fenced) },
-        { label: "Pick checkpoint", ms: span(fenced, ckpt) },
-        { label: "Find replacement", ms: span(ckpt, assign) },
-        { label: "Restore and check", ms: span(assign, resumed) },
+        { key: "detect", label: "Detect and fence", ms: span(startMs, fenced) },
+        { key: "pick", label: "Pick checkpoint", ms: span(fenced, ckpt) },
+        { key: "find", label: "Find replacement", ms: span(ckpt, assign) },
+        { key: "restore", label: "Restore and check", ms: span(assign, resumed) },
       ],
       entries,
     };
@@ -281,20 +299,29 @@ export function freshTelemetry(s: DashboardState, providerId: string) {
   return Date.parse(s.now) - Date.parse(t.ts) <= TELEMETRY_STALE_MS ? t : null;
 }
 
-export type ProviderNote = { tone: Tone; text: string };
+export type ProviderNoteKey = "rejected" | "stopped" | "cantRun" | "adapted";
+export type ProviderNote = { tone: Tone; text: string; key: ProviderNoteKey; values?: Record<string, string | number> };
 
 /** What happened to this provider in this job, in a few words. */
 export function providerNotes(s: DashboardState, id: string): ProviderNote[] {
   const notes: ProviderNote[] = [];
   const failure = [...s.failures].reverse().find((f) => f.provider_id === id);
-  if (failure?.cause === "QUALITY_REJECTED") notes.push({ tone: "critical", text: "Result rejected · earns 0" });
-  else if (failure) notes.push({ tone: "serious", text: `Stopped at ${sinceStart(s, failure.ts)}` });
+  if (failure?.cause === "QUALITY_REJECTED") {
+    notes.push({ tone: "critical", text: "Result rejected · earns 0", key: "rejected" });
+  } else if (failure) {
+    const time = sinceStart(s, failure.ts);
+    notes.push({ tone: "serious", text: `Stopped at ${time}`, key: "stopped", values: { time } });
+  }
   const compile = [...s.compile].reverse().find((c) => c.provider_id === id);
-  if (compile?.verdict === "rejected") notes.push({ tone: "critical", text: `Can't run this job: ${compile.reason}` });
+  if (compile?.verdict === "rejected") {
+    notes.push({ tone: "critical", text: `Can't run this job: ${compile.reason}`, key: "cantRun", values: { reason: compile.reason } });
+  }
   if (compile?.verdict === "accepted" && compile.to && compile.from && compile.to.micro_batch !== compile.from.micro_batch) {
     notes.push({
       tone: "good",
       text: `Adapted: micro-batch ${compile.from.micro_batch} → ${compile.to.micro_batch}, accumulation ${compile.from.accum} → ${compile.to.accum}`,
+      key: "adapted",
+      values: { fromMb: compile.from.micro_batch, toMb: compile.to.micro_batch, fromAcc: compile.from.accum, toAcc: compile.to.accum },
     });
   }
   return notes;
