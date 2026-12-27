@@ -939,6 +939,7 @@
       "admin": "Admin",
       "member": "Member"
     },
+    "teamId": "टीम ID (API कॉल में लगती है):",
     "members": "Members",
     "you": "you",
     "remove": "Remove",
@@ -1125,7 +1126,8 @@
       "colWho": "Who can call it",
       "colStatus": "Status",
       "endpoint": {
-        "me": "Who you are, and the teams this key or sign-in can use",
+        "me": "Who you are, and the teams your sign-in can use (session only, not API keys)",
+        "org": "Your team's name and members (works with a team API key)",
         "recipes": "The ready-made tasks you can train, with their columns and quality bar",
         "datasets": "Upload your examples for a recipe; every row problem comes back at once",
         "quotes": "Price, GST and the quality bar for a dataset, before you pay",
@@ -1142,6 +1144,7 @@
       "auth": {
         "public": "Anyone",
         "key": "Your key or sign-in",
+        "signedIn": "A signed-in person (not an API key)",
         "owner": "A signed-in team owner or admin"
       },
       "status": {
