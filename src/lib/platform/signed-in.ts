@@ -32,8 +32,8 @@ const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
  *   That is also how a container started with OPEN_API is reached.
  * The guard doesn't read the Platform session, so a signed-in Ekido account changes nothing. A page can therefore
  * read the lists only when it talks to a loopback coordinator directly, as the local demo and tests do. A coordinator
- * on the site's own host (Caddy's `/sepolia`, as on staging) sits behind a proxy that adds X-Forwarded-For. A
- * coordinator on another non-loopback host answers 401. Checked on staging on 24 Nov: 401 with and without a
+ * on the site's own host (Caddy's `/sepolia`, as on ekido.xyz) sits behind a proxy that adds X-Forwarded-For. A
+ * coordinator on another non-loopback host answers 401. Checked on a deployed site on 24 Nov: 401 with and without a
  * signed-in session, in Chromium, WebKit and Firefox.
  */
 export function privateListsOpenTo(coordinatorUrl: string, siteHref: string): boolean {

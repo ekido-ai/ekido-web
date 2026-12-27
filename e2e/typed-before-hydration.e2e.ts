@@ -55,7 +55,7 @@ test("/verify: a hash and wallet typed before the script loads stay in the field
 test("/jobs/new: JSON pasted before the script loads enables Verify signed terms", async ({ page }) => {
   // The signed-job form only renders on a Base Sepolia deployment (https coordinator, escrow, NEXT_PUBLIC_SIGNED_JOBS),
   // which the local test build is not.
-  test.skip(!REMOTE, "needs a deployment with signed jobs on, e.g. E2E_BASE_URL=https://ekido-staging.duckdns.org");
+  test.skip(!REMOTE, "needs a deployment with signed jobs on, e.g. E2E_BASE_URL=https://ekido.xyz");
   await slowScripts(page);
   await page.goto("/jobs/new", { waitUntil: "commit" });
   await page.getByLabel("Signed job request JSON").fill('{"a": 1}');

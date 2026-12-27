@@ -33,5 +33,5 @@ export const ROUTES: string[] = [
   "/verify",
 ];
 
-/** True when testing a running site (E2E_BASE_URL, e.g. staging) rather than the local build against the mock. */
+/** True when testing a running site (E2E_BASE_URL, e.g. ekido.xyz) rather than the local build against the mock. */
 export const REMOTE = Boolean(process.env.E2E_BASE_URL);
