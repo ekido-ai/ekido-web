@@ -1241,7 +1241,7 @@
     "columns": "Columns: {input} → {answer}",
     "fileTitle": "Your examples for {recipe}",
     "fileLead": "A CSV file with the columns {input} and {answer}. Add a column called split (train or test) to choose the test examples yourself; otherwise every fifth row is held back for the test.",
-    "privacyNote": "Remove names, phone numbers and other personal details from your examples before you upload them. They're sent to Ekido and to the devices that train your model.",
+    "privacyNote": "आपके उदाहरण Ekido को और आपका मॉडल ट्रेन करने वाले डिवाइसों को भेजे जाते हैं। हम पहले आपके ब्राउज़र में ही नाम, फ़ोन नंबर और दूसरी निजी जानकारी हटाते हैं, पर कुछ छूट सकता है, इसलिए नीचे की पंक्तियाँ जाँच लें।",
     "labels": "Allowed answers: {labels}",
     "rowsRead": "{file}: {train} training and {test} test examples.",
     "tooLarge": "This file is larger than 20 MB. Use fewer or shorter examples.",
