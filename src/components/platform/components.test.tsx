@@ -127,7 +127,7 @@ describe("JobProgress", () => {
     renderEn(<JobProgress job={job({ stage: "checking", steps_done: 200 })} />);
     expect(tones()).toEqual(["Starting:good", "Training:good", "Checking:active", "Ready:idle"]);
     expect(screen.getByText(/Your model must answer at least 85% of your test examples correctly\./)).toBeTruthy();
-    expect(screen.getByText(/2 to 5 minutes|30 minutes or more/)).toBeTruthy();  // what a check usually takes
+    expect(screen.getByText(/2 to 10 minutes|30 minutes or more/)).toBeTruthy();  // what a check usually takes
   });
 
   it("passed: every step done, with the score against the bar", () => {

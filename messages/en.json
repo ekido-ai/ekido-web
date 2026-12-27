@@ -1257,7 +1257,7 @@
     "timelineLabel": "Where your training is",
     "percent": "{n}% trained",
     "startingNow": "A device has been chosen and is loading your model. Training starts in a moment.",
-    "usualShort": "Short answers: usually 2 to 5 minutes.",
+    "usualShort": "Short answers: usually 2 to 10 minutes.",
     "usualLong": "This model writes text: it can take 30 minutes or more."
   },
   "demo": {
