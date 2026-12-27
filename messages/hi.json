@@ -2284,7 +2284,8 @@
         "body": "It holds the agent's Python source plus setup and join scripts. Compare the hash with the one below before you run anything.",
         "copy": "Copy download commands",
         "sha": "SHA-256 {sha}",
-        "loading": "loading…"
+        "loading": "loading…",
+        "sigNote": "These commands also check the kit's signature before unzipping. The public key (<link>allowed_signers</link>) comes from GitHub, not this website, so someone who changes the site cannot swap both the zip and the key."
       },
       "setup": {
         "title": "Set it up, once",
