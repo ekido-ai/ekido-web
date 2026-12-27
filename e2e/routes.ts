@@ -16,6 +16,7 @@ export const ROUTES: string[] = [
   "/kit",
   "/login",
   "/login/verify",
+  "/models",
   "/prepare",
   "/pricing",
   "/privacy",

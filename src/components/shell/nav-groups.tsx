@@ -2,7 +2,7 @@
 
 import { useEffect, useReducer, useRef, useState } from "react";
 import Link from "next/link";
-import { BadgeCheck, Blocks, ChevronDown, Code2, Coins, Gauge, RotateCcw, Server, ShieldCheck, Sparkles, Tag, Wallet } from "lucide-react";
+import { BadgeCheck, Blocks, Boxes, ChevronDown, Code2, Coins, Gauge, RotateCcw, Server, ShieldCheck, Sparkles, Tag, Wallet } from "lucide-react";
 import { cx } from "@/components/ui/cx";
 import { useTranslations } from "next-intl";
 import { closedMenu, menuReducer, type MenuState } from "./menu-state";
@@ -17,8 +17,9 @@ type Group = { key: string; icon: typeof Gauge; href?: string; items?: Item[] };
 
 
 export const NAV: Group[] = [
-  // What a customer or device owner came for. Train and My models join this list once they work end to end.
+  // What a customer or device owner came for.
   { key: "train", icon: Sparkles, href: "/train" },
+  { key: "models", icon: Boxes, href: "/models" },
   { key: "developers", icon: Code2, href: "/developers" },
   { key: "earn", icon: Server, href: "/provide" },
   { key: "pricing", icon: Tag, href: "/pricing" },

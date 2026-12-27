@@ -126,7 +126,9 @@ export function JobView({ jobId }: { jobId: string }) {
         <Panel title={t("modelTitle")} subtitle={job.serving === "pending" || job.serving === "unavailable" ? undefined : t("modelLead")}>
           <div className="space-y-4">
             <a href={downloadUrl(job.job_id)} className={buttonStyles("primary", "md")}>{t("download")}</a>
-            <TryModel key={job.job_id} jobId={job.job_id} recipeId={job.recipe_id} serving={job.serving} keyMode={job.serving_key} checks={checks} />
+            <div id="try-model" className="scroll-mt-24">
+              <TryModel key={job.job_id} jobId={job.job_id} recipeId={job.recipe_id} serving={job.serving} keyMode={job.serving_key} checks={checks} />
+            </div>
           </div>
         </Panel>
       )}

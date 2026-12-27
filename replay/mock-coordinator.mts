@@ -162,6 +162,54 @@ const server = createServer(async (req, res) => {
       });
       return res.end(req.method === "OPTIONS" ? "" : JSON.stringify(recipes));
     }
+    // Sample models in the shape of GET /v1/orgs/{org_id}/models (v1_customer_jobs.py): newest first, without the serving state.
+    if (/^\/v1\/orgs\/[^/]+\/models$/.test(url.pathname) && (req.method === "GET" || req.method === "OPTIONS")) {
+      res.writeHead(req.method === "OPTIONS" ? 204 : 200, {
+        "Content-Type": "application/json",
+        ...signedInCors(req.headers.origin),
+        Vary: "Origin",
+      });
+      return res.end(
+        req.method === "OPTIONS"
+          ? ""
+          : JSON.stringify([
+              {
+                model_id: "00000000-0000-4000-8000-000000000101",
+                job_id: "00000000-0000-4000-8000-000000000101",
+                state: "SETTLED",
+                stage: "passed",
+                recipe_id: "ticket-sorter-hinglish",
+                recipe_title: "Support ticket sorter (Hinglish)",
+                base_model: "Qwen/Qwen2.5-0.5B-Instruct",
+                steps_done: 60,
+                total_steps: 60,
+                moved_devices: 1,
+                quality: { metric: "accuracy", floor: 0.8, score: 0.86, passed: true },
+                model_ready: true,
+                finished_at: "2026-12-05T10:00:00+00:00",
+                timing: { waiting_for_device: false, training_seconds: 185.0, steps_per_second: 0.32, checking_seconds: null, checks_answered: 2, check_progress: null },
+                payment: { order_id: "ord_sample_01", status: "SETTLED", amount_paise: 118000 },
+              },
+              {
+                model_id: "00000000-0000-4000-8000-000000000102",
+                job_id: "00000000-0000-4000-8000-000000000102",
+                state: "COMPLETED",
+                stage: "checking",
+                recipe_id: "review-sentiment",
+                recipe_title: "Review sentiment",
+                base_model: "Qwen/Qwen2.5-0.5B-Instruct",
+                steps_done: 40,
+                total_steps: 40,
+                moved_devices: 0,
+                quality: { metric: "accuracy", floor: 0.8, score: 0.9, passed: true },
+                model_ready: true,
+                finished_at: null,
+                timing: { waiting_for_device: false, training_seconds: 112.4, steps_per_second: 0.36, checking_seconds: null, checks_answered: 1, check_progress: null },
+                payment: { order_id: "ord_sample_02", status: "HELD", amount_paise: 94400 },
+              },
+            ]),
+      );
+    }
     // The owner's admin API (ticket C26), so /admin renders its owner view in tests: the demo person is the owner here.
     if (url.pathname.startsWith("/v1/admin/") && req.method === "GET") {
       const now = new Date().toISOString();
