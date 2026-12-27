@@ -49,7 +49,7 @@ const CSP = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  ...(process.env.EKIDO_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   cacheComponents: true,
   allowedDevOrigins: ["127.0.0.1"],
   async headers() {
