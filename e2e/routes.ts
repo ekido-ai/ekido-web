@@ -15,6 +15,7 @@ export const ROUTES: string[] = [
   "/kit",
   "/login",
   "/login/verify",
+  "/prepare",
   "/pricing",
   "/privacy",
   ...PRODUCT_META.map((p) => `/products/${p.key}`),

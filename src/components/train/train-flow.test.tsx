@@ -1,0 +1,288 @@
+// @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { renderEn } from "@/components/platform/test-intl";
+import { platform, type Me } from "@/lib/platform/api";
+import { train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
+import { loadPiiStripper, loadPiiStripperFromBytes } from "@/lib/pii/strip";
+import { TrainFlow } from "./train-flow";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("@/lib/pii/strip", async (original) => {
+  const mod = await original<typeof import("@/lib/pii/strip")>();
+  return { ...mod, loadPiiStripper: vi.fn(() => Promise.resolve()) };
+});
+
+const mockedLoad = vi.mocked(loadPiiStripper);
+
+const LABEL_RECIPE: Recipe = {
+  recipe_id: "ticket-sorter",
+  title: "Ticket sorter",
+  task: "classification",
+  columns: { input: "text", answer: "label" },
+  labels: ["complaint", "order", "Rahul Sharma"],
+  metric: "accuracy",
+  floor: 0.8,
+  quality_terms: "80% accuracy or refund",
+};
+
+const OPEN_RECIPE: Recipe = {
+  recipe_id: "invoice-extractor",
+  title: "Invoice extractor",
+  task: "extraction",
+  columns: { input: "text", answer: "answer" },
+  labels: [],
+  metric: "exact_match",
+  floor: 0.8,
+  quality_terms: "80% match or refund",
+};
+
+const csvFile = (rows: { text: string; answer: string; split: "train" | "test" }[], answerHeader = "label", name = "data.csv") => {
+  const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const lines = [`text,${answerHeader},split`, ...rows.map((r) => `${escape(r.text)},${escape(r.answer)},${r.split}`)];
+  return new File([lines.join("\n")], name, { type: "text/csv" });
+};
+
+const makeRows = (count: number, split: "train" | "test", text: (i: number) => string, answer: (i: number) => string = () => "order") =>
+  Array.from({ length: count }, (_, i) => ({ text: text(i), answer: answer(i), split }));
+
+async function openRecipe(title = LABEL_RECIPE.title) {
+  renderEn(<TrainFlow />);
+  fireEvent.click(await screen.findByRole("button", { name: new RegExp(title) }));
+}
+
+function chooseFile(file: File) {
+  const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [file] } });
+}
+
+beforeAll(() => {
+  loadPiiStripperFromBytes(readFileSync(join(process.cwd(), "src/lib/pii/wasm/ekido_pii_bg.wasm")));
+});
+
+beforeEach(() => {
+  mockedLoad.mockReset().mockResolvedValue(undefined);
+  vi.spyOn(platform, "me").mockResolvedValue({ user_id: "u1", email: "a@example.com", name: null, orgs: [{ org_id: "org1", name: "Acme", role: "owner" }] } as Me);
+  vi.spyOn(train, "recipes").mockResolvedValue([LABEL_RECIPE, OPEN_RECIPE]);
+  vi.spyOn(train, "upload").mockResolvedValue({ dataset_id: "ds1", recipe_id: LABEL_RECIPE.recipe_id, sha256: "abc", bytes: 100, train_rows: 2, test_rows: 20 } as Dataset);
+  vi.spyOn(train, "quote").mockResolvedValue({
+    quote_id: "q1",
+    dataset_id: "ds1",
+    total_paise: 11800,
+    training_paise: 10000,
+    gst_paise: 1800,
+    eta_minutes: 5,
+    expires_at: new Date(Date.now() + 600_000).toISOString(),
+    quality_terms: { metric: "accuracy", floor: 0.8, plain_words: "80% accuracy" },
+    refund_policy: "Full refund if it misses.",
+    prices_provisional: true,
+  } as Quote);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("TrainFlow PII stripping (C16)", () => {
+  it("strips train and test rows before upload by default, shows counts and <details> preview with safety note, and uploads nothing until clicked", async () => {
+    await openRecipe();
+    const file = csvFile([
+      ...makeRows(2, "train", (i) => (i === 0 ? "Mera naam Rahul Sharma hai, call 9876543210" : `train item ${i}`)),
+      ...makeRows(20, "test", (i) => (i === 0 ? "mail me at asha@example.com" : `test item ${i}`)),
+    ]);
+    chooseFile(file);
+
+    await screen.findByText(/Removed before upload: 1 name, 1 phone number, 1 email address\./);
+    expect(screen.getByText(/safety net, not a guarantee/i)).toBeTruthy();
+    expect(train.upload).not.toHaveBeenCalled();
+
+    const details = screen.getByText(/Show 3 removed details/).closest("details")!;
+    expect(details).toBeTruthy();
+    expect(within(details).getAllByRole("cell", { name: "Training" })).toHaveLength(2);
+    expect(within(details).getAllByRole("cell", { name: "Test" })).toHaveLength(1);
+    expect(within(details).getByRole("cell", { name: "Rahul Sharma" })).toBeTruthy();
+    expect(within(details).getByRole("cell", { name: "9876543210" })).toBeTruthy();
+    expect(within(details).getByRole("cell", { name: "asha@example.com" })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+    await waitFor(() => expect(train.upload).toHaveBeenCalledTimes(1));
+
+    const payload = vi.mocked(train.upload).mock.calls[0][1];
+    expect(payload.recipe_id).toBe(LABEL_RECIPE.recipe_id);
+    expect(payload.train[0]).toEqual({ text: "Mera naam [NAME] hai, call [PHONE]", label: "order" });
+    expect(payload.test[0]).toEqual({ text: "mail me at [EMAIL]", label: "order" });
+    const serialized = JSON.stringify(payload);
+    expect(serialized).not.toMatch(/Rahul Sharma|9876543210|asha@example\.com/);
+  });
+
+  it("caps the preview table at the first 200 removals", async () => {
+    await openRecipe();
+    const file = csvFile([
+      ...makeRows(190, "train", (i) => `train ${i} call 9876543210`),
+      ...makeRows(20, "test", (i) => `test ${i} call 9123456789`),
+    ]);
+    chooseFile(file);
+
+    const summary = await screen.findByText(/Show 210 removed details/);
+    const details = summary.closest("details")!;
+    expect(details.querySelectorAll("tbody tr")).toHaveLength(200);
+    expect(within(details).getByText("Showing the first 200 of 210.")).toBeTruthy();
+  });
+
+  it("shows one line when no personal details are found", async () => {
+    await openRecipe();
+    const file = csvFile([
+      ...makeRows(2, "train", (i) => `ORD${100 + i} aaya nahi`),
+      ...makeRows(20, "test", (i) => `Status check for box ${i}`),
+    ]);
+    chooseFile(file);
+
+    await screen.findByText("No personal details were found.");
+    expect(document.querySelector("details")).toBeNull();
+    expect(screen.getByRole("button", { name: /Upload and see the price/ }).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("uploads original rows when the keep-details choice is checked and warns plainly", async () => {
+    await openRecipe();
+    const file = csvFile([
+      ...makeRows(2, "train", (i) => (i === 0 ? "call 9876543210" : `train item ${i}`)),
+      ...makeRows(20, "test", (i) => `test item ${i}`),
+    ]);
+    chooseFile(file);
+    await screen.findByText(/Removed before upload: 1 phone number\./);
+
+    const checkbox = screen.getByRole("checkbox", { name: /Keep personal details/ });
+    expect((checkbox as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(checkbox);
+    expect(screen.getByText(/Your original rows will be sent as they are/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+    await waitFor(() => expect(train.upload).toHaveBeenCalledTimes(1));
+
+    const payload = vi.mocked(train.upload).mock.calls[0][1];
+    expect(payload.train[0].text).toBe("call 9876543210");
+  });
+
+  it("never changes the answer column for a recipe with fixed labels, and strips it for open-ended recipes", async () => {
+    await openRecipe(LABEL_RECIPE.title);
+    chooseFile(csvFile([
+      ...makeRows(2, "train", (i) => `call 9876543210 item ${i}`, () => "Rahul Sharma"),
+      ...makeRows(20, "test", (i) => `test item ${i}`, () => "order"),
+    ]));
+    await screen.findByText(/Removed before upload: 2 phone numbers\./);
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+    await waitFor(() => expect(train.upload).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(train.upload).mock.calls[0][1].train[0]).toEqual({ text: "call [PHONE] item 0", label: "Rahul Sharma" });
+
+    cleanup();
+    vi.mocked(train.upload).mockClear();
+
+    await openRecipe(OPEN_RECIPE.title);
+    chooseFile(csvFile([
+      ...makeRows(2, "train", (i) => `invoice ${i}`, () => "call 9876543210"),
+      ...makeRows(20, "test", (i) => `test invoice ${i}`, () => "clean answer"),
+    ], "answer"));
+    await screen.findByText(/Removed before upload: 2 phone numbers\./);
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+    await waitFor(() => expect(train.upload).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(train.upload).mock.calls[0][1].train[0]).toEqual({ text: "invoice 0", answer: "call [PHONE]" });
+  });
+
+  it("blocks upload when stripping makes rows fail checkRows (for example duplicates)", async () => {
+    await openRecipe();
+    chooseFile(csvFile([
+      { text: "Call 9876543210", answer: "order", split: "train" },
+      { text: "Other train row", answer: "order", split: "train" },
+      { text: "Call 9123456789", answer: "order", split: "test" },
+      ...makeRows(19, "test", (i) => `unique test ${i}`),
+    ]));
+
+    await screen.findByText("1 problem after removing personal details");
+    expect(screen.getByText(/1 test examples also appear in the training examples/)).toBeTruthy();
+    const uploadButton = screen.getByRole("button", { name: /Upload and see the price/ }) as HTMLButtonElement;
+    expect(uploadButton.disabled).toBe(true);
+    expect(train.upload).not.toHaveBeenCalled();
+
+    // Turning on keep-details explicitly lets the customer send the originals (which passed checkRows).
+    fireEvent.click(screen.getByRole("checkbox", { name: /Keep personal details/ }));
+    expect(uploadButton.disabled).toBe(false);
+    fireEvent.click(uploadButton);
+    await waitFor(() => expect(train.upload).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(train.upload).mock.calls[0][1].train[0].text).toBe("Call 9876543210");
+    expect(vi.mocked(train.upload).mock.calls[0][1].test[0].text).toBe("Call 9123456789");
+  });
+
+  it("blocks upload when the stripper fails to load and lets the customer retry or keep originals", async () => {
+    mockedLoad.mockRejectedValueOnce(new Error("wasm failed"));
+    await openRecipe();
+    chooseFile(csvFile([
+      ...makeRows(2, "train", (i) => (i === 0 ? "call 9876543210" : `train item ${i}`)),
+      ...makeRows(20, "test", (i) => `test item ${i}`),
+    ]));
+
+    await screen.findByText(/Couldn't load the personal-detail remover/);
+    const uploadButton = screen.getByRole("button", { name: /Upload and see the price/ }) as HTMLButtonElement;
+    expect(uploadButton.disabled).toBe(true);
+    expect(train.upload).not.toHaveBeenCalled();
+
+    // Retry succeeds and strips the rows.
+    mockedLoad.mockResolvedValueOnce(undefined);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByText(/Removed before upload: 1 phone number\./);
+    expect(uploadButton.disabled).toBe(false);
+    fireEvent.click(uploadButton);
+    await waitFor(() => expect(train.upload).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(train.upload).mock.calls[0][1].train[0].text).toBe("call [PHONE]");
+  });
+
+  it("allows keeping originals after a stripper load failure", async () => {
+    mockedLoad.mockRejectedValueOnce(new Error("wasm failed"));
+    await openRecipe();
+    chooseFile(csvFile([
+      ...makeRows(2, "train", (i) => (i === 0 ? "call 9876543210" : `train item ${i}`)),
+      ...makeRows(20, "test", (i) => `test item ${i}`),
+    ]));
+
+    await screen.findByText(/Couldn't load the personal-detail remover/);
+    const uploadButton = screen.getByRole("button", { name: /Upload and see the price/ }) as HTMLButtonElement;
+    expect(uploadButton.disabled).toBe(true);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /Keep personal details/ }));
+    expect(uploadButton.disabled).toBe(false);
+    fireEvent.click(uploadButton);
+    await waitFor(() => expect(train.upload).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(train.upload).mock.calls[0][1].train[0].text).toBe("call 9876543210");
+  });
+
+  it("resets choice and results when a new file or recipe is chosen", async () => {
+    await openRecipe();
+    chooseFile(csvFile([
+      ...makeRows(2, "train", (i) => (i === 0 ? "call 9876543210" : `train item ${i}`)),
+      ...makeRows(20, "test", (i) => `test item ${i}`),
+    ], "label", "first.csv"));
+    await screen.findByText(/Removed before upload: 1 phone number\./);
+
+    const checkbox = screen.getByRole("checkbox", { name: /Keep personal details/ }) as HTMLInputElement;
+    fireEvent.click(checkbox);
+    expect(checkbox.checked).toBe(true);
+
+    // Choose a second file -> checkbox and results reset.
+    chooseFile(csvFile([
+      ...makeRows(2, "train", (i) => `clean train ${i}`),
+      ...makeRows(20, "test", (i) => `clean test ${i}`),
+    ], "label", "second.csv"));
+    await screen.findByText("No personal details were found.");
+    expect((screen.getByRole("checkbox", { name: /Keep personal details/ }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByText(/Your original rows will be sent/)).toBeNull();
+
+    // Check keep again, go back, pick another recipe -> file, choice and results are gone.
+    fireEvent.click(screen.getByRole("checkbox", { name: /Keep personal details/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(OPEN_RECIPE.title) }));
+    expect(screen.queryByText("No personal details were found.")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /Keep personal details/ })).toBeNull();
+  });
+});

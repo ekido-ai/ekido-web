@@ -25,9 +25,15 @@ let loaded = false;
 
 /** Loads the module in the browser (fetches the .wasm file that ships with the app). Safe to call many times. */
 export function loadPiiStripper(): Promise<void> {
-  ready ??= init({ module_or_path: new URL("./wasm/ekido_pii_bg.wasm", import.meta.url) }).then(() => {
-    loaded = true;
-  });
+  ready ??= init({ module_or_path: new URL("./wasm/ekido_pii_bg.wasm", import.meta.url) }).then(
+    () => {
+      loaded = true;
+    },
+    (err) => {
+      ready = null;
+      throw err;
+    },
+  );
   return ready;
 }
 

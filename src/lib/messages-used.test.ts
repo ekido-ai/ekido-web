@@ -10,6 +10,7 @@ import en from "../../messages/en.json";
  */
 const FILES: [string, string][] = [
   ["src/components/train/train-flow.tsx", "train"],
+  ["src/components/prepare/dataset-prep.tsx", "prepare"],
   ["src/components/landing/home-finder.tsx", "finder"],
   ["src/app/account/page.tsx", "demo.account"],
   ["src/components/wallet/wallet-button.tsx", "shell.wallet"],

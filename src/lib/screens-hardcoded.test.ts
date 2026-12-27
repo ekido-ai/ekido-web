@@ -19,6 +19,8 @@ const PAGES = [
   "src/app/earnings/page.tsx",
   "src/app/jobs/new/page.tsx",
   "src/app/account/page.tsx",
+  "src/components/prepare/dataset-prep.tsx",
+  "src/components/train/train-flow.tsx",
 ];
 
 const VISIBLE_ATTRS = new Set(["aria-label", "title", "alt", "placeholder"]);
@@ -75,7 +77,7 @@ function findHardcoded(file: string): string[] {
   return found;
 }
 
-describe("no hard-coded visible text on the ten routes", () => {
+describe("no hard-coded visible text on guarded screens", () => {
   for (const file of PAGES) {
     it(`${file} has no hard-coded JSX text or visible attributes`, () => {
       expect(findHardcoded(file)).toEqual([]);
