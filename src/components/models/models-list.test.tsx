@@ -245,4 +245,17 @@ describe("ModelsList", () => {
     await waitFor(() => expect(screen.getByText("No models yet")).toBeTruthy());
     expect(modelsSpy).toHaveBeenCalledTimes(2);
   });
+
+  it("shows the finish date when the API gives one, and nothing when it does not", async () => {
+    vi.spyOn(platform, "me").mockResolvedValue(ME_WITH_TEAM);
+    const other = "00000000-0000-4000-8000-000000000102";
+    vi.spyOn(train, "models").mockResolvedValue([
+      makeModel({ finished_at: "2026-12-05T10:00:00+00:00" }),
+      makeModel({ model_id: other, job_id: other, finished_at: null }),
+      makeModel({ model_id: `${other}3`, job_id: `${other}3` }),
+    ]);
+    renderEn(<ModelsList />);
+    await waitFor(() => expect(screen.getAllByText(/^ID /)).toHaveLength(3));
+    expect(screen.getAllByText(/Finished .*2026/)).toHaveLength(1);
+  });
 });

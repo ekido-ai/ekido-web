@@ -161,6 +161,7 @@ const server = createServer(async (req, res) => {
         Vary: "Origin",
       });
       return res.end(req.method === "OPTIONS" ? "" : JSON.stringify(recipes));
+    }
     // Sample models in the shape of GET /v1/orgs/{org_id}/models (v1_customer_jobs.py): newest first, without the serving state.
     if (/^\/v1\/orgs\/[^/]+\/models$/.test(url.pathname) && (req.method === "GET" || req.method === "OPTIONS")) {
       res.writeHead(req.method === "OPTIONS" ? 204 : 200, {
