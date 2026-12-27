@@ -5,6 +5,7 @@ import { DashboardLink } from "@/components/nexora/dashboard-link";
 import { LogoMark } from "@/components/gpu/logo-mark";
 import { RelayHero } from "@/components/landing/relay-hero";
 import { HomeFinder } from "@/components/landing/home-finder";
+import { StepSequence } from "@/components/landing/step-sequence";
 import { HeroArt } from "@/components/landing/hero-art";
 import { Quote, Result } from "@/components/landing/product-preview";
 import { ProductCatalog } from "@/components/landing/platform-sections";
@@ -114,17 +115,18 @@ export default async function Landing() {
             <Eyebrow>{t("how.eyebrow")}</Eyebrow>
             <h2 className="text-ink">{t("how.title")}</h2>
           </div>
-          <ol className="mt-12 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <StepSequence className="mt-12">
+          <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {(t.raw("how.steps") as { title: string; body: string }[]).map((s, i) => {
               const Icon = [MessageSquareText, Upload, BadgeCheck, Server][i] ?? Check;
               return (
-                <li key={s.title} className="relative">
+                <li key={s.title} className="relative" style={{ "--i": i } as React.CSSProperties}>
                   <Link href={["/products/assistant", "/products/train", "/products/verify", "/products/host"][i]} className="artifact lift block h-full p-6">
                   <span className="flex items-center justify-between">
                     <span className="grid size-11 place-items-center rounded-xl bg-ink text-ink-inverse">
                       <Icon className="size-5" aria-hidden />
                     </span>
-                    <span className="figure text-3xl leading-none text-line-strong">{i + 1}</span>
+                    <span className="step-num figure text-3xl leading-none text-line-strong">{i + 1}</span>
                   </span>
                   <h3 className="mt-5 text-ink">{s.title}</h3>
                   <p className="mt-2 text-[15px] leading-relaxed text-ink-2">{s.body}</p>
@@ -133,6 +135,7 @@ export default async function Landing() {
               );
             })}
           </ol>
+          </StepSequence>
         </div>
       </section>
 
