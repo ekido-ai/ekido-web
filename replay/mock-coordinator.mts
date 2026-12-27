@@ -109,7 +109,7 @@ const server = createServer(async (req, res) => {
     // Lets the live shell connect, with no job to follow.
     if (req.method === "GET" && url.pathname === "/providers") return send(res, 200, []);
     if (req.method === "GET" && url.pathname === "/jobs") return send(res, 200, []);
-    // The same shapes staging answers with, so /status and /admin load against the mock (ticket P1).
+    // The same shapes the deployed coordinator answers with, so /status and /admin load against the mock (ticket P1).
     if (req.method === "GET" && url.pathname === "/readyz") {
       return send(res, 200, { status: "ready", checks: { database: { ok: true, detail: "mock" }, artifacts: { ok: true, detail: "mock" } } });
     }

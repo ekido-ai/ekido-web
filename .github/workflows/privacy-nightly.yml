@@ -1,6 +1,6 @@
-name: Provider privacy (staging)
+name: Provider privacy
 
-# Ticket P2: every night, load every page and public API answer on staging as a visitor and fail on any provider
+# Ticket P2: every night, load every page and public API answer of the live site as a visitor and fail on any provider
 # name, wallet, GPU model, list or count (decision 8). Also runs on demand from the Actions tab.
 on:
   schedule:
@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   privacy:
-    name: Provider privacy on staging
+    name: Provider privacy on ekido.xyz
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -25,10 +25,10 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
       # Plain list output and no traces: this repo is public, so the log must carry only the redacted findings.
-      - name: Privacy test against staging
+      - name: Privacy test against the live site
         run: npx playwright test e2e/privacy.e2e.ts --reporter=list --trace=off
         env:
-          E2E_BASE_URL: https://staging.ekido.xyz
+          E2E_BASE_URL: https://ekido.xyz
           # Optional: with it, the test also checks provider names, ids and keys from the operator's /providers list.
           EKIDO_OPERATOR_TOKEN: ${{ secrets.EKIDO_OPERATOR_TOKEN }}
       # Only the redacted findings (kind, place, sha256 tag). Never playwright-report or test-results: their HTML,

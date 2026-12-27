@@ -6,7 +6,7 @@ import { useFakeChain } from "./fake-chain";
  * - ekido-ai/ekido-core#119: the wallet button and the email link must not both say "Sign in".
  * - #120: below lg, the marketing header needs a Menu with Products, Solutions, Developers, Pricing and Roadmap.
  * - #121: on phones, the app header's nav labels must not be cut short.
- * Against staging (E2E_BASE_URL) they show whether the fixes are deployed.
+ * Against a deployed site (E2E_BASE_URL) they show whether the fixes are deployed.
  */
 
 const REMOTE = Boolean(process.env.E2E_BASE_URL);

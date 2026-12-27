@@ -62,7 +62,7 @@ const JOBS: [string, CustomerJob][] = [
 
 const KEYS: ApiKey[] = [
   { key_id: "a", name: "Website", mode: "live", prefix: "ek_live_9fQ2", scopes: ["models.read", "models.predict"], created_at: "2026-11-18T10:00:00Z", last_used_at: "2026-11-23T08:30:00Z" },
-  { key_id: "b", name: "Staging tests", mode: "test", prefix: "ek_test_Lm3x", scopes: ["jobs"], created_at: "2026-11-22T10:00:00Z", last_used_at: null },
+  { key_id: "b", name: "Test key", mode: "test", prefix: "ek_test_Lm3x", scopes: ["jobs"], created_at: "2026-11-22T10:00:00Z", last_used_at: null },
 ];
 
 /** `id` stays the same in every language (data-kit-state); `name` is what is shown. */

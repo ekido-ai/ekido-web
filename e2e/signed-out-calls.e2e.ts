@@ -8,11 +8,11 @@ import { ROUTES } from "./routes";
  * - a signed-out visitor is never sent to the coordinator's private lists (/providers, /settlements, /chain/logs),
  *   so nothing is refused and nothing is logged as a 401;
  * - signed out, /chain reads the chain only when "Check on chain" is pressed (#94).
- * The last two depend on the coordinator being on the site's own host, so they run against staging (E2E_BASE_URL).
+ * The last two depend on the coordinator being on the site's own host, so they run against a deployed site (E2E_BASE_URL).
  *
  * Signed in, nothing changes for those lists: the coordinator's ApiGuard (ekido-coordinator, api_guard.py) opens them
  * only to its operator token and never reads the Platform session (PR review on ekido-ai/ekido-web#40). The signed-in
- * tests below run against the real guard, on staging. With JOURNEY_SESSION (a test account's `ekido_session` cookie,
+ * tests below run against the real guard, on a deployed site. With JOURNEY_SESSION (a test account's `ekido_session` cookie,
  * see journey.e2e.ts) the Platform session is real. Without it, the Platform's `/v1/me` is answered in the browser for
  * a made-up account: the coordinator sees exactly the same requests either way, as it ignores the cookie.
  */
@@ -65,7 +65,7 @@ test("a job screen in live mode still reads jobs from the coordinator", async ({
 });
 
 test("signed out, no page asks for the coordinator's private lists or gets a 401", async ({ page }) => {
-  test.skip(!REMOTE, "Needs the coordinator on the site's own host, as on staging.");
+  test.skip(!REMOTE, "Needs the coordinator on the site's own host, as on ekido.xyz.");
   test.setTimeout(240_000);
   const seen = watch(page);
   for (const path of ROUTES.filter((r) => r !== "/settings" && r !== "/admin")) {
@@ -77,7 +77,7 @@ test("signed out, no page asks for the coordinator's private lists or gets a 401
 });
 
 test("signed out, /chain reads nothing until Check on chain is pressed", async ({ page }) => {
-  test.skip(!REMOTE, "Needs the coordinator on the site's own host, as on staging.");
+  test.skip(!REMOTE, "Needs the coordinator on the site's own host, as on ekido.xyz.");
   test.setTimeout(150_000);
   const seen = watch(page);
   await page.goto("/chain");
@@ -103,7 +103,7 @@ async function signIn(page: Page, baseURL: string) {
 }
 
 test.describe("signed in, against the coordinator's real authorization", () => {
-  test.skip(!REMOTE, "Needs the coordinator on the site's own host, as on staging.");
+  test.skip(!REMOTE, "Needs the coordinator on the site's own host, as on ekido.xyz.");
 
   test("no page asks for the coordinator's private lists or gets a 401 from the coordinator", async ({ page, baseURL }) => {
     test.setTimeout(240_000);

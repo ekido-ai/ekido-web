@@ -9,7 +9,7 @@ import { useFakeChain } from "./fake-chain";
  * - #126: /replay must hydrate without a React error.
  * - #128: the scrubber must be at least 24 px tall and must take Home and End.
  * - #130: the Mission control headline must not be squeezed on phones in Recorded mode.
- * Against staging (E2E_BASE_URL) they show whether the fixes are deployed.
+ * Against a deployed site (E2E_BASE_URL) they show whether the fixes are deployed.
  */
 
 const REMOTE = Boolean(process.env.E2E_BASE_URL);

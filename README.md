@@ -1,6 +1,6 @@
 # ekido-web
 
-The Ekido web app (Next.js, React, Tailwind, shadcn/ui), with Playwright browser tests in `e2e/` and the staging test checklist in `qa/`.
+The Ekido web app (Next.js, React, Tailwind, shadcn/ui), with Playwright browser tests in `e2e/` and the site test checklist in `qa/`.
 
 Part of [Ekido](https://github.com/ekido-ai): your own small AI model, trained on spare devices and paid for only when it works. The shared library, the API contract and the evidence behind every number live in [ekido-core](https://github.com/ekido-ai/ekido-core).
 
