@@ -1,4 +1,6 @@
-﻿import type { NextConfig } from "next";
+﻿import { existsSync } from "node:fs";
+import { join } from "node:path";
+import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 // Text comes from messages/<locale>.json through next-intl (src/i18n/request.ts).
@@ -49,6 +51,8 @@ const CSP = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Is the provider kit in public/ signed? Decided when the site is built, so /provide never asks the browser for a file that is not there.
+  env: { EKIDO_KIT_SIGNED: existsSync(join(process.cwd(), "public", "ekido-provider-kit.zip.sig")) ? "1" : "" },
   ...(process.env.EKIDO_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   cacheComponents: true,
   allowedDevOrigins: ["127.0.0.1"],
