@@ -6,6 +6,7 @@ export const ROUTES: string[] = [
   "/acceptable-use",
   "/account",
   "/admin",
+  "/assistant",
   "/chain",
   "/dashboard",
   "/developers",
@@ -30,6 +31,7 @@ export const ROUTES: string[] = [
   "/solutions",
   "/status",
   "/terms",
+  "/train",
   "/trust",
   "/verify",
 ];

@@ -125,6 +125,38 @@ const server = createServer(async (req, res) => {
       });
       return res.end(req.method === "OPTIONS" ? "" : JSON.stringify({ user_id: "u_demo", email: "demo@example.com", name: null, orgs: [] }));
     }
+    // Public recipe list (GET /v1/recipes), so /train renders in local e2e runs with real recipe ids and texts from the repo.
+    if (url.pathname === "/v1/recipes" && (req.method === "GET" || req.method === "OPTIONS")) {
+      const recipes = [
+        {
+          recipe_id: "ticket-sorter-hinglish",
+          title: "Sort support tickets (Hinglish)",
+          task: "classification",
+          columns: { input: "text", answer: "label" },
+          labels: ["complaint", "order", "question", "refund", "other"],
+          metric: "accuracy",
+          floor: 0.8,
+          quality_terms: "At least 80% of your 20 test examples answered correctly; the model must also perform better than the untrained base",
+        },
+        {
+          recipe_id: "review-sentiment",
+          title: "Review sentiment",
+          task: "classification",
+          columns: { input: "text", answer: "label" },
+          labels: ["positive", "negative", "neutral"],
+          metric: "accuracy",
+          floor: 0.8,
+          quality_terms: "At least 80% of your 20 test examples answered correctly; the model must also perform better than the untrained base",
+        },
+      ];
+      res.writeHead(req.method === "OPTIONS" ? 204 : 200, {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": req.headers.origin ?? "*",
+        "Access-Control-Allow-Credentials": "true",
+        Vary: "Origin",
+      });
+      return res.end(req.method === "OPTIONS" ? "" : JSON.stringify(recipes));
+    }
     // The owner's admin API (ticket C26), so /admin renders its owner view in tests: the demo person is the owner here.
     if (url.pathname.startsWith("/v1/admin/") && req.method === "GET") {
       const now = new Date().toISOString();
