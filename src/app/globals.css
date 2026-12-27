@@ -909,6 +909,16 @@ h1, h2, h3, .font-serif {
 .preview-progress { animation: preview-progress 4.2s linear both; }
 @keyframes preview-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .preview-progress { display: none; } }
+/* How it works (components/landing/step-sequence.tsx): once, as the steps come into view, a line runs from step 1 to
+   step 4 and each number lights as the line reaches it. Only with motion on; otherwise the line is simply drawn. */
+[data-steps="wait"] .steps-fill { transform: scaleX(0); }
+[data-steps="play"] .steps-fill { animation: steps-fill 2.2s linear both; }
+[data-steps="play"] .step-num { animation: step-lit 1.1s ease-out both; animation-delay: calc(var(--i) * 550ms); }
+@keyframes steps-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes step-lit {
+  0%, 100% { color: var(--border-strong); }
+  20%, 65% { color: var(--accent-text); }
+}
 /* Home page type discipline: the display serif is for headlines (h1, h2) only; every card and list title is set in
    IBM Plex Sans, like a product site, so the page reads as a platform rather than a poster. */
 .landing h3 { font-family: var(--font-sans); font-variation-settings: normal; font-weight: 600; letter-spacing: -0.01em; }

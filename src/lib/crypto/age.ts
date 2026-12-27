@@ -14,7 +14,7 @@
  * Say "encrypted from your browser to the device training your model", never "private training".
  */
 
-import { Decrypter, Encrypter, generateIdentity, identityToRecipient } from "age-encryption";
+import { Decrypter, Encrypter, generateX25519Identity, identityToRecipient } from "age-encryption";
 
 const AGE_HEADER = new TextEncoder().encode("age-encryption.org/v1\n");
 const RECIPIENT = /^age1[0-9a-z]{50,}$/;
@@ -97,8 +97,13 @@ export async function sealForUpload(plain: Uint8Array, recipient: string): Promi
   return { blob, sha256: await sha256Hex(blob), bytes: blob.length, plaintext_sha256: await sha256Hex(plain), plaintext_bytes: plain.length, encryption: "age-v1" };
 }
 
-/** A new key pair for the customer's own downloads. Keep the identity in the browser only; show or save it once. */
+/** A new X25519 key pair for the customer's own downloads. Keep the identity in the browser only; show or save it once. */
 export async function newCustomerKey(): Promise<{ identity: string; recipient: string }> {
-  const identity = await generateIdentity();
-  return { identity, recipient: await identityToRecipient(identity) };
+  const identity = await generateX25519Identity();
+  const recipient = await identityToRecipient(identity);
+  // Guard against future library changes that might return post-quantum keys our server refuses.
+  if (!identity.startsWith("AGE-SECRET-KEY-1") || !recipient.startsWith("age1") || recipient.startsWith("age1pq")) {
+    throw new CryptoError("BAD_IDENTITY", "Generated encryption key is not an X25519 age key.");
+  }
+  return { identity, recipient };
 }

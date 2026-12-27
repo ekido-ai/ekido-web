@@ -15,6 +15,11 @@ import { GPU_CLASSES, PROPOSED_FEE_BPS, clientHourly, perStepPrice, suggestedHou
 /** Measured on our RTX 3060 Laptop, full memory: experiments/results/gpu_chain_story_20261105_001829.json (12.0 to 12.3 steps/s). */
 const MEASURED_3060_STEPS_PER_S = 12;
 const KIT = "/ekido-provider-kit.zip";
+const KIT_SIG = `${KIT}.sig`;
+/** Set by next.config.ts when the signature file is part of the build. */
+const KIT_SIGNED = process.env.EKIDO_KIT_SIGNED === "1";
+const ALLOWED_SIGNERS_URL = "https://raw.githubusercontent.com/ekido-ai/ekido-workers/main/provider-kit/allowed_signers";
+const ALLOWED_SIGNERS_VIEW_URL = "https://github.com/ekido-ai/ekido-workers/blob/main/provider-kit/allowed_signers";
 
 type Os = "windows" | "unix";
 
@@ -172,10 +177,15 @@ export default function ProvidePage() {
   const args = `--coordinator ${url} --name "${name.replace(/"/g, "")}" --price ${price}${device === "auto" ? "" : ` --device ${device}`}`;
   const setup = os === "windows" ? "powershell -ExecutionPolicy Bypass -File .\\setup.ps1" : "./setup.sh";
   const join = os === "windows" ? `powershell -ExecutionPolicy Bypass -File .\\join.ps1 ${args}` : `./join.sh ${args}`;
+  // One `if` on Windows: when several lines are pasted, PowerShell runs the next line even after an error, and would unzip a bad kit.
   const unzip =
     os === "windows"
-      ? `Invoke-WebRequest ${origin}${KIT} -OutFile ekido-provider-kit.zip\nGet-FileHash ekido-provider-kit.zip -Algorithm SHA256\nExpand-Archive ekido-provider-kit.zip .\ncd ekido-provider`
-      : `curl -LO ${origin}${KIT}\nshasum -a 256 ekido-provider-kit.zip\nunzip ekido-provider-kit.zip && cd ekido-provider`;
+      ? KIT_SIGNED
+        ? `Invoke-WebRequest ${origin}${KIT} -OutFile ekido-provider-kit.zip\nInvoke-WebRequest ${origin}${KIT_SIG} -OutFile ekido-provider-kit.zip.sig\nInvoke-WebRequest ${ALLOWED_SIGNERS_URL} -OutFile allowed_signers\ncmd /c "ssh-keygen -Y verify -f allowed_signers -I kit@ekido.xyz -n ekido-provider-kit -s ekido-provider-kit.zip.sig < ekido-provider-kit.zip"\nif ($LASTEXITCODE -eq 0) { Expand-Archive ekido-provider-kit.zip .; cd ekido-provider } else { Write-Warning "Signature check failed. Do not use this file." }`
+        : `Invoke-WebRequest ${origin}${KIT} -OutFile ekido-provider-kit.zip\nGet-FileHash ekido-provider-kit.zip -Algorithm SHA256\nExpand-Archive ekido-provider-kit.zip .\ncd ekido-provider`
+      : KIT_SIGNED
+        ? `curl -LO ${origin}${KIT}\ncurl -LO ${origin}${KIT_SIG}\ncurl -fsSLO ${ALLOWED_SIGNERS_URL}\nshasum -a 256 ekido-provider-kit.zip\nssh-keygen -Y verify -f allowed_signers -I kit@ekido.xyz -n ekido-provider-kit -s ekido-provider-kit.zip.sig < ekido-provider-kit.zip && unzip ekido-provider-kit.zip && cd ekido-provider`
+        : `curl -LO ${origin}${KIT}\nshasum -a 256 ekido-provider-kit.zip\nunzip ekido-provider-kit.zip && cd ekido-provider`;
 
   const est = useMemo(() => {
     if (!step) return null;
@@ -249,6 +259,13 @@ export default function ProvidePage() {
             <Step n={1} title={t("steps.kit.title")}>
               <p>{t("steps.kit.body")}</p>
               <CopyBlock text={unzip} label={t("steps.kit.copy")} />
+              {KIT_SIGNED && (
+                <p className="text-sm text-ink-2">
+                  {t.rich("steps.kit.sigNote", {
+                    link: (c) => <a className="text-ink underline underline-offset-4" href={ALLOWED_SIGNERS_VIEW_URL}>{c}</a>,
+                  })}
+                </p>
+              )}
               <p className="break-all font-mono text-xs text-muted">{t("steps.kit.sha", { sha: sha ?? t("steps.kit.loading") })}</p>
             </Step>
             <Step n={2} title={t("steps.setup.title")}>
