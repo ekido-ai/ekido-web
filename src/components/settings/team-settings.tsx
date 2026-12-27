@@ -152,6 +152,9 @@ function TeamPanels({ orgId, role, myUserId }: { orgId: string; role: Role; myUs
     <div className="space-y-6">
       <Panel title={`${t("team")}: ${org.name}`} subtitle={t("yourRole", { role: t(`roles.${role}`) })}>
         <div className="space-y-6 p-6">
+          <p className="text-sm text-ink-2">
+            {t("teamId")} <code className="select-all break-all font-mono text-xs text-ink">{orgId}</code>
+          </p>
           <div>
             <h3 className="text-sm font-semibold text-ink">{t("members")}</h3>
             <MemberList

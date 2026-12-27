@@ -1,80 +1,80 @@
 import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { Contact, Doc, Section } from "@/components/legal/doc";
 
-export const metadata: Metadata = {
-  title: "Acceptable use",
-  description: "What you may and may not use Ekido for, as a business, a developer or a device owner.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("acceptableUse");
+  return { title: t("title"), description: t("metaDescription") };
+}
 
 /*
  * Ticket C18. A plain-language draft, pending the policy review in A4 (Arvind) and a lawyer's sign-off before Ekido
- * handles real money. Legal text stays in this file rather than messages/<locale>.json: each language version needs
- * its own reviewed translation.
+ * handles real money. Copy lives in messages/en.json (acceptableUse.*); other locales fall back to English until a
+ * reviewed legal translation exists.
  */
+const SHORT = ["lawful", "personalData", "devices", "enforce"] as const;
+const DISALLOWED = ["law", "csam", "harass", "deceive", "malware", "weapons"] as const;
+const DATA = ["rights", "strip", "sensitive"] as const;
+const RUN_DEVICE = ["approved", "confidential", "honest", "key"] as const;
+const API = ["keys", "limits", "test"] as const;
+
+const tags = {
+  code: (c: React.ReactNode) => <code>{c}</code>,
+  contact: () => <Contact />,
+};
+
 export default function AcceptableUsePage() {
+  const t = useTranslations("acceptableUse");
   return (
-    <Doc
-      title="Acceptable use"
-      updated="18 November 2026"
-      intro="Ekido trains small AI models for real businesses on devices that belong to other people. These rules keep that safe for everyone. This is a draft, pending legal review."
-    >
-      <Section title="The short version">
+    <Doc title={t("title")} updated={t("updated")} intro={t("intro")}>
+      <Section id="the-short-version" title={t("sections.short.title")}>
         <ul>
-          <li>Train models for lawful work, on data you have the right to use.</li>
-          <li>Don&apos;t upload other people&apos;s personal data unless you&apos;re allowed to, and strip what the job doesn&apos;t need.</li>
-          <li>Device owners run approved jobs as they are: no copying, peeking at or tampering with anyone&apos;s data or results.</li>
-          <li>Break these rules and we can refuse or stop a job, suspend an account, and keep evidence for anyone who was harmed.</li>
+          {SHORT.map((k) => (
+            <li key={k}>{t(`sections.short.items.${k}`)}</li>
+          ))}
         </ul>
       </Section>
 
-      <Section title="Jobs we don't run">
-        <p>Don&apos;t use Ekido to train, test or run a model that is meant to:</p>
+      <Section id="jobs-we-don-t-run" title={t("sections.disallowed.title")}>
+        <p>{t("sections.disallowed.lead")}</p>
         <ul>
-          <li>Break the law where you or your customers are, including Indian law.</li>
-          <li>Sexualise children, or create or spread any child sexual abuse material. We report this to the authorities.</li>
-          <li>Harass, threaten, stalk or secretly monitor people, or decide things about them unfairly because of who they are.</li>
-          <li>Deceive people: impersonation, fake reviews, phishing, scams or spam.</li>
-          <li>Write malware, attack systems, or get around security or access controls.</li>
-          <li>Help make weapons capable of mass harm.</li>
+          {DISALLOWED.map((k) => (
+            <li key={k}>{t(`sections.disallowed.items.${k}`)}</li>
+          ))}
         </ul>
       </Section>
 
-      <Section title="Your data">
+      <Section id="your-data" title={t("sections.data.title")}>
         <ul>
-          <li>Only upload examples you have the right to use for training.</li>
-          <li>Leave out personal data the job doesn&apos;t need. When the in-browser cleaner launches, it will help remove names and numbers before upload.</li>
-          <li>Don&apos;t upload passwords, card numbers, government IDs, health records or other sensitive data unless the job truly needs it and you have consent. Sensitive jobs should wait for private pools.</li>
+          {DATA.map((k) => (
+            <li key={k}>{t(`sections.data.items.${k}`)}</li>
+          ))}
         </ul>
       </Section>
 
-      <Section title="If you run a device">
+      <Section id="if-you-run-a-device" title={t("sections.runDevice.title")}>
         <ul>
-          <li>Run only the approved training code the provider kit gives you, unchanged.</li>
-          <li>Don&apos;t read, copy, keep or share the examples, checkpoints or models that pass through your device, beyond what running the job needs.</li>
-          <li>Report your hardware honestly, and run one identity per device. Faking capacity or results earns nothing, because only accepted work is paid, and it gets the device removed.</li>
-          <li>Keep your device&apos;s signing key to yourself; you&apos;re responsible for work signed with it.</li>
+          {RUN_DEVICE.map((k) => (
+            <li key={k}>{t(`sections.runDevice.items.${k}`)}</li>
+          ))}
         </ul>
       </Section>
 
-      <Section title="If you use the API">
+      <Section id="if-you-use-the-api" title={t("sections.api.title")}>
         <ul>
-          <li>Use your own keys and keep them secret; give each key only the scopes it needs.</li>
-          <li>Stay within the rate limits. Don&apos;t flood, scrape or probe the service.</li>
-          <li>Test with <code>ek_test_</code> keys; live keys are for real workloads only.</li>
+          {API.map((k) => (
+            <li key={k}>{t.rich(`sections.api.items.${k}`, tags)}</li>
+          ))}
         </ul>
       </Section>
 
-      <Section title="What we do about misuse">
-        <p>
-          We may refuse a job before it starts, stop it while it runs, remove a device, or suspend an account. Refunds follow the job&apos;s published rules.
-          Where the law requires it, or someone was harmed, we keep the relevant records and share them with the people entitled to see them.
-        </p>
+      <Section id="what-we-do-about-misuse" title={t("sections.misuse.title")}>
+        <p>{t("sections.misuse.body")}</p>
       </Section>
 
-      <Section title="Report a problem">
-        <p>
-          If you see Ekido being misused, or think a job or a device breaks these rules, tell us at <Contact />. We read every report.
-        </p>
+      <Section id="report-a-problem" title={t("sections.report.title")}>
+        <p>{t.rich("sections.report.body", tags)}</p>
       </Section>
     </Doc>
   );

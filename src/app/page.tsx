@@ -258,7 +258,7 @@ export default async function Landing() {
             <p className="mt-3 text-lg text-ink-2">{t("closeLead")}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/products/devices" className="press inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-semibold text-white">
+            <Link href="/products/devices" className="press inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 font-semibold text-accent-ink">
               {t("closeEarn")} <ArrowRight className="nudge size-4" aria-hidden />
             </Link>
             <a href="https://github.com/ekido-ai" target="_blank" rel="noreferrer" className="press inline-flex items-center gap-2 rounded-full border border-line px-6 py-3 font-semibold text-ink hover:bg-surface-2">

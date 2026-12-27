@@ -71,13 +71,13 @@ export async function DevelopersSection() {
           {"\n"}
           <span className="text-ink">export EKIDO_KEY=ek_test_…</span>
           {"\n\n"}
-          <span className="text-muted"># Who am I, and which organisations can this key use?</span>
+          <span className="text-muted"># Confirm this key works for your team ($ORG_ID is the team ID in Settings):</span>
           {"\n"}
-          <span className="text-ink">curl https://ekido.xyz/sepolia/v1/me \</span>
+          <span className="text-ink">curl https://ekido.xyz/sepolia/v1/orgs/$ORG_ID \</span>
           {"\n"}
           <span className="text-ink">{"  "}-H &quot;Authorization: Bearer $EKIDO_KEY&quot;</span>
           {"\n\n"}
-          <span className="text-muted"># What did my model save me? Every figure links to its evidence.</span>
+          <span className="text-muted"># What did my model save me? Needs models.read; every figure links to its evidence.</span>
           {"\n"}
           <span className="text-ink">curl https://ekido.xyz/sepolia/v1/models/$MODEL_ID/savings-report \</span>
           {"\n"}
@@ -152,7 +152,7 @@ export async function PricingSection() {
             href={p.cta[1]}
             className={cx(
               "press mt-auto inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold",
-              p.featured ? "bg-accent text-white" : "border border-line text-ink hover:bg-surface-2",
+              p.featured ? "bg-accent text-accent-ink" : "border border-line text-ink hover:bg-surface-2",
             )}
           >
             {p.cta[0]} <ArrowUpRight className="nudge size-4" aria-hidden />
@@ -172,7 +172,7 @@ export async function RoadmapSection() {
       <span aria-hidden className="absolute left-0 top-[18px] hidden h-1 w-[18%] rounded-full bg-accent md:block" />
       {road.map((r, i) => (
         <li key={r.when} className="relative">
-          <span className={cx("relative grid size-10 place-items-center rounded-full font-bold ring-[6px] ring-bg", i === 0 ? "bg-accent text-white" : "border-2 border-accent bg-surface text-accent-text")}>{i + 1}</span>
+          <span className={cx("relative grid size-10 place-items-center rounded-full font-bold ring-[6px] ring-bg", i === 0 ? "bg-accent text-accent-ink" : "border-2 border-accent bg-surface text-accent-text")}>{i + 1}</span>
           <p className="kicker mt-5 text-[0.72rem]">{r.when}</p>
           <h3 className="mt-1 font-serif text-2xl text-ink">{r.title}</h3>
           <ul className="mt-3 space-y-2 text-[15px] text-ink-2">
