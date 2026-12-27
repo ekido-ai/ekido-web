@@ -795,7 +795,11 @@
       "lastJob": "Last job",
       "lastJobFrom": "<b>Nothing is running right now.</b> This is the last job on this server, from {date} ({age}). It is test data from earlier work, not a live run.",
       "ageDays": "{days, plural, one {1 day ago} other {# days ago}}",
-      "ageHours": "{hours, plural, one {1 hour ago} other {# hours ago}}"
+      "ageHours": "{hours, plural, one {1 hour ago} other {# hours ago}}",
+      "aboutBrand": "Ekido के बारे में",
+      "dataSourceTitle": "डेटा स्रोत का विवरण और कच्ची event stream",
+      "dataSourceAria": "डेटा स्रोत का विवरण",
+      "dataSource": "डेटा स्रोत"
     },
     "states": {
       "offline": "Lost connection to the coordinator. Reconnecting. What you see may be stale.",
@@ -889,6 +893,64 @@
       "signedInUntil": "Signed in with a wallet signature until {time}. This tab only.",
       "myAccount": "My account",
       "signOut": "Sign out"
+    },
+    "connection": {
+      "idle": "जुड़ा नहीं है",
+      "connecting": "जुड़ रहा है",
+      "live": "जुड़ा हुआ है",
+      "reconnecting": "फिर से जुड़ रहा है",
+      "offline": "ऑफ़लाइन, कोशिश जारी है"
+    },
+    "offline": {
+      "titleLost": "Coordinator से संपर्क टूट गया",
+      "titleDown": "Coordinator चल नहीं रहा है",
+      "watchRecorded": "रिकॉर्ड किया रन देखें",
+      "retryNow": "फिर से कोशिश करें",
+      "staleSince": "{since} की आखिरी जानकारी दिख रही है; यह पुरानी हो सकती है। ",
+      "retrying": "हर 3 s में फिर कोशिश हो रही है।",
+      "lead": "लाइव मोड <code>{url}</code> पर चल रहे coordinator से असली काम दिखाता है, पर वहाँ से कोई जवाब नहीं मिल रहा। आप इसके बजाय 4 नवंबर के रिकॉर्ड किए रन को देख सकते हैं। हर स्क्रीन पर साफ़ लिखा है कि यह रिकॉर्डिंग है।",
+      "howToStart": "Coordinator कैसे शुरू करें",
+      "attempts": "{count, plural, one {# बार कोशिश की} other {# बार कोशिश की}}। ",
+      "wrongPort": "यह पेज port <b>{port}</b> पर है। Coordinator सिर्फ़ port 3000 या 3100 से जवाब देता है, इसलिए इसे <code>npx next start -p 3100</code> से फिर शुरू करें।",
+      "helpStep1": "Repo के मुख्य फ़ोल्डर से CPU stack शुरू करें (बिना GPU, बिना Docker):",
+      "helpStep2": "API पता छपने का इंतज़ार करें। यह <code>{url}</code> होना चाहिए।",
+      "helpStep3": "यह पेज कुछ सेकंड में अपने आप फिर जुड़ जाएगा। या फिर से कोशिश करें दबाएँ।"
+    },
+    "replayBar": {
+      "replay": "Replay",
+      "aria": "Replay नियंत्रण",
+      "prevMoment": "पिछले खास पल पर जाएँ ([)",
+      "back10": "10 सेकंड पीछे (←)",
+      "pause": "रोकें (Space)",
+      "play": "चलाएँ (Space)",
+      "forward10": "10 सेकंड आगे (→)",
+      "nextMoment": "अगले खास पल पर जाएँ (])",
+      "position": "Replay की स्थिति",
+      "jumpTo": "{time} पर {label} देखें",
+      "speedTap": "रफ़्तार {speed}×, बदलने के लिए दबाएँ",
+      "speed": "रफ़्तार",
+      "hide": "Replay नियंत्रण छुपाएँ"
+    },
+    "shortcuts": {
+      "button": "Keyboard shortcuts (?)",
+      "title": "Keyboard shortcuts",
+      "close": "बंद करें",
+      "note": "Replay की कुंजियाँ तब काम करती हैं जब रिकॉर्डिंग चल रही हो।",
+      "help": {
+        "space": "Replay चलाएँ या रोकें",
+        "arrows": "10 सेकंड पीछे या आगे जाएँ",
+        "brackets": "पिछले या अगले खास पल पर जाएँ",
+        "numbers": "Mission control, Recovery, Quality, Settlement, New job",
+        "question": "यह सूची दिखाएँ या छुपाएँ"
+      }
+    },
+    "theme": {
+      "switchToLight": "हल्की theme पर जाएँ",
+      "switchToDark": "गहरी theme पर जाएँ"
+    },
+    "chainPulse": {
+      "title": "{chain}, आपके ब्राउज़र से सीधा पढ़ा गया। Chain खाता खोलता है",
+      "offline": "ऑफ़लाइन"
     }
   },
   "auth": {
@@ -1339,7 +1401,9 @@
       "noTxTitle": "No transactions yet",
       "noTx": "The escrow transaction appears when the client funds the job.",
       "unauditedLocal": "Unaudited contract on a local chain. It must not hold real funds.",
-      "unaudited": "Unaudited contract on a testnet. It must not hold real funds."
+      "unaudited": "Unaudited contract on a testnet. It must not hold real funds.",
+      "receiptCsv": "रसीद (CSV)",
+      "receiptJson": "रसीद (JSON)"
     },
     "replay": {
       "title": "Data source",
@@ -1425,6 +1489,62 @@
         "contents": "What's inside the checkpoints or quality reports. These checks do not open or authenticate their contents.",
         "split": "The current verifier workers also trust the coordinator's proposed payout split.",
         "rpc": "This reads through one RPC node. A careful checker would use their own."
+      },
+      "checks": {
+        "escrow": {
+          "title": "Escrow तय पते से मेल खाता है",
+          "configured": "तय पता {configured}; लेनदेन का पता {destination}",
+          "missing": "कोई भरोसेमंद escrow पता तय नहीं है, इसलिए इसकी पहचान नहीं जाँची जा सकी।"
+        },
+        "tx": {
+          "title": "Attestation लेनदेन सफल रहा",
+          "detail": "Block {block}, escrow {escrow} को भेजा गया"
+        },
+        "job": {
+          "title": "यह इसी काम के लिए है",
+          "detail": "काम {job}"
+        },
+        "finalized": {
+          "title": "Escrow ने भुगतान पूरा कर दिया",
+          "detail": "Escrow की स्थिति: {state}"
+        },
+        "terms": {
+          "title": "Coordinator की शर्तें escrow के hashes से मेल खाती हैं",
+          "detail": "काम का spec {spec} और quality नीति {policy}, बजट लॉक करते समय तय हुईं"
+        },
+        "quorum": {
+          "title": "काफ़ी रजिस्टर्ड verifiers ने इसी फैसले पर साइन किया",
+          "detail": "{count} ने साइन किया, ज़रूरी quorum {quorum}: {signers}"
+        },
+        "lineage": {
+          "title": "साइन किया lineage root दिए गए checkpoint hashes से मेल खाता है",
+          "detail": "{count, plural, one {# checkpoint} other {# checkpoints}}, root {root}"
+        },
+        "steps": {
+          "title": "दिए गए steps क्रम में आगे बढ़ रहे हैं",
+          "detail": "Step {start} से step {end}"
+        },
+        "finalCheckpoint": {
+          "title": "Chain पर आखिरी checkpoint उसी क्रम का अंत है",
+          "detail": "{hash}"
+        },
+        "fundedTerms": {
+          "title": "दिखाई गई शर्तें वही हैं जिनके लिए client ने पैसे दिए",
+          "mismatch": "Coordinator का spec पैसे दिए हुए specHash से मेल नहीं खाता, इसलिए इसकी शर्तों पर भरोसा नहीं किया जा सकता।"
+        },
+        "payout": {
+          "title": "भुगतान दिए गए steps और कीमतों से मेल खाता है",
+          "line": "{payee} को {amount} USDC मिलते हैं"
+        },
+        "split": {
+          "title": "Chain पर आखिरी बंटवारा साइन किए फैसले से मेल खाता है",
+          "matches": "दर्ज आखिरी भुगतान और client रिफ़ंड attestation से मेल खाते हैं।",
+          "differs": "दर्ज बंटवारा attestation से अलग है; शायद विवाद या किसी बदलाव ने इसे बदला हो।"
+        },
+        "sum": {
+          "title": "भुगतान और रिफ़ंड मिलकर बजट के बराबर हैं",
+          "detail": "{paid} दिया + {refunded} वापस = {budget} USDC"
+        }
       }
     },
     "dashboard": {
@@ -1470,7 +1590,8 @@
       "showTable": "Show as table",
       "providersAria": "Providers",
       "recoveries": "Recoveries",
-      "recoveriesSubtitle": "Newest first. Times are since job start."
+      "recoveriesSubtitle": "Newest first. Times are since job start.",
+      "downloadModel": "model डाउनलोड करें"
     },
     "chain": {
       "unknownTime": "unknown time",
@@ -1694,7 +1815,13 @@
       "unknown": "unknown",
       "noteSynthetic": "CPU demo profiles use declared capacity values; they do not measure GPU memory.",
       "note": "Capped profiles are the same physical GPU with a memory cap. This shows memory adaptation, not a different GPU architecture.",
-      "memory": "{peak} / {capacity} MiB"
+      "memory": "{peak} / {capacity} MiB",
+      "configField": {
+        "micro_batch": "Micro-batch",
+        "accum": "Accumulation",
+        "amp": "Precision",
+        "grad_ckpt": "Gradient checkpointing"
+      }
     },
     "quality": {
       "title": "Quality result",
@@ -1734,7 +1861,13 @@
       "offScale": "› Off the scale to the right: early checkpoints compared with the untrained baseline. Their exact values are in the Lower bound column.",
       "noteSynthetic": "This CPU demo uses synthetic evaluation data; these accuracy numbers are not from AG News.",
       "noteReplay": "The recorded run used public AG News test data, so a provider could have trained on it. Production needs a client-private holdout.",
-      "noteLive": "Check the job policy to identify the evaluation set. Production needs a client-private holdout."
+      "noteLive": "Check the job policy to identify the evaluation set. Production needs a client-private holdout.",
+      "sentence": {
+        "better": "तुलना वाले model से कम से कम {points} अंक बेहतर",
+        "worse": "तुलना वाले model से ज़्यादा से ज़्यादा {points} अंक कमज़ोर",
+        "pass": "95% भरोसे के साथ यह checkpoint {bound} है। यह {margin} अंक की सीमा के अंदर है, इसलिए यह पास है।",
+        "reject": "यह तुलना वाले model से {points} अंक तक कमज़ोर हो सकता है। यह {margin} अंक की सीमा से बाहर है, इसलिए इसे अस्वीकार किया गया और इसका भुगतान नहीं होगा।"
+      }
     },
     "earnings": {
       "stage": {
@@ -1799,7 +1932,25 @@
       "colFinalize": "Finalize tx",
       "colReceipt": "Receipt",
       "limitsTitle": "What a receipt can and can't prove",
-      "verifyNote": "The <link>Verify</link> screen re-checks one job's split from the chain transaction, but the checkpoints and provider details it checks against still come from the coordinator."
+      "verifyNote": "The <link>Verify</link> screen re-checks one job's split from the chain transaction, but the checkpoints and provider details it checks against still come from the coordinator.",
+      "stageText": {
+        "proposed": "प्रस्तावित: फैसला मौजूद है, अभी पूरा नहीं हुआ",
+        "reported": "Coordinator के अनुसार पूरा हुआ। Chain पर जाँचा नहीं गया",
+        "disputed": "विवाद में। असली भुगतान इससे अलग हो सकता है",
+        "refund_only": "काम फ़ेल हुआ। फैसले के अनुसार client को रिफ़ंड",
+        "error": "भुगतान में गड़बड़ी हुई। स्थिति पुरानी हो सकती है"
+      },
+      "receiptLimits": {
+        "supplied": "नीचे दी हर जानकारी coordinator से आई है। इस पेज ने इसे chain से नहीं पढ़ा।",
+        "proposed": "ये रकमें coordinator के पास रखी हस्ताक्षरित कॉपी से हैं: ये प्रस्तावित हैं, भुगतान का पक्का सबूत नहीं।",
+        "dispute": "विवाद से असली बंटवारा बदल सकता है। अगर मामला बाहर सुलझा हो तो स्थिति पुरानी हो सकती है।"
+      },
+      "coverage": {
+        "noPaging": "Coordinator ने वही {count} पंक्तियाँ दोबारा भेजीं, इसलिए वह अगले पेज नहीं देता। पुराने भुगतान छूट सकते हैं।",
+        "maxPages": "{count} पंक्तियों ({pages} पेज) के बाद रुक गए। पुराने भुगतान नहीं दिखाए गए।",
+        "pageFailed": "पेज {page} फ़ेल हुआ (HTTP {status})। पहले {count} दिखाए जा रहे हैं।",
+        "jobsCap": "Coordinator ज़्यादा से ज़्यादा {cap} काम दिखाता है और अगले पेज नहीं देता, इसलिए सिर्फ़ सबसे नए {cap} कामों के भुगतान दिख रहे हैं।"
+      }
     },
     "journey": {
       "aria": "How far the run has got",
@@ -1878,7 +2029,38 @@
       "now": "now",
       "earlier": "{n} earlier steps",
       "steps": "{n} steps",
-      "empty": "Nothing has gone wrong yet. If a provider stops or a result is rejected, each recovery appears here with its steps, the time it took and the steps lost."
+      "empty": "Nothing has gone wrong yet. If a provider stops or a result is rejected, each recovery appears here with its steps, the time it took and the steps lost.",
+      "headline": {
+        "rejected": "{who} का नतीजा अस्वीकार हुआ",
+        "stopped": "{who} रुक गया"
+      },
+      "phases": {
+        "detect": "पकड़ें और अलग करें",
+        "pick": "checkpoint चुनें",
+        "find": "दूसरा डिवाइस खोजें",
+        "restore": "वापस लाएँ और जाँचें"
+      },
+      "feed": {
+        "failureRejected": "{who} का नतीजा अस्वीकार",
+        "failureStopped": "{who} रुका",
+        "compileAccepted": "{who} इसे चला सकता है",
+        "compileAcceptedCfg": "{who} इसे चला सकता है: micro-batch {mb} × {accum} accumulation, {amp}",
+        "compileRejected": "{who} इसे नहीं चला सकता",
+        "stage": {
+          "DETECTED": "खराबी पकड़ी गई",
+          "FENCED": "पुराना worker अलग किया गया",
+          "SELECT_CHECKPOINT": "checkpoint चुना गया",
+          "HANDOVER_EVAL": "हैंडओवर checkpoint जाँचा जा रहा है",
+          "FIND_CANDIDATES": "दूसरा डिवाइस खोजा जा रहा है",
+          "COMPILE": "दूसरे डिवाइस के लिए काम बदला जा रहा है",
+          "PROBE": "असली memory नापी जा रही है",
+          "ASSIGN": "नया डिवाइस चुना गया",
+          "RESTORE": "पिछली स्थिति वापस लाई गई",
+          "CANARY_CHECK": "जाँच हुई: तय टेस्ट batch पर वही loss",
+          "RESUMED": "ट्रेनिंग फिर से शुरू हुई",
+          "ABORT": "वापस शुरू नहीं हो पाया"
+        }
+      }
     },
     "loss": {
       "empty": "No training steps yet",
@@ -1917,7 +2099,8 @@
       "missionControl": "Mission control",
       "noProvidersTitle": "No providers online",
       "noProviders": "Start an agent, or play the replay to see the sample network.",
-      "unknown": "unknown"
+      "unknown": "unknown",
+      "provider": "Provider {id}"
     },
     "stage": {
       "someProvider": "a provider",
@@ -2010,6 +2193,104 @@
         "cantSpend": "<b>Can't spend.</b> A signature like this can't move money. Withdrawals open your wallet again for a separate confirmation.",
         "staysInTab": "<b>Stays in this tab.</b> No password, email or cookie. Closing the tab or signing out forgets it. <link>Details</link>"
       }
+    },
+    "payout": {
+      "acceptedSteps": "{who}, {count, plural, one {# स्वीकार किया step} other {# स्वीकार किए steps}}",
+      "rejectedSteps": "{who}, {count, plural, one {# step अस्वीकार} other {# steps अस्वीकार}}",
+      "refund": "client को रिफ़ंड",
+      "balanced": "कुल {budget} USDC बजट से मेल खाता है।",
+      "unbalanced": "बजट से मेल नहीं खाता।",
+      "details": "विवरण",
+      "verify": "जाँचें"
+    },
+    "kill": {
+      "couldNotStop": "Provider को रोका नहीं जा सका।",
+      "unreachableHosted": "Hosted demo control से संपर्क नहीं हो पाया।",
+      "replayDisabled": "Replay में बंद है। यह रोकना रिकॉर्डिंग का हिस्सा है।",
+      "disconnected": "Coordinator से संपर्क टूट गया है, इसलिए रोक नहीं सकते।",
+      "sending": "रोकने का अनुरोध भेजा जा रहा है…",
+      "detectedLive": "Coordinator ने खराबी पकड़ ली",
+      "detectedSample": "एक खराबी आई, पर यह sample की अपनी खराबी है, आपके अनुरोध की नहीं",
+      "sentAt": "{time} पर अनुरोध भेजा गया। Coordinator के देखने का इंतज़ार",
+      "idle": "जब कोई provider ट्रेन कर रहा हो तब उपलब्ध। अभी कुछ ट्रेन नहीं हो रहा।",
+      "sampleHint": "यह अनुरोध coordinator को भेजता है, पर यह stream sample डेटा है।",
+      "hint": "ट्रेनिंग प्रक्रिया को सच में रोक देता है। दो बार दबाएँ।",
+      "confirm": "{name} को रोकने के लिए फिर से दबाएँ",
+      "killName": "{name} को रोकें",
+      "killProvider": "Provider रोकें"
+    },
+    "providers": {
+      "status": {
+        "busy": "ट्रेनिंग चल रही है",
+        "online": "ऑनलाइन",
+        "suspect": "जवाब नहीं दे रहा",
+        "offline": "ऑफ़लाइन"
+      },
+      "evidence": {
+        "CLAIMED": {
+          "title": "Provider ने खुद बताया है। किसी ने जाँचा नहीं"
+        },
+        "OBSERVED": {
+          "title": "Provider के अपने agent (NVML) से पढ़ा गया। स्वतंत्र रूप से जाँचा नहीं गया"
+        },
+        "VERIFIER_CHECKED": {
+          "title": "हमारे verifiers के स्वीकार किए नतीजों से निकला"
+        }
+      },
+      "noTelemetry": "कोई लाइव रीडिंग नहीं",
+      "temp": "तापमान",
+      "power": "बिजली",
+      "reportedByAgent": "provider के agent ने भेजा",
+      "trainingNow": "अभी ट्रेनिंग पर",
+      "cpuTitle": "सिंथेटिक CPU provider; कोई GPU रीडिंग नहीं",
+      "capMib": "{mib} MiB सीमा",
+      "pricePerStep": "{price} USDC/step",
+      "cpuAria": "सिंथेटिक CPU providers",
+      "gpuAria": "असली GPU {model}",
+      "cpuHeading": "इस कंप्यूटर का CPU, GPU नहीं: एक छोटा सिंथेटिक काम",
+      "group": {
+        "separate": "अलग मशीन",
+        "capped": "एक ही GPU, अलग-अलग memory सीमा",
+        "single": "एक ही GPU"
+      },
+      "notes": {
+        "rejected": "नतीजा अस्वीकार · कमाई 0",
+        "stopped": "{time} पर रुका",
+        "cantRun": "यह काम नहीं चला सकता: {reason}",
+        "adapted": "बदला गया: micro-batch {fromMb} → {toMb}, accumulation {fromAcc} → {toAcc}"
+      }
+    },
+    "moments": {
+      "label": {
+        "lost": "डिवाइस रुका",
+        "refused": "नतीजा अस्वीकार",
+        "resumed": "ट्रेनिंग फिर से शुरू",
+        "done": "आखिरी model स्वीकार",
+        "paid": "भुगतान हुआ"
+      },
+      "toast": {
+        "lost": {
+          "title": "{who} बंद हो गया",
+          "detail": "पिछले सही checkpoint पर लौटकर दूसरा डिवाइस खोज रहे हैं।"
+        },
+        "refused": {
+          "title": "{who} का नतीजा अस्वीकार हुआ",
+          "detail": "यह ट्रेनिंग से पहले तय quality टेस्ट में फ़ेल हुआ, इसलिए इसका भुगतान नहीं होगा।"
+        },
+        "resumed": {
+          "title": "{who} पर ट्रेनिंग फिर से शुरू हुई",
+          "detail": "आखिरी स्वीकार किए checkpoint से आगे बढ़ा।"
+        },
+        "done": {
+          "title": "आखिरी model स्वीकार हुआ",
+          "detail": "आखिरी checkpoint तय verifier quorum में पास हुआ।"
+        },
+        "paid": {
+          "title": "Chain पर भुगतान हुआ",
+          "detail": "Escrow ने स्वीकार किए काम का पैसा दिया और बाकी वापस कर दिया।"
+        }
+      },
+      "dismiss": "बंद करें"
     }
   },
   "newJob": {

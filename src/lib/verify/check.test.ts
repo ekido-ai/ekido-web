@@ -27,10 +27,23 @@ vi.mock("viem", async (importOriginal) => {
   };
 });
 
-import { verifyPayout } from "./check";
+import { createTranslator } from "next-intl";
+import en from "../../../messages/en.json";
+import { verifyPayout, type CheckRow } from "./check";
 import { lineageRoot } from "./payout";
 
 afterEach(() => { vi.unstubAllGlobals(); });
+
+/** The page builds these message keys while it runs: each must exist and say what the row says. */
+function expectTranslated(rows: CheckRow[]) {
+  const t = createTranslator({ locale: "en", messages: en, namespace: "demo.verify" as never, onError: (e) => { throw e; } }) as unknown as (key: string, values?: CheckRow["values"]) => string;
+  for (const row of rows) {
+    expect(t(`checks.${row.key}.title`)).toBe(row.title);
+    if (row.payoutItems) expect(row.payoutItems.map((x) => t("checks.payout.line", x)).join(". ")).toBe(row.detail);
+    else if (row.key === "lineage") expect(t("checks.lineage.detail", row.values)).toContain(String(row.values?.root)); // "1 checkpoint", not "1 checkpoints"
+    else expect(t(`checks.${row.key}.${row.detailKey}`, row.values)).toBe(row.detail);
+  }
+}
 
 describe("escrow identity", () => {
   it("refuses an RPC on the wrong chain", async () => {
@@ -59,6 +72,7 @@ describe("escrow identity", () => {
       return { onchain_id: onchainId, spec_hash: "c".repeat(64), policy_hash: "d".repeat(64) };
     } })));
     const result = await verifyPayout("job", true);
+    expectTranslated(result.rows);
     expect(result.rows.find((row) => row.title === "Escrow matches the configured address")?.passed).toBe(expected);
   });
 });
@@ -77,6 +91,7 @@ describe("final on-chain split", () => {
       return { onchain_id: onchainId, spec_hash: "c".repeat(64), policy_hash: "d".repeat(64) };
     } })));
     const result = await verifyPayout("job", true);
+    expectTranslated(result.rows);
     expect(result.rows.find((row) => row.title === "Final on-chain split matches the signed verdict")?.passed).toBe(false);
   });
 });

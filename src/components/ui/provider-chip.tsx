@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { cx } from "./cx";
 
 /**
@@ -17,10 +18,11 @@ export function providerSwatch(id: string): string {
 }
 
 export function ProviderChip({ id, name, className }: { id: string; name?: string; className?: string }) {
+  const t = useTranslations("demo.shared");
   return (
     <span className={cx("inline-flex items-center gap-1.5 font-medium text-ink", className)}>
       <span className={cx("size-2.5 shrink-0 rounded-sm", providerSwatch(id))} aria-hidden />
-      {name ?? `Provider ${id}`}
+      {name ?? t("provider", { id })}
     </span>
   );
 }

@@ -4,21 +4,23 @@ import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { Keyboard, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useDashboard, usePlayer, usePlayerSnapshot } from "@/lib/events/source-context";
 import { momentsOf } from "@/lib/events/moments";
 
 const SCREENS = ["/dashboard", "/recovery", "/quality", "/settlement", "/jobs/new"];
 
 const HELP: [string, string][] = [
-  ["Space", "Play or pause the replay"],
-  ["← / →", "Back or forward 10 seconds"],
-  ["[ / ]", "Previous or next key moment"],
-  ["1 – 5", "Mission control, Recovery, Quality, Settlement, New job"],
-  ["?", "Show or hide this list"],
+  ["Space", "space"],
+  ["← / →", "arrows"],
+  ["[ / ]", "brackets"],
+  ["1 – 5", "numbers"],
+  ["?", "question"],
 ];
 
 /** Keyboard control for demos, plus a small "?" help sheet. Ignored while typing in a field. */
 export function Shortcuts() {
+  const t = useTranslations("shell.shortcuts");
   const router = useRouter();
   const view = useDashboard();
   const player = usePlayer();
@@ -60,8 +62,8 @@ export function Shortcuts() {
       <button
         type="button"
         onClick={() => setHelp((h) => !h)}
-        aria-label="Keyboard shortcuts (?)"
-        title="Keyboard shortcuts (?)"
+        aria-label={t("button")}
+        title={t("button")}
         className="press hidden size-8 place-items-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink sm:grid"
       >
         <Keyboard className="size-4" aria-hidden />
@@ -72,27 +74,27 @@ export function Shortcuts() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Keyboard shortcuts"
+            aria-label={t("title")}
             className="toast-in shadow-soft w-full max-w-md panel rounded-2xl border border-line p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-xl text-ink">Keyboard shortcuts</h2>
-              <button type="button" onClick={() => setHelp(false)} aria-label="Close" className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-ink">
+              <h2 className="font-serif text-xl text-ink">{t("title")}</h2>
+              <button type="button" onClick={() => setHelp(false)} aria-label={t("close")} className="grid size-8 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-ink">
                 <X className="size-4" aria-hidden />
               </button>
             </div>
             <dl className="mt-4 divide-y divide-line">
-              {HELP.map(([k, v]) => (
+              {HELP.map(([k, key]) => (
                 <div key={k} className="flex items-center justify-between gap-4 py-2.5">
                   <dt className="shrink-0">
                     <kbd className="whitespace-nowrap rounded-md border border-line-strong bg-surface-2 px-2 py-0.5 font-mono text-xs text-ink">{k}</kbd>
                   </dt>
-                  <dd className="text-right text-sm text-ink-2">{v}</dd>
+                  <dd className="text-right text-sm text-ink-2">{t(`help.${key}`)}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-4 text-xs text-muted">Replay keys work while the dashboard is replaying a recording.</p>
+            <p className="mt-4 text-xs text-muted">{t("note")}</p>
           </div>
         </div>,
           document.body,

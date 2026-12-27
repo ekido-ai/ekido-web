@@ -128,11 +128,15 @@ export default function VerifyPage() {
               </p>
               <ul className="divide-y divide-line">
                 {result.rows.map((row) => (
-                  <li key={row.title} className="flex items-start gap-3 py-2.5">
+                  <li key={row.key} className="flex items-start gap-3 py-2.5">
                     <StatusIcon tone={row.passed ? "good" : "critical"} className="mt-1 shrink-0" />
                     <div className="min-w-0">
-                      <div className="font-medium text-ink">{row.title}</div>
-                      <div className="break-words text-sm text-ink-2">{row.detail}</div>
+                      <div className="font-medium text-ink">{t(`checks.${row.key}.title`)}</div>
+                      <div className="break-words text-sm text-ink-2">
+                        {row.payoutItems
+                          ? row.payoutItems.map((x) => t("checks.payout.line", x)).join(". ")
+                          : t(`checks.${row.key}.${row.detailKey}`, row.values)}
+                      </div>
                     </div>
                     <span className="ml-auto shrink-0 text-xs text-muted">{SOURCES.has(row.source) ? t(`source.${row.source}`) : row.source}</span>
                   </li>

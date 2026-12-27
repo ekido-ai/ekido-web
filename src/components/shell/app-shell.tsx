@@ -207,7 +207,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </a>
       <header className="header-ember sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1840px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:gap-x-5 sm:px-6">
-          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-ink" title="About Ekido">
+          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-ink" title={t("aboutBrand")}>
             <LogoMark />
             Ekido
           </Link>
@@ -227,15 +227,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/replay"
               aria-current={path.startsWith("/replay") ? "page" : undefined}
-              title="Data source details and the raw event stream"
-              aria-label="Data source details"
+              title={t("dataSourceTitle")}
+              aria-label={t("dataSourceAria")}
               className={cx(
                 "hidden h-9 items-center gap-1.5 rounded-md px-2 text-sm font-medium sm:inline-flex",
                 path.startsWith("/replay") ? "bg-surface-3 text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
               )}
             >
               <SlidersHorizontal className="size-4" aria-hidden />
-              <span className="hidden xl:inline">Data source</span>
+              <span className="hidden xl:inline">{t("dataSource")}</span>
             </Link>
             )}
             <span className="hidden sm:contents">

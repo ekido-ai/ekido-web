@@ -53,7 +53,7 @@ function RecoveryCard({
             {t("started", { index, when: sinceStart(state, r.startedTs) })}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
-            <span className="text-lg font-semibold text-ink">{r.headline}</span>
+            <span className="text-lg font-semibold text-ink">{t(`headline.${r.headlineKey}`, { who: r.headlineWho })}</span>
             {r.injected && <TruthBadge truth="INJECTED_FAULT" />}
           </div>
         </div>
@@ -78,8 +78,8 @@ function RecoveryCard({
           {/* Where the time went. Neutral bars: phases are ordered parts, not identities. */}
           <dl className="mt-4 space-y-1.5">
             {r.phases.map((p, i) => (
-              <div key={p.label} className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-3 text-sm">
-                <dt className="truncate text-ink-2">{p.label}</dt>
+              <div key={p.key} className="grid grid-cols-[minmax(0,11rem)_1fr_auto] items-center gap-3 text-sm">
+                <dt className="truncate text-ink-2">{t(`phases.${p.key}`)}</dt>
                 <div className="h-2 rounded-full bg-surface-3" aria-hidden>
                   {p.ms !== null && (
                     <div className="h-full rounded-full bg-ink-2" style={{ width: `${Math.max(2, (p.ms / maxPhase) * 100)}%` }} />
@@ -109,17 +109,17 @@ function RecoveryCard({
                     {t("earlier", { n: r.entries.length - STEP_LIMIT })}
                   </summary>
                   <div className="mt-3">
-                    <Timeline entries={toEntries(r.entries.slice(0, -STEP_LIMIT))} />
+                    <Timeline entries={toEntries(r.entries.slice(0, -STEP_LIMIT), t)} />
                   </div>
                 </details>
               )}
-              <Timeline entries={toEntries(r.entries.slice(-STEP_LIMIT))} />
+              <Timeline entries={toEntries(r.entries.slice(-STEP_LIMIT), t)} />
             </div>
           ) : (
             <details className="group mt-4">
               <summary className="cursor-pointer text-sm text-ink-2 hover:text-ink">{t("steps", { n: r.entries.length })}</summary>
               <div className="mt-3">
-                <Timeline entries={toEntries(r.entries)} />
+                <Timeline entries={toEntries(r.entries, t)} />
               </div>
             </details>
           )}
@@ -129,8 +129,8 @@ function RecoveryCard({
   );
 }
 
-const toEntries = (list: RecoveryView["entries"]) =>
-  list.map((e) => ({ id: e.id, time: e.time, tone: e.tone, title: e.title, detail: e.detail }));
+const toEntries = (list: RecoveryView["entries"], t: ReturnType<typeof useTranslations<"demo.timeline">>) =>
+  list.map((e) => ({ id: e.id, time: e.time, tone: e.tone, title: t(`feed.${e.key}`, e.values), detail: e.detail }));
 
 /**
  * Every recovery in this job, newest first. The newest shows its numbers and last steps;

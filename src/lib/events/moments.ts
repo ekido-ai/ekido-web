@@ -74,3 +74,14 @@ export function momentText(m: Moment, s: DashboardState): { title: string; detai
       return { title: "Paid on-chain", detail: "Escrow released the money for accepted work and refunded the rest." };
   }
 }
+
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+/** Localized title and detail for a toast, given `useTranslations("demo.moments")`. */
+export function localizeMomentText(m: Moment, s: DashboardState, t: Translate): { title: string; detail: string } {
+  const who = m.kind === "resumed" ? providerName(s, s.activeProviderId) : providerName(s, m.providerId);
+  return {
+    title: t(`toast.${m.kind}.title`, { who }),
+    detail: t(`toast.${m.kind}.detail`),
+  };
+}

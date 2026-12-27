@@ -11,19 +11,12 @@ import { cx } from "@/components/ui/cx";
 
 type Provider = EventPayloads["provider.updated"];
 
-const statusView: Record<ProviderStatus, { tone: Tone; label: string }> = {
-  busy: { tone: "active", label: "Training" },
-  online: { tone: "neutral", label: "Online" },
-  suspect: { tone: "warning", label: "Not responding" },
-  offline: { tone: "critical", label: "Offline" },
+const statusTone: Record<ProviderStatus, Tone> = {
+  busy: "active",
+  online: "neutral",
+  suspect: "warning",
+  offline: "critical",
 };
-
-const evidenceText = {
-  CLAIMED: { word: "claimed, unchecked", title: "The provider says so. Nobody checked" },
-  OBSERVED: { word: "self-reported", title: "Read by the provider's own agent (NVML). Not independently verified" },
-  MEASURED: { word: "benchmarked", title: "Nonce-challenged benchmark, still run by the provider" },
-  VERIFIER_CHECKED: { word: "verifier-checked", title: "Derived from results our verifiers accepted" },
-} as const;
 
 /** One compact reading: value in ink, unit and label muted. Unknown stays "unknown". */
 function Reading({ label, value, unit }: { label: string; value: number | null; unit: string }) {
@@ -45,27 +38,28 @@ function Reading({ label, value, unit }: { label: string; value: number | null; 
 
 /** Profiles share one GPU, so its readings belong to the GPU, once, not to each card. */
 function GpuReadings({ list, state }: { list: Provider[]; state: DashboardState }) {
+  const t = useTranslations("demo.providers");
   const tele = list.map((p) => freshTelemetry(state, p.provider_id)).find(Boolean);
-  if (!tele) return <span className="text-sm italic text-muted">No live telemetry</span>;
+  if (!tele) return <span className="text-sm italic text-muted">{t("noTelemetry")}</span>;
   return (
     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-sm">
       <Reading label="GPU" value={tele.util_pct} unit="%" />
       <Reading label="VRAM" value={tele.mem_used_mib} unit=" MiB" />
-      <Reading label="Temp" value={tele.temp_c} unit="°C" />
-      <Reading label="Power" value={tele.power_w} unit="W" />
-      <span className="text-xs text-muted">reported by the provider&apos;s agent</span>
+      <Reading label={t("temp")} value={tele.temp_c} unit="°C" />
+      <Reading label={t("power")} value={tele.power_w} unit="W" />
+      <span className="text-xs text-muted">{t("reportedByAgent")}</span>
     </p>
   );
 }
 
 function ProviderCard({ p, state }: { p: Provider; state: DashboardState }) {
-  const st = statusView[p.status];
+  const t = useTranslations("demo.providers");
+  const tone = statusTone[p.status];
   // On the CPU fallback nothing here is a real GPU, so "REAL GPU" would be a lie.
   const onCpu = p.gpu.model === "CPU";
   const truth: Truth = p.kind === "INJECTED_FAULT" ? p.kind : onCpu ? "SYNTHETIC" : p.kind === "REAL" ? (p.separate_machine ? "REAL_SEPARATE" : "REAL") : p.kind;
   const active = state.activeProviderId === p.provider_id && state.jobState === "RUNNING";
   const notes = providerNotes(state, p.provider_id);
-  const ev = evidenceText[p.gpu.evidence];
   const letter = p.provider_id.length === 1 ? p.provider_id : (p.name.match(/^Provider ([A-Z])\b/)?.[1] ?? "?");
   return (
     <article
@@ -82,26 +76,26 @@ function ProviderCard({ p, state }: { p: Provider; state: DashboardState }) {
         <div className="min-w-0 flex-1">
           <div className="text-base font-semibold leading-tight text-ink">{p.name.replace(/ \(.*\)$/, "")}</div>
           <div className="mt-1">
-            <StatusPill tone={active ? "active" : st.tone}>{active ? "Training now" : st.label}</StatusPill>
+            <StatusPill tone={active ? "active" : tone}>{active ? t("trainingNow") : t(`status.${p.status}`)}</StatusPill>
           </div>
         </div>
       </div>
       <div className="min-w-0">
         <TruthBadge truth={truth} wrap />
       </div>
-      <p className="text-sm text-ink-2" title={onCpu ? "Synthetic CPU provider; no GPU telemetry" : ev.title}>
+      <p className="text-sm text-ink-2" title={onCpu ? t("cpuTitle") : t(`evidence.${p.gpu.evidence}.title`)}>
         <span className="tabular text-ink">
-          {onCpu ? "CPU" : p.gpu.cap_mib ? `${p.gpu.cap_mib} MiB cap` : `${p.gpu.vram_mib} MiB`}
+          {onCpu ? "CPU" : p.gpu.cap_mib ? t("capMib", { mib: p.gpu.cap_mib }) : `${p.gpu.vram_mib} MiB`}
         </span>
         {" · "}
-        <span className="tabular">{p.price_per_step_usdc.replace(/0+$/, "")} USDC/step</span>
+        <span className="tabular">{t("pricePerStep", { price: p.price_per_step_usdc.replace(/0+$/, "") })}</span>
       </p>
       {notes.length > 0 && (
         <ul className="space-y-1 border-t border-line pt-2 text-sm">
           {notes.map((n) => (
             <li key={n.text} className="flex items-start gap-1.5 text-ink">
               <StatusIcon tone={n.tone} className="mt-0.5 size-3.5 shrink-0" />
-              <span>{n.text}</span>
+              <span>{t(`notes.${n.key}`, n.values)}</span>
             </li>
           ))}
         </ul>
@@ -116,6 +110,7 @@ function ProviderCard({ p, state }: { p: Provider; state: DashboardState }) {
  */
 export function ProviderGrid({ state }: { state: DashboardState }) {
   const t = useTranslations("demo.shared");
+  const tp = useTranslations("demo.providers");
   const providers = Object.values(state.providers);
   if (providers.length === 0) {
     return <EmptyState title={t("noProvidersTitle")}>{t("noProviders")}</EmptyState>;
@@ -130,16 +125,17 @@ export function ProviderGrid({ state }: { state: DashboardState }) {
         const separate = list.some((p) => p.separate_machine);
         const Icon = separate ? Server : Cpu;
         const model = g.model.replace(/^NVIDIA GeForce /, "");
+        const kind = separate ? "separate" : list.length > 1 ? "capped" : "single";
         return (
-          <section key={gpuId} aria-label={g.model === "CPU" ? "Synthetic CPU providers" : `Physical GPU ${g.model}`}>
+          <section key={gpuId} aria-label={g.model === "CPU" ? tp("cpuAria") : tp("gpuAria", { model: g.model })}>
             <header className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
                 <Icon className="size-4 text-ink-2" aria-hidden />
                 {g.model === "CPU" ? (
-                  "This computer's CPU, no GPU: a small synthetic workload"
+                  tp("cpuHeading")
                 ) : (
                   <>
-                    {separate ? "Separate machine" : list.length > 1 ? "One physical GPU, different memory caps" : "One physical GPU"}: {model}
+                    {tp(`group.${kind}`)}: {model}
                     {g.vram_mib ? `, ${g.vram_mib} MiB` : ""}
                   </>
                 )}

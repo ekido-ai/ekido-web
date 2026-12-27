@@ -8,12 +8,11 @@ import { config } from "@/lib/config";
 import { useDashboard, useSourceControl } from "@/lib/events/source-context";
 import { usdc } from "@/lib/events/views";
 import {
-  RECEIPT_LIMITS,
+  RECEIPT_LIMIT_KEYS,
   loadLedger,
   receiptCsv,
   receiptJson,
   stageOf,
-  stageText,
   totals,
   type Ledger,
   type SettlementRow,
@@ -214,7 +213,11 @@ export default function EarningsPage() {
               </span>
             ) : (
               <span>
-                {t.rich("limited", { n: ledger.rows.length, reason: ledger.coverage.reason ?? "", b: (c) => <b className="font-semibold">{c}</b> })}
+                {t.rich("limited", {
+                  n: ledger.rows.length,
+                  reason: ledger.coverage.reasonKey ? t(`coverage.${ledger.coverage.reasonKey}`, ledger.coverage.reasonValues) : (ledger.coverage.reason ?? ""),
+                  b: (c) => <b className="font-semibold">{c}</b>,
+                })}
               </span>
             )}
             <span className="text-ink-2">
@@ -346,7 +349,7 @@ export default function EarningsPage() {
                             <tr key={r.job_id} className="border-b border-line">
                               <td className="py-3 pr-4"><code className="font-mono">{r.job_id}</code></td>
                               <td className="py-3 pr-4">
-                                <span title={stageText[st]}><StatusPill tone={stageTone[st]}>{t(`stage.${st}`)}</StatusPill></span>
+                                <span title={t(`stageText.${st}`)}><StatusPill tone={stageTone[st]}>{t(`stage.${st}`)}</StatusPill></span>
                               </td>
                               <td className="py-3 pr-4"><Amounts row={r} /></td>
                               <td className="py-3 pr-4"><code className="font-mono text-ink-2">{r.status}</code></td>
@@ -365,9 +368,9 @@ export default function EarningsPage() {
 
           <Panel title={t("limitsTitle")}>
             <ul className="space-y-1.5 text-sm text-ink">
-              {RECEIPT_LIMITS.map((l) => (
-                <li key={l} className="flex items-start gap-2">
-                  <StatusIcon tone="idle" className="mt-0.5" /> {l}
+              {RECEIPT_LIMIT_KEYS.map((k) => (
+                <li key={k} className="flex items-start gap-2">
+                  <StatusIcon tone="idle" className="mt-0.5" /> {t(`receiptLimits.${k}`)}
                 </li>
               ))}
             </ul>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useDashboard } from "@/lib/events/source-context";
 import { providerName } from "@/lib/events/derive";
-import { pts, qualityRows, qualitySentence, type QualityRow } from "@/lib/events/views";
+import { localizeQualitySentence, pts, qualityRows, type QualityRow } from "@/lib/events/views";
 import { PageHeader } from "@/components/shell/page-header";
 import { Panel } from "@/components/ui/panel";
 import { ProviderChip } from "@/components/ui/provider-chip";
@@ -98,7 +98,7 @@ export default function QualityPage() {
               }
               subtitle={selected.checkpointId}
             >
-              <p className="max-w-4xl text-lg text-ink">{qualitySentence(selected)}</p>
+              <p className="max-w-4xl text-lg text-ink">{localizeQualitySentence(selected, t)}</p>
               <div className="mt-5 grid grid-cols-2 gap-4 md:grid-cols-5">
                 <Stat label={t("candidate")} value={selected.candidate * 100} digits={1} unit="%" />
                 <Stat label={t("reference")} value={selected.reference * 100} digits={1} unit="%" source={t("referenceSource")} />

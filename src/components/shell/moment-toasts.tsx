@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useDashboard } from "@/lib/events/source-context";
-import { momentOf, momentText, momentTone, type MomentKind } from "@/lib/events/moments";
+import { localizeMomentText, momentOf, momentTone, type MomentKind } from "@/lib/events/moments";
 import { StatusIcon, type Tone } from "@/components/ui/status";
 
 interface Toast {
@@ -23,6 +24,7 @@ const LIFE_MS = 6000;
  * only small, forward steps through the event log raise toasts.
  */
 export function MomentToasts() {
+  const tm = useTranslations("demo.moments");
   const { state } = useDashboard();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const seen = useRef<{ job: string | null; n: number }>({ job: state.jobId, n: state.log.length });
@@ -38,14 +40,14 @@ export function MomentToasts() {
     for (const e of state.log.slice(prev.n)) {
       const m = momentOf(e);
       if (!m) continue;
-      const t = momentText(m, state);
+      const t = localizeMomentText(m, state, tm);
       fresh.push({ id: nextId.current++, kind: m.kind, tone: momentTone[m.kind], ...t });
     }
     if (!fresh.length) return;
     // Raised from an external store update, so batch it after the commit.
     const id = requestAnimationFrame(() => setToasts((all) => [...fresh.reverse(), ...all].slice(0, 2)));
     return () => cancelAnimationFrame(id);
-  }, [state]);
+  }, [state, tm]);
 
   useEffect(() => {
     if (!toasts.length) return;
@@ -66,7 +68,7 @@ export function MomentToasts() {
           <button
             type="button"
             onClick={() => setToasts((all) => all.filter((x) => x.id !== t.id))}
-            aria-label="Dismiss"
+            aria-label={tm("dismiss")}
             className="absolute right-2 top-2 grid size-7 place-items-center rounded-md text-muted hover:bg-surface-2 hover:text-ink"
           >
             <X className="size-4" aria-hidden />
