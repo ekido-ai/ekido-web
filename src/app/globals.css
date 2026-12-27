@@ -67,9 +67,6 @@
  * "Nexora" look (data-style="nexora"): near-black with an ember-orange glow, bold tight
  * sans headings, crisp white cards in light. Status and provider colors are unchanged.
  */
-:root[data-style="nexora"] {
-  --display-font: var(--font-display), system-ui, -apple-system, "Segoe UI", sans-serif;
-}
 :root[data-style="nexora"]:not([data-theme="light"]) {
   /* Ekido brand, dark: deep ink with the sash orange. Status and provider colours keep their meaning. */
   --bg: #141b21;
@@ -181,7 +178,7 @@ h1, h2, h3 { font-family: var(--display-font); letter-spacing: -0.015em; }
   --color-success: var(--success);
   --color-warn: var(--warn);
   /* Self-hosted at build time by next/font (layout.tsx), with system fallbacks. */
-  --font-sans: var(--font-body), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-satoshi), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Display face follows the look (--display-font), so headings switch with data-style. */
   --font-serif: var(--display-font);
   --font-script: "Segoe Script", "Bradley Hand", "Snell Roundhand", "Brush Script MT", cursive;
