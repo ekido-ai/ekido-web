@@ -43,6 +43,9 @@ export type CustomerJob = {
   moved_devices: number;
   quality: { metric: string; floor: number; score: number | null; passed: boolean | null } | null;
   model_ready: boolean;
+  serving?: "pending" | "ready" | "unavailable" | null;
+  /** For a ready model, the kind of API key it accepts. */
+  serving_key?: "test" | "live" | null;
   /** Times and counts only (the Platform builds them): no device or checker is named. Absent from an older Platform. */
   timing?: {
     waiting_for_device: boolean;

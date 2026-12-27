@@ -6,6 +6,7 @@ import { inputClass } from "@/components/auth/field";
 import { Button } from "@/components/ui/button";
 import { platform, PlatformError } from "@/lib/platform/api";
 import { explainError } from "@/lib/platform/explain-error";
+import type { CustomerJob } from "@/lib/platform/train";
 import { curlFor, exampleInput, predict } from "@/lib/platform/try-model";
 
 /** A sentence this panel already wrote for the person: shown as it is, never replaced by a general one. */
@@ -15,10 +16,12 @@ const ASK_AGAIN_MS = 15_000;
 const ASK_AGAIN_TIMES = 40;  // 10 minutes
 
 /*
- * Try the finished model on the page and take the same call away as a command. The page makes a test key that may only ask the model
+ * Try the finished model on the page and take the same call away as a command. The page makes a key that may only ask the model
  * (models.predict); it is shown once, kept in memory only and listed under Settings, where it can be revoked.
  */
-export function TryModel({ jobId, recipeId }: { jobId: string; recipeId: string | null }) {
+export function TryModel({ jobId, recipeId, serving, keyMode, checks = 0 }: {
+  jobId: string; recipeId: string | null; serving?: CustomerJob["serving"]; keyMode?: CustomerJob["serving_key"]; checks?: number;
+}) {
   const t = useTranslations("tryModel");
   const te = useTranslations("errors");
   const [hosting, setHosting] = useState<number | null>(null);
@@ -48,7 +51,7 @@ export function TryModel({ jobId, recipeId }: { jobId: string; recipeId: string 
     }
   }
 
-  /** A model that just passed is put on a server by itself within a few minutes: until then the answer is "no such model", so ask again. */
+  /** Only older platforms need a prediction to find out whether hosting has started. */
   async function askWhenServed(secret: string) {
     for (let attempt = 0; ; attempt++) {
       try {
@@ -57,6 +60,7 @@ export function TryModel({ jobId, recipeId }: { jobId: string; recipeId: string 
         return answer;
       } catch (e) {
         const notServed = e instanceof PlatformError && e.status === 404;
+        if (notServed && serving !== undefined) throw new OwnWords(t("unavailable"));
         if (!notServed || attempt >= ASK_AGAIN_TIMES) {
           setHosting(null);
           throw notServed ? new OwnWords(t("notServed")) : e;
@@ -68,11 +72,21 @@ export function TryModel({ jobId, recipeId }: { jobId: string; recipeId: string 
     }
   }
 
+  if (serving === null) return null;
+  if (serving === "pending" || serving === "unavailable") {
+    return (
+      <p className="text-sm text-ink-2" role="status">
+        {serving === "unavailable" ? t("unavailable") : checks >= ASK_AGAIN_TIMES ? t("notServed") : t("hosting", { n: checks + 1 })}
+      </p>
+    );
+  }
+
+  const live = keyMode === "live";  // a hosted model accepts one kind of key, and the Platform says which
   const makeKey = () =>
     run(async () => {
       const org = (await platform.me()).orgs[0];
       if (!org) throw new OwnWords(t("needTeam"));
-      const made = await platform.createKey(org.org_id, `try-${jobId.slice(0, 8)}`, "test", ["models.predict"]);
+      const made = await platform.createKey(org.org_id, `try-${jobId.slice(0, 8)}`, live ? "live" : "test", ["models.predict"]);
       setKey(made.secret);
     });
 
@@ -80,10 +94,10 @@ export function TryModel({ jobId, recipeId }: { jobId: string; recipeId: string 
     <div className="space-y-4">
       <div>
         <p className="text-sm font-semibold text-ink">{t("title")}</p>
-        <p className="mt-1 text-sm text-ink-2">{t("lead")}</p>
+        <p className="mt-1 text-sm text-ink-2">{t(live ? "liveLead" : "lead")}</p>
       </div>
       {!key ? (
-        <Button onClick={() => void makeKey()} disabled={busy}>{t("makeKey")}</Button>
+        <Button onClick={() => void makeKey()} disabled={busy}>{t(live ? "makeLiveKey" : "makeKey")}</Button>
       ) : (
         <div className="space-y-3">
           <p className="text-sm text-ink-2">{t("keyOnce")}</p>
