@@ -5,15 +5,38 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Eye, LogOut, UserRound, Wallet } from "lucide-react";
-import { injectedProvider } from "@/lib/wallet/escrow";
-import { DEMO_ADDRESSES, restoreSession, sessionStore, signIn, signOut, viewAs } from "@/lib/wallet/session";
-import { friendlyError } from "@/lib/wallet/escrow";
+import { DEMO_ADDRESSES, SESSION_KEY, sessionStore, setSession, signOut, viewDemoAs, type Session } from "@/lib/wallet/session-store";
 import { cx } from "@/components/ui/cx";
 import { useKeepInView } from "@/components/ui/keep-in-view";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 let restored = false;
+
+function hasInjectedWallet(): boolean {
+  return typeof window !== "undefined" && Boolean((window as { ethereum?: unknown }).ethereum);
+}
+
+// Signed-out visitors and demo sessions never pull in viem; only a real signed session loads session.ts to verify it.
+function maybeRestoreSession() {
+  let raw: string | null = null;
+  try {
+    raw = sessionStorage.getItem(SESSION_KEY);
+  } catch {
+    return;
+  }
+  if (!raw) return;
+  try {
+    const saved = JSON.parse(raw) as Session;
+    if (saved?.demo && saved.expiresAt > Date.now() && DEMO_ADDRESSES[saved.demo] && saved.address === DEMO_ADDRESSES[saved.demo]) {
+      setSession(saved);
+      return;
+    }
+  } catch {
+    // Fall through so session.ts clears a corrupt entry.
+  }
+  void import("@/lib/wallet/session").then((m) => m.restoreSession());
+}
 
 export function useSession() {
   return useSyncExternalStore(sessionStore.subscribe, sessionStore.get, sessionStore.getServer);
@@ -44,7 +67,7 @@ export function WalletButton({ dark = false }: { dark?: boolean }) {
   useEffect(() => {
     if (!restored) {
       restored = true;
-      void restoreSession();
+      maybeRestoreSession();
     }
     const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
     document.addEventListener("click", close);
@@ -66,8 +89,13 @@ export function WalletButton({ dark = false }: { dark?: boolean }) {
     setError(null);
     setOpen(false);
     try {
+      const [{ signIn }, { injectedProvider }] = await Promise.all([
+        import("@/lib/wallet/session"),
+        import("@/lib/wallet/escrow"),
+      ]);
       await signIn(injectedProvider());
     } catch (e) {
+      const { friendlyError } = await import("@/lib/wallet/escrow");
       setError(friendlyError(e));
     } finally {
       setBusy(false);
@@ -75,13 +103,13 @@ export function WalletButton({ dark = false }: { dark?: boolean }) {
   }
 
   function demo(role: keyof typeof DEMO_ADDRESSES, href: string) {
-    viewAs(role);
+    viewDemoAs(role);
     setOpen(false);
     router.push(href);
   }
 
   function toggle() {
-    setHasWallet(injectedProvider() !== null);
+    setHasWallet(hasInjectedWallet());
     setOpen((o) => !o);
   }
 

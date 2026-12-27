@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -17,8 +18,6 @@ import { ReplayBar } from "./replay-bar";
 import { MomentToasts } from "./moment-toasts";
 import { Shortcuts } from "./shortcuts";
 import { CoordinatorOffline } from "./coordinator-offline";
-import { ChainPulse } from "@/components/chain/chain-pulse";
-import { WalletButton } from "@/components/wallet/wallet-button";
 import { AccountLink } from "@/components/shell/account-link";
 import { MarketingMenu, MarketingNav } from "./marketing-nav";
 import { NavGroups } from "./nav-groups";
@@ -29,6 +28,14 @@ import { EasterEggs } from "@/components/gpu/easter-eggs";
 import { StorageNotice } from "./storage-notice";
 import { showsJob } from "@/lib/events/job-paths";
 import { staleness } from "@/lib/events/stale";
+
+// Loaded only on the screens that render them, so customer pages don't download chain or wallet code.
+const ChainPulse = dynamic(() => import("@/components/chain/chain-pulse").then((m) => m.ChainPulse), {
+  loading: () => <span aria-hidden className="hidden h-9 w-[5.25rem] rounded-md border border-line md:inline-flex lg:w-[11.5rem]" />,
+});
+const WalletButton = dynamic(() => import("@/components/wallet/wallet-button").then((m) => m.WalletButton), {
+  loading: () => <span aria-hidden className="inline-flex h-9 w-[5.25rem] rounded-md border border-line-strong bg-surface-2 xl:w-[9.5rem]" />,
+});
 
 
 
