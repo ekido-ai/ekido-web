@@ -57,6 +57,23 @@ export type CustomerJob = {
   };
   payment: { order_id: string; status: string; amount_paise: number } | null;
 };
+/** GET /v1/orgs/{org_id}/models, newest first. It has no serving state. `finished_at` is missing while an older API runs. */
+export type TeamModel = Omit<CustomerJob, "serving" | "serving_key"> & {
+  model_id: string;
+  finished_at?: string | null;
+};
+
+const NOT_A_MODEL_STATES = new Set(["REFUNDED", "FAILED", "CANCELLED"]);
+const NOT_A_MODEL_STAGES = new Set(["refunded", "cancelled"]);
+
+/** Defensively excludes refunded, failed, cancelled, or non-ready jobs from the usable models list. */
+export function isUsableModel(model: TeamModel): boolean {
+  if (!model.model_ready) return false;
+  if (NOT_A_MODEL_STAGES.has(model.stage)) return false;
+  if (NOT_A_MODEL_STATES.has(model.state.toUpperCase())) return false;
+  if (model.quality?.passed === false) return false;
+  return true;
+}
 
 export const apiBase = () => `${config.coordinatorUrl.replace(/\/$/, "")}/v1`;
 
@@ -94,6 +111,7 @@ export const train = {
   start: (orgId: string, quoteId: string) => call<{ job_id: string }>("POST", `/orgs/${id(orgId)}/jobs`, { quote_id: quoteId }),
   job: (jobId: string) => call<CustomerJob>("GET", `/jobs/${id(jobId)}`),
   jobs: (orgId: string) => call<CustomerJob[]>("GET", `/orgs/${id(orgId)}/jobs`),
+  models: (orgId: string) => call<TeamModel[]>("GET", `/orgs/${id(orgId)}/models`),
 };
 
 export const downloadUrl = (modelId: string) => `${apiBase()}/models/${id(modelId)}/download`;

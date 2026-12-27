@@ -20,11 +20,11 @@ const ENDPOINTS: Endpoint[] = [
   { method: "GET", path: "/v1/orders/{order_id}", key: "order", status: "payments", auth: "key" },
   { method: "POST", path: "/v1/orgs/{org_id}/jobs", key: "jobs", status: "payments", auth: "owner" },
   { method: "GET", path: "/v1/orgs/{org_id}/invoices/{order_id}", key: "invoice", status: "payments", auth: "key" },
-  { method: "GET", path: "/v1/jobs/{job_id}", key: "job", status: "soon", auth: "key" },
-  { method: "GET", path: "/v1/orgs/{org_id}/models", key: "models", status: "soon", auth: "key" },
+  { method: "GET", path: "/v1/jobs/{job_id}", key: "job", status: "live", auth: "key" },
+  { method: "GET", path: "/v1/orgs/{org_id}/models", key: "models", status: "live", auth: "key" },
   { method: "POST", path: "/v1/models/{model_id}/predict", key: "predict", status: "soon", auth: "key" },
   { method: "POST", path: "/v1/chat/completions", key: "chat", status: "soon", auth: "key" },
-  { method: "GET", path: "/v1/models/{model_id}/download", key: "download", status: "soon", auth: "key" },
+  { method: "GET", path: "/v1/models/{model_id}/download", key: "download", status: "live", auth: "key" },
 ];
 
 const TONE: Record<Status, string> = {

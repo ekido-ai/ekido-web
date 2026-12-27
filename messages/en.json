@@ -687,6 +687,7 @@
       "aria": "Screens",
       "groups": {
         "train": "Train",
+        "models": "My models",
         "developers": "Developers",
         "earn": "Earn",
         "pricing": "Pricing",
@@ -3240,5 +3241,38 @@
         }
       }
     }
+  },
+  "myModels": {
+    "title": "My models",
+    "lead": "Models your team trained, their quality test result, and what you can do with each one.",
+    "waitingFor": "your team's models",
+    "signInTitle": "Sign in to see your models",
+    "signInLead": "Use your email sign-in to see the models your team trained.",
+    "signIn": "Sign in",
+    "noTeamTitle": "Make a team first",
+    "noTeamLead": "Models belong to a team. Create your team in Settings to start training.",
+    "createTeam": "Go to Settings",
+    "emptyTitle": "No models yet",
+    "emptyLead": "When a trained model passes its quality test, it will appear here ready to download or try.",
+    "emptyAction": "Train your first model",
+    "unavailableTitle": "Ekido is unavailable right now",
+    "unavailableLead": "We couldn't reach Ekido to load your models. Your models are safe; try again in a minute.",
+    "errorTitle": "Couldn't load your models",
+    "count": "{n, plural, one {1 model} other {# models}}",
+    "trainAnother": "Train a model",
+    "untitledModel": "Trained model",
+    "modelId": "ID {id}",
+    "finished": "Finished {date}",
+    "stage": {
+      "passed": "Ready",
+      "checking": "Checking"
+    },
+    "qualityPassed": "Quality test ({metric}): {score}% (bar {floor}%), passed.",
+    "qualityScoreOnly": "Quality test ({metric}): {score}% (bar {floor}%).",
+    "qualityPending": "Quality test ({metric}): waiting for score (bar {floor}%).",
+    "download": "Download",
+    "tryIt": "Try it",
+    "openJob": "Open job",
+    "actionsLabel": "Actions for {name}"
   }
 }
