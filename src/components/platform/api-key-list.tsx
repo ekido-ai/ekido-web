@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { ConfirmButton } from "@/components/ui/button";
 import { ErrorState, SkeletonLines } from "@/components/ui/states";
 import type { ApiKey } from "@/lib/platform/api";
@@ -26,7 +26,9 @@ export function ApiKeyList({
   onRetry?: () => void;
 }) {
   const t = useTranslations("settings");
-  const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  const format = useFormatter();
+  // Not the browser's own format: the server renders this too, and a different text there is an error in React.
+  const date = (iso: string) => format.dateTime(new Date(iso), { day: "numeric", month: "short", year: "numeric" });
 
   if (error) return <ErrorState title={t("loadFailed")} detail={error} onRetry={onRetry} />;
   if (!keys) return <SkeletonLines lines={3} />;
