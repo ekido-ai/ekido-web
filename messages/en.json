@@ -1267,6 +1267,7 @@
     "paying": "Waiting for the payment…",
     "starting": "Payment received. Starting your training…",
     "paymentFailed": "The payment didn't go through. Nothing was charged; try again.",
+    "paidTooLate": "Your payment came after this price had expired, so we are refunding it in full. Get a new price to try again.",
     "paymentSlow": "We haven't heard from Razorpay yet. If you paid, your training starts as soon as it confirms; check back in a minute.",
     "startSlow": "Starting is taking longer than usual. Your payment is safe: look for the job under My models in a few minutes.",
     "quoteError": "Couldn't get a price",
