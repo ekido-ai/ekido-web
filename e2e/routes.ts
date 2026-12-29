@@ -7,6 +7,7 @@ export const ROUTES: string[] = [
   "/account",
   "/admin",
   "/assistant",
+  "/bulk",
   "/chain",
   "/dashboard",
   "/developers",

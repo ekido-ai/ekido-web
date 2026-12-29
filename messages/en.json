@@ -691,7 +691,8 @@
         "developers": "Developers",
         "earn": "Earn",
         "pricing": "Pricing",
-        "how": "How it works"
+        "how": "How it works",
+        "bulk": "Bulk runs"
       },
       "items": {
         "recovery": {
@@ -3275,5 +3276,75 @@
     "tryIt": "Try it",
     "openJob": "Open job",
     "actionsLabel": "Actions for {name}"
+  },
+  "bulkRuns": {
+    "dropHint": "A .csv file, up to 2 MB. It is uploaded as soon as you choose it. Nothing starts until you press Start run.",
+    "title": "Bulk runs",
+    "lead": "Upload a file of rows, see the price, follow the run and download the answers.",
+    "waitingFor": "your team's bulk runs",
+    "signInTitle": "Sign in to run a file",
+    "signInLead": "Sign in with your email to upload a file and see your runs.",
+    "signIn": "Sign in",
+    "noTeamTitle": "Create a team first",
+    "noTeamLead": "Runs belong to a team. Create yours in Settings.",
+    "createTeam": "Go to Settings",
+    "notOfferedTitle": "Bulk runs aren't available yet",
+    "notOfferedLead": "This server doesn't offer bulk runs yet. Please check back later.",
+    "errorTitle": "Bulk runs couldn't load",
+    "problemTitle": "That didn't work",
+    "newTitle": "New run",
+    "sampleOnly": "For now only our sample data works. Download the sample file and upload it. Don't upload your own data.",
+    "model": "Model",
+    "priceRate": "{price} per 1,000 rows, plus GST. Up to {n, number} rows in one file.",
+    "sample": "Download sample file",
+    "pricing": "the price",
+    "noModelTitle": "No model to run yet",
+    "noModelLead": "Bulk runs need a model your team can use.",
+    "noModelAction": "Go to Train",
+    "earlierTitle": "Your runs",
+    "rows": "{n, plural, one {1 row} other {# rows}}",
+    "rowsLabel": "Rows",
+    "priceRows": "Price",
+    "priceGst": "GST",
+    "priceTotal": "Total",
+    "testMode": "Test mode: nothing is charged.",
+    "progressLabel": "Rows answered",
+    "progress": "{done} of {total} rows answered",
+    "timeUnknown": "Time left: working it out",
+    "secondsLeft": "About {n} seconds left",
+    "minutesLeft": "About {n, plural, one {1 minute} other {# minutes}} left",
+    "paused": "Paused for now because devices are busy. Finished rows are kept.",
+    "stale": "Couldn't get the latest progress. Showing the last we saw and trying again.",
+    "start": "Start run",
+    "starting": "Starting…",
+    "cancel": "Cancel",
+    "cancelling": "Cancelling…",
+    "download": "Download results",
+    "another": "New run",
+    "previewTitle": "First {n} answers",
+    "status": {
+      "quoted": "Priced",
+      "queued": "Waiting",
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "explain": {
+      "quoted": "Nothing has started yet. This price is valid for 24 hours.",
+      "queued": "Waiting for a device to pick it up. You can leave this page and come back.",
+      "running": "Your rows are being answered. You can leave this page and come back.",
+      "done": "Every row has an answer.",
+      "failed": "The run stopped before finishing.",
+      "cancelled": "This run was cancelled."
+    },
+    "errors": {
+      "SAMPLE_DATA_ONLY": "Only rows from our sample file work for now. Download the sample and upload that.",
+      "TOO_LARGE": "The file is larger than 2 MB.",
+      "ROWS_INVALID": "The file needs the sample's header row and at least one row, and no more rows than the limit.",
+      "DEVICES_UNAVAILABLE": "The device service isn't answering. Nothing is lost; try again in a minute.",
+      "RATE_LIMITED": "Your team has 10 open runs. Finish or cancel one first.",
+      "NOT_READY": "This run has already changed. Open it again from the list."
+    }
   }
 }

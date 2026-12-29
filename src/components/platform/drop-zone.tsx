@@ -36,6 +36,7 @@ export function DropZone({
   reading = null,
   chosen = null,
   disabled = false,
+  hint,
 }: {
   accept: readonly string[];
   maxBytes: number;
@@ -45,6 +46,8 @@ export function DropZone({
   /** The file the parent accepted. */
   chosen?: { name: string; size: number } | null;
   disabled?: boolean;
+  /** Replaces the line under the title, for a page where a chosen file is sent at once. */
+  hint?: string;
 }) {
   const t = useTranslations("train");
   const inputId = useId();
@@ -91,7 +94,7 @@ export function DropZone({
         <span className="font-semibold text-ink" aria-live="polite">
           {reading ? t("dropReading", { file: reading }) : over ? t("dropActive") : chosen ? t("dropChosen", { file: chosen.name, size: fileSize(chosen.size) }) : t("dropTitle")}
         </span>
-        <span className="text-sm text-ink-2">{chosen && !over && !reading ? t("dropAnother") : t("dropHint", { mb })}</span>
+        <span className="text-sm text-ink-2">{chosen && !over && !reading ? t("dropAnother") : (hint ?? t("dropHint", { mb }))}</span>
         <input
           id={inputId}
           type="file"
