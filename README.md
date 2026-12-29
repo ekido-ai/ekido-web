@@ -1,23 +1,50 @@
+<img src="https://raw.githubusercontent.com/ekido-ai/.github/main/profile/banner.svg" alt="Ekido: train on spare GPUs, pay only for what works" width="100%">
+
 # ekido-web
 
-## What it is
+**The Ekido website and app, with a personal-data remover that runs inside the browser.**
 
-The Ekido web app (Next.js 16, React 19, TypeScript, Tailwind 4) serving `https://ekido.xyz`, plus the in-browser personal-data remover (`pii/`, Rust compiled to WebAssembly).
+[![CI](https://github.com/ekido-ai/ekido-web/actions/workflows/ci.yml/badge.svg)](https://github.com/ekido-ai/ekido-web/actions/workflows/ci.yml)
+![Licence](https://img.shields.io/badge/licence-all%20rights%20reserved-131E29)
+![Language](https://img.shields.io/badge/language-TypeScript-FE5000)
 
-It covers the landing and product pages (`/`, `/products/*`, `/solutions`, `/developers`, `/pricing`, `/trust`, `/roadmap`), customer flows (`/assistant`, `/prepare`, `/train`, `/jobs/new`, `/jobs/[id]`, `/dashboard`, `/recovery`, `/quality`, `/settlement`, `/verify`, `/account`, `/settings`), provider onboarding (`/provide`, `/earnings`), chain and status views (`/chain`, `/status`, `/replay`), owner console (`/admin`), policies (`/help`, `/privacy`, `/security`, `/terms`, `/acceptable-use`), and component gallery (`/kit`). While a model is being checked, the job page shows how many answers have been checked (`check_progress`; merged 27 December 2026, not on live yet).
+Status: prototype. Payments run in Razorpay test mode and chain views read Base Sepolia (testnet). Contracts are unaudited.
 
-## How it fits with the other repos
+## What it does
 
-- [ekido-coordinator](https://github.com/ekido-ai/ekido-coordinator) (Python, port 8003): live job events (`GET /jobs` and `WS /ws/jobs/{id}`).
-- [ekido-platform](https://github.com/ekido-ai/ekido-platform) (Python, port 8010): accounts, teams, API keys, quotes, and Razorpay test-mode payments.
-- [ekido-inference](https://github.com/ekido-ai/ekido-inference) (Rust, port 8020): model inference endpoints.
-- [ekido-contracts](https://github.com/ekido-ai/ekido-contracts) (Solidity): Base Sepolia escrow read directly by `/verify` and `/chain`.
-- [ekido-core](https://github.com/ekido-ai/ekido-core): shared library, API contract, design docs, and evidence.
-- [ekido-infra](https://github.com/ekido-ai/ekido-infra): Caddy reverse proxy, systemd unit, and promotions.
+- Serves the public site, product docs, pricing, status, and policy pages for `https://ekido.xyz`.
+- Provides customer flows for dataset preparation, training orders, job monitoring, recovery, quality checks, settlement, and verification.
+- Provides provider onboarding (`/provide`, `/earnings`) and an in-browser personal-data remover built from Rust (`pii/`) into WebAssembly (`src/lib/pii/wasm/`).
+- Displays `RECORDED` or `SAMPLE` badges on `/replay` data so simulated views are distinguished from live runs.
 
-## How to run it on your own computer
+## How it fits in Ekido
 
-Copy `.env.example` to `.env.local` (`NEXT_PUBLIC_*` values are baked in at build time; defaults target a local coordinator on `127.0.0.1:8000` and Base Sepolia).
+```mermaid
+flowchart LR
+  web[ekido-web] --> platform[ekido-platform]
+  platform --> coord[ekido-coordinator]
+  workers[ekido-workers] <--> coord
+  coord --> contracts[ekido-contracts]
+  coord --> core[ekido-core]
+  inference[ekido-inference] --> platform
+  infra[ekido-infra] -.-> coord
+  style web fill:#FE5000,stroke:#131E29,color:#FFFFFF
+```
+
+| Repository | Role |
+| --- | --- |
+| [ekido-core](https://github.com/ekido-ai/ekido-core) | Shared Python library, API specs, schemas, and experiment records |
+| [ekido-platform](https://github.com/ekido-ai/ekido-platform) | Accounts, teams, API keys, quotes, and test-mode payments (Python) |
+| [ekido-coordinator](https://github.com/ekido-ai/ekido-coordinator) | Job scheduling, recovery, checkpoints, and settlement (Python) |
+| [ekido-workers](https://github.com/ekido-ai/ekido-workers) | Provider agent, training runtime, verifier, and provider kit (Python) |
+| [ekido-contracts](https://github.com/ekido-ai/ekido-contracts) | Escrow, provider registry, and proof anchor contracts (Solidity) |
+| [ekido-inference](https://github.com/ekido-ai/ekido-inference) | Model serving gateway (Rust) |
+| [ekido-infra](https://github.com/ekido-ai/ekido-infra) | Deployment configs, end-to-end tests, and operations runbook |
+| [.github](https://github.com/ekido-ai/.github) | Organisation profile |
+
+## Quick start
+
+Use Node.js 22. Copy `.env.example` to `.env.local` if you need custom `NEXT_PUBLIC_*` values (baked in at build time):
 
 ```bash
 npm ci
@@ -25,9 +52,9 @@ npm run build
 npx next start -p 3101
 ```
 
-For development, run `npm run dev`. `npm run mock` starts a local mock coordinator with sample data on `http://127.0.0.1:8787`. On `/replay`, recorded runs (`replay/recordings/*.json`) show a `RECORDED` badge (`SAMPLE` for hand-written sample data); live data shows no badge (`src/lib/events/truth.ts`).
+For local development with hot reload, run `npm run dev`. To run a local mock coordinator on `http://127.0.0.1:8787`, run `npm run mock`.
 
-## How to test it
+## Tests
 
 Matches `.github/workflows/ci.yml`:
 
@@ -40,27 +67,38 @@ npx next build
 npm run e2e
 ```
 
-For the Rust/WebAssembly PII remover (toolchain pinned in `pii/rust-toolchain.toml` to Rust `1.99.1`, `wasm-bindgen-cli` `0.2.100`):
+For the Rust/WebAssembly PII remover (toolchain pinned in `pii/rust-toolchain.toml`, `wasm-bindgen-cli` `0.2.100`):
 
 ```bash
 (cd pii && cargo test --locked)
 sh pii/build.sh
 ```
 
-CI checks that `src/lib/pii/wasm/` matches a fresh Linux build byte for byte.
+CI verifies that `src/lib/pii/wasm/` matches a fresh build byte for byte.
 
-## How it is built and deployed
+## Layout
 
-- `Dockerfile` runs a standalone Next.js build on `node:22-bookworm-slim` and serves on port `3101` as UID `10001`.
-- Pull requests run a smoke build. Pushes to `main` build, test and publish `ghcr.io/ekido-ai/ekido-web:<full-commit-sha>` via `.github/workflows/image.yml`.
-- **Live is not on Kubernetes yet.** The live server at `https://ekido.xyz` runs systemd service `ekido-web` on port `3101`, rebuilt by `ekido-infra/server/ops/ekido-web-deploy.sh` from the exact commit in `ekido-infra/deploy.live.json`. A merge to `main` does not reach live; use `python tools/promote.py` in `ekido-infra` to prepare a promotion pull request, and revert it to roll back. `ekido-infra/k8s` holds the Kubernetes manifests.
+| Path | Contents |
+| --- | --- |
+| `src/app/` | Next.js App Router pages, fonts, and layouts |
+| `src/components/` | Reusable UI components |
+| `src/lib/` | API clients, chain helpers, event reducers, PII loader |
+| `messages/` | Translation strings (`en.json`, `hi.json`) |
+| `pii/` | Rust crate and build scripts for the in-browser PII remover |
+| `e2e/` | Playwright browser tests |
+| `replay/` | Mock coordinator and recorded/sample runs |
+| `DESIGN.md` | Design system reference |
 
-## Where to read more
+## Configuration
 
-- [pii/README.md](pii/README.md): PII detector limits, raw score files, and reproducible WebAssembly builds.
-- [DESIGN.md](DESIGN.md): current design system (Kesari Ink, 17 Nov 2026) and earlier drafts.
-- [qa/checklist.md](qa/checklist.md): manual site test checklist.
-- [src/app/fonts/CREDITS.md](src/app/fonts/CREDITS.md): font licences (Zodiak and Satoshi).
-- [AGENTS.md](AGENTS.md): Next.js 16 rules (generated by `next dev`).
+Client settings use `NEXT_PUBLIC_*` environment variables defined in `.env.example` and baked into the Next.js build. See [`pii/README.md`](pii/README.md) for PII detector details and [`qa/checklist.md`](qa/checklist.md) for manual checks.
 
-Every change is a squash-merged pull request using the PR template; the **Gate** check enforces it. Test networks only (Base Sepolia, Razorpay test mode). Licence: all rights reserved (see [LICENSE](LICENSE)).
+## Contributing
+
+Open a pull request using `.github/pull_request_template.md`. The Gate workflow checks pull request reports before merge.
+
+Merging to `main` builds `ghcr.io/ekido-ai/ekido-web` and does not deploy to live. Promotions are managed in [ekido-infra](https://github.com/ekido-ai/ekido-infra).
+
+## Licence
+
+All rights reserved. See [`LICENSE`](LICENSE).
