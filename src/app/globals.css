@@ -1041,3 +1041,7 @@ h1, h2, h3, :is(h1, h2, h3).font-serif, :root[data-style="nexora"] :is(h1, h2, h
 @keyframes hero-dash { to { stroke-dashoffset: -22; } }
 .hero-route { animation: hero-dash 1.4s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .hero-route { animation: none; } }
+
+/* The light/dark swap (theme-toggle.tsx): the old page stays still while the new one is uncovered on top. */
+.theme-swap::view-transition-old(root),
+.theme-swap::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
