@@ -300,6 +300,11 @@ export function TrainFlow() {
     for (let i = 0; i < (asked ? 180 : 60); i++) {
       const status = await train.orderStatus(orderId).catch(() => null);
       if (status?.job_id) return router.push(`/jobs/${status.job_id}`);
+      if (status?.error === "QUOTE_EXPIRED") {
+        setError(t("paidTooLate"));
+        setStep("quote");
+        return;
+      }
       if (!asked && status?.status === "HELD") {
         asked = true;
         try {

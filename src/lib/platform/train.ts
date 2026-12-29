@@ -30,7 +30,7 @@ export type Quote = {
   prices_provisional: boolean;
 };
 export type Order = { order_id: string; gateway_order_id: string; key_id: string; amount_paise: number; currency: string; status: string };
-export type OrderStatus = { order_id: string; status: string; job_id: string | null };
+export type OrderStatus = { order_id: string; status: string; job_id: string | null; error?: string };
 export type CustomerJob = {
   job_id: string;
   state: string;
