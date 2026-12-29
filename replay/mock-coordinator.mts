@@ -195,7 +195,7 @@ function wireEvent(w: WireTemplate, jobId: string): RealEvent {
   return { id: w.id, ts: w.ts, type: w.type, job_id: jobId, data: w.data };
 }
 
-/** Wall-clock ms the sample stream started playing (first socket connection); the /timeline clock. */
+/** Wall-clock ms the sample stream started playing (first socket connection or first poll); the /timeline clock. */
 let streamStartWall: number | null = null;
 /** Offset of the first streamed event from the recording start; the stream's clock starts there. */
 const streamStartOffset = Date.parse(wireTemplates[0].ts) - t0;
@@ -458,12 +458,13 @@ const server = createServer(async (req, res) => {
     }
     // The fill backstop: what the poll carries when the socket is blocked. Only the events the stream
     // has reached by now — the whole recording at once would jump the page straight to the settled end.
-    // The clock starts with the first socket connection, the same moment the stream starts playing.
+    // The clock starts with the first socket or the first poll, so a page whose socket is blocked still moves on.
     const timelineRoute = url.pathname.match(/^\/jobs\/([^/]+)\/timeline$/);
     if (req.method === "GET" && timelineRoute) {
       const id = decodeURIComponent(timelineRoute[1]);
       const after = Number(url.searchParams.get("after") ?? 0);
-      const elapsed = streamStartWall === null ? 0 : (Date.now() - streamStartWall) * SPEED;
+      streamStartWall ??= Date.now();
+      const elapsed = (Date.now() - streamStartWall) * SPEED;
       return send(
         res,
         200,

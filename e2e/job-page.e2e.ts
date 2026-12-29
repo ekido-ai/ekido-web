@@ -83,7 +83,7 @@ test("a running job shows the live training view", async ({ page }, testInfo) =>
   await expect(panel).toBeVisible();
   await expect(panel.getByText("Waiting for the first training numbers.")).toBeVisible();
   // The sample stream reaches its first training numbers about 11 s in; then the panel fills in.
-  await expect(panel.getByText("Provider A")).toBeVisible({ timeout: 30_000 });
+  await expect(panel.getByRole("region", { name: "GPU now" }).getByText("Provider A", { exact: true })).toBeVisible({ timeout: 30_000 });
   await expect(panel.getByText("Waiting for the first training numbers.")).toHaveCount(0);
 });
 
