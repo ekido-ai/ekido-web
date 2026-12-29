@@ -12,8 +12,26 @@ import { getRequestConfig } from "next-intl/server";
 export const LOCALES = ["en", "hi"] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "en";
+/** Dates read the same on the server and in every browser. Without it they follow the server's clock, which runs on UTC. */
+export const TIME_ZONE = "Asia/Kolkata";
+
+function mergeMessages(base: Record<string, unknown>, over: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    const fallback = base[key];
+    out[key] =
+      value && typeof value === "object" && !Array.isArray(value) && fallback && typeof fallback === "object" && !Array.isArray(fallback)
+        ? mergeMessages(fallback as Record<string, unknown>, value as Record<string, unknown>)
+        : value;
+  }
+  return out;
+}
 
 export default getRequestConfig(async () => {
-  const locale = DEFAULT_LOCALE;
-  return { locale, messages: (await import(`../../messages/${locale}.json`)).default };
+  const locale: Locale = DEFAULT_LOCALE;
+  const fallback = (await import(`../../messages/${DEFAULT_LOCALE}.json`)).default;
+  if (locale === DEFAULT_LOCALE) return { locale, timeZone: TIME_ZONE, messages: fallback };
+  const chosen = (await import(`../../messages/${locale}.json`)).default;
+  // Missing keys (such as untranslated legal pages) fall back to English.
+  return { locale, timeZone: TIME_ZONE, messages: mergeMessages(fallback, chosen) };
 });

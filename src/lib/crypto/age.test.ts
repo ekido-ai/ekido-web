@@ -93,6 +93,13 @@ describe("encrypting in the browser", () => {
     expect(JSON.stringify(failure)).not.toContain(key.identity);
   });
 
+  it("generates an X25519 key pair, not a post-quantum key", async () => {
+    const key = await newCustomerKey();
+    expect(key.identity.startsWith("AGE-SECRET-KEY-1")).toBe(true);
+    expect(key.recipient.startsWith("age1")).toBe(true);
+    expect(key.recipient.startsWith("age1pq")).toBe(false);
+  });
+
   it("names a blob by the hash of its encrypted bytes and records the plaintext hash separately", async () => {
     const key = await newCustomerKey();
     const data = plaintext(4096);

@@ -8,13 +8,13 @@ import { REMOTE, ROUTES } from "./routes";
 
 /**
  * Provider privacy (ticket P2, decision 8): a visitor without the operator token must not learn who the providers
- * are or how many there are. Loads every page and every public API answer on staging and fails on any provider
+ * are or how many there are. Loads every page and every public API answer and fails on any provider
  * name, wallet, GPU model, list of providers or count of providers.
  *
- * Runs against a deployed site only (staging, nightly: .github/workflows/privacy-nightly.yml):
- *   E2E_BASE_URL=https://ekido-staging.duckdns.org npx playwright test e2e/privacy.e2e.ts
+ * Runs against a deployed site only (ekido.xyz, nightly: .github/workflows/privacy-nightly.yml):
+ *   E2E_BASE_URL=https://ekido.xyz npx playwright test e2e/privacy.e2e.ts
  * Set EKIDO_OPERATOR_TOKEN to also check for provider names, ids, keys and their own GPU models.
- * E2E_COORDINATOR_URL defaults to <site>/sepolia, where staging serves the coordinator.
+ * E2E_COORDINATOR_URL defaults to <site>/sepolia, where the site serves the coordinator.
  *
  * This repo is public, so a failing run must not publish what it protects. Findings name the kind of leak, where it
  * is and a one-way tag, never the value (privacy/redact.ts), and assertRedacted() checks that before anything is

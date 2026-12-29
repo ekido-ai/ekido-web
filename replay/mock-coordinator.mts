@@ -268,6 +268,13 @@ function idempotent(req: IncomingMessage, res: ServerResponse, make: () => { sta
   send(res, out.status, out.body);
 }
 
+/** A signed-in call sends cookies, so the browser wants the exact origin back. Only pages on this computer get it. */
+function signedInCors(origin: string | undefined): Record<string, string> {
+  const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.exec(origin ?? "");
+  if (!local) return {};
+  return { "Access-Control-Allow-Origin": `http://${local[1]}${local[2] ?? ""}`, "Access-Control-Allow-Credentials": "true" };
+}
+
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
   if (req.method === "OPTIONS") return send(res, 204, undefined);
@@ -278,7 +285,7 @@ const server = createServer(async (req, res) => {
     // Lets the live shell connect, with no job to follow.
     if (req.method === "GET" && url.pathname === "/providers") return send(res, 200, wireProviders);
     if (req.method === "GET" && url.pathname === "/jobs") return send(res, 200, []);
-    // The same shapes staging answers with, so /status and /admin load against the mock (ticket P1).
+    // The same shapes the deployed coordinator answers with, so /status and /admin load against the mock (ticket P1).
     if (req.method === "GET" && url.pathname === "/readyz") {
       return send(res, 200, { status: "ready", checks: { database: { ok: true, detail: "mock" }, artifacts: { ok: true, detail: "mock" } } });
     }
@@ -288,11 +295,89 @@ const server = createServer(async (req, res) => {
       // The web app sends the session cookie (credentials: "include"), so a wildcard origin isn't allowed: echo it.
       res.writeHead(req.method === "OPTIONS" ? 204 : 200, {
         "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": req.headers.origin ?? "*",
-        "Access-Control-Allow-Credentials": "true",
+        ...signedInCors(req.headers.origin),
         Vary: "Origin",
       });
       return res.end(req.method === "OPTIONS" ? "" : JSON.stringify({ user_id: "u_demo", email: "demo@example.com", name: null, orgs: [] }));
+    }
+    // Public recipe list (GET /v1/recipes), so /train renders in local e2e runs with real recipe ids and texts from the repo.
+    if (url.pathname === "/v1/recipes" && (req.method === "GET" || req.method === "OPTIONS")) {
+      const recipes = [
+        {
+          recipe_id: "ticket-sorter-hinglish",
+          title: "Sort support tickets (Hinglish)",
+          task: "classification",
+          columns: { input: "text", answer: "label" },
+          labels: ["complaint", "order", "question", "refund", "other"],
+          metric: "accuracy",
+          floor: 0.8,
+          quality_terms: "At least 80% of your 20 test examples answered correctly; the model must also perform better than the untrained base",
+        },
+        {
+          recipe_id: "review-sentiment",
+          title: "Review sentiment",
+          task: "classification",
+          columns: { input: "text", answer: "label" },
+          labels: ["positive", "negative", "neutral"],
+          metric: "accuracy",
+          floor: 0.8,
+          quality_terms: "At least 80% of your 20 test examples answered correctly; the model must also perform better than the untrained base",
+        },
+      ];
+      res.writeHead(req.method === "OPTIONS" ? 204 : 200, {
+        "Content-Type": "application/json",
+        ...signedInCors(req.headers.origin),
+        Vary: "Origin",
+      });
+      return res.end(req.method === "OPTIONS" ? "" : JSON.stringify(recipes));
+    }
+    // Sample models in the shape of GET /v1/orgs/{org_id}/models (v1_customer_jobs.py): newest first, without the serving state.
+    if (/^\/v1\/orgs\/[^/]+\/models$/.test(url.pathname) && (req.method === "GET" || req.method === "OPTIONS")) {
+      res.writeHead(req.method === "OPTIONS" ? 204 : 200, {
+        "Content-Type": "application/json",
+        ...signedInCors(req.headers.origin),
+        Vary: "Origin",
+      });
+      return res.end(
+        req.method === "OPTIONS"
+          ? ""
+          : JSON.stringify([
+              {
+                model_id: "00000000-0000-4000-8000-000000000101",
+                job_id: "00000000-0000-4000-8000-000000000101",
+                state: "SETTLED",
+                stage: "passed",
+                recipe_id: "ticket-sorter-hinglish",
+                recipe_title: "Support ticket sorter (Hinglish)",
+                base_model: "Qwen/Qwen2.5-0.5B-Instruct",
+                steps_done: 60,
+                total_steps: 60,
+                moved_devices: 1,
+                quality: { metric: "accuracy", floor: 0.8, score: 0.86, passed: true },
+                model_ready: true,
+                finished_at: "2026-12-05T10:00:00+00:00",
+                timing: { waiting_for_device: false, training_seconds: 185.0, steps_per_second: 0.32, checking_seconds: null, checks_answered: 2, check_progress: null },
+                payment: { order_id: "ord_sample_01", status: "SETTLED", amount_paise: 118000 },
+              },
+              {
+                model_id: "00000000-0000-4000-8000-000000000102",
+                job_id: "00000000-0000-4000-8000-000000000102",
+                state: "COMPLETED",
+                stage: "checking",
+                recipe_id: "review-sentiment",
+                recipe_title: "Review sentiment",
+                base_model: "Qwen/Qwen2.5-0.5B-Instruct",
+                steps_done: 40,
+                total_steps: 40,
+                moved_devices: 0,
+                quality: { metric: "accuracy", floor: 0.8, score: 0.9, passed: true },
+                model_ready: true,
+                finished_at: null,
+                timing: { waiting_for_device: false, training_seconds: 112.4, steps_per_second: 0.36, checking_seconds: null, checks_answered: 1, check_progress: null },
+                payment: { order_id: "ord_sample_02", status: "HELD", amount_paise: 94400 },
+              },
+            ]),
+      );
     }
     // The owner's admin API (ticket C26), so /admin renders its owner view in tests: the demo person is the owner here.
     if (url.pathname.startsWith("/v1/admin/") && req.method === "GET") {
@@ -308,8 +393,7 @@ const server = createServer(async (req, res) => {
       const body = fixtures[url.pathname];
       res.writeHead(body === undefined ? 404 : 200, {
         "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": req.headers.origin ?? "*",
-        "Access-Control-Allow-Credentials": "true",
+        ...signedInCors(req.headers.origin),
         Vary: "Origin",
       });
       return res.end(JSON.stringify(body ?? { error: "NOT_FOUND", detail: "Not found." }));

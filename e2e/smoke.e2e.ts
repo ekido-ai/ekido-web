@@ -13,7 +13,7 @@ import { REMOTE, ROUTES } from "./routes";
 const KNOWN_BUGS: Record<string, string> = {};
 
 // Against the local build, Base Sepolia RPC traffic goes to a fake (e2e/fake-chain.ts) so the run doesn't depend on
-// public servers that rate-limit. Against staging (E2E_BASE_URL) the real chain is read, as users see it.
+// public servers that rate-limit. Against a deployed site (E2E_BASE_URL) the real chain is read, as users see it.
 for (const path of ROUTES) {
   test(`${path} loads cleanly`, async ({ page }) => {
     if (KNOWN_BUGS[path]) test.fail(true, `known bug ${KNOWN_BUGS[path]}`);
@@ -38,6 +38,8 @@ for (const path of ROUTES) {
     await expect(page.getByRole("heading", { level: 1 }).first(), "main heading").toBeVisible();
 
     await page.waitForLoadState("networkidle");
+    // React reports a text the server wrote differently only once that part of the page is live, a moment after the network is quiet.
+    await page.waitForTimeout(1500);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow, "the page scrolls sideways").toBeLessThanOrEqual(0);
     expect(unanswered, "RPC calls the fake chain couldn't answer (add them to e2e/fake-chain.ts)").toEqual([]);

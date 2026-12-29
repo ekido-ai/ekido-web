@@ -8,10 +8,11 @@ import { cx } from "@/components/ui/cx";
  */
 
 type Status = "live" | "payments" | "soon";
-type Endpoint = { method: "GET" | "POST"; path: string; key: string; status: Status; auth: "public" | "key" | "owner" };
+type Endpoint = { method: "GET" | "POST"; path: string; key: string; status: Status; auth: "public" | "key" | "signedIn" | "owner" };
 
 const ENDPOINTS: Endpoint[] = [
-  { method: "GET", path: "/v1/me", key: "me", status: "live", auth: "key" },
+  { method: "GET", path: "/v1/me", key: "me", status: "live", auth: "signedIn" },
+  { method: "GET", path: "/v1/orgs/{org_id}", key: "org", status: "live", auth: "key" },
   { method: "GET", path: "/v1/recipes", key: "recipes", status: "live", auth: "public" },
   { method: "POST", path: "/v1/orgs/{org_id}/datasets", key: "datasets", status: "live", auth: "key" },
   { method: "POST", path: "/v1/orgs/{org_id}/quotes", key: "quotes", status: "live", auth: "key" },
@@ -19,11 +20,11 @@ const ENDPOINTS: Endpoint[] = [
   { method: "GET", path: "/v1/orders/{order_id}", key: "order", status: "payments", auth: "key" },
   { method: "POST", path: "/v1/orgs/{org_id}/jobs", key: "jobs", status: "payments", auth: "owner" },
   { method: "GET", path: "/v1/orgs/{org_id}/invoices/{order_id}", key: "invoice", status: "payments", auth: "key" },
-  { method: "GET", path: "/v1/jobs/{job_id}", key: "job", status: "soon", auth: "key" },
-  { method: "GET", path: "/v1/orgs/{org_id}/models", key: "models", status: "soon", auth: "key" },
+  { method: "GET", path: "/v1/jobs/{job_id}", key: "job", status: "live", auth: "key" },
+  { method: "GET", path: "/v1/orgs/{org_id}/models", key: "models", status: "live", auth: "key" },
   { method: "POST", path: "/v1/models/{model_id}/predict", key: "predict", status: "soon", auth: "key" },
   { method: "POST", path: "/v1/chat/completions", key: "chat", status: "soon", auth: "key" },
-  { method: "GET", path: "/v1/models/{model_id}/download", key: "download", status: "soon", auth: "key" },
+  { method: "GET", path: "/v1/models/{model_id}/download", key: "download", status: "live", auth: "key" },
 ];
 
 const TONE: Record<Status, string> = {
@@ -37,7 +38,7 @@ export async function ApiReference() {
   const base = `${config.coordinatorUrl.replace(/\/$/, "")}/v1`;
   const golden = [
     `export EKIDO_KEY=ek_test_…   # Settings → API keys`,
-    `export ORG=…                 # your team id, from GET /v1/me`,
+    `export ORG=…                 # Settings → Team ID`,
     ``,
     `# 1. Pick a recipe`,
     `curl ${base}/recipes`,

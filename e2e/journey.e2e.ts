@@ -1,17 +1,18 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
 /**
- * Customer journey J1 on staging (ticket P5, ekido-ai/ekido-internal#46):
+ * Customer journey J1 on a deployed site (ticket P5, ekido-ai/ekido-internal#46):
  * sign up → API key → recipe → upload a CSV (PII preview; the raw CSV is never sent) → quote → pay with Razorpay's
  * test UPI → progress → result → call the endpoint → the forced-fail refund.
  *
- * Steps that staging can run today are real tests. The others are test.fixme with the blocker named, so each one is
+ * Steps that can run today are real tests. The others are test.fixme with the blocker named, so each one is
  * switched on by deleting a single line once its blocker lands (see the status table on #46).
  *
  * Runs against a deployed site only:
- *   E2E_BASE_URL=https://ekido-staging.duckdns.org JOURNEY_SESSION=… npx playwright test e2e/journey.e2e.ts --project=desktop
+ *   E2E_BASE_URL=https://ekido.xyz JOURNEY_SESSION=… npx playwright test e2e/journey.e2e.ts --project=desktop
  * JOURNEY_SESSION is the `ekido_session` cookie of a test account that owns a team (sessions last 30 days). It's a
- * stand-in until the nightly run can sign in by itself; keep it in a CI secret, never in the repo or a log.
+ * stand-in until the test can sign in by itself; never keep it in the repo or a log. The steps write test rows (a key, a
+ * dataset, a quote) into that team, so run them by hand and not on a schedule.
  */
 
 const BASE = (process.env.E2E_BASE_URL ?? "").replace(/\/$/, "");
@@ -40,7 +41,7 @@ test.beforeAll(async ({ playwright }, testInfo) => {
 
 test.afterAll(async () => {
   if (!api) return;
-  // Never leave a working key behind on staging, even when a step failed.
+  // Never leave a working key behind, even when a step failed.
   if (keyId) await api.delete(`${API}/orgs/${orgId}/api-keys/${keyId}`).catch(() => undefined);
   await api.dispose();
 });
@@ -80,8 +81,8 @@ test("3. pick a recipe", async () => {
 });
 
 test("4. upload a CSV with names and phone numbers: the preview shows what was removed, and the raw CSV is never sent", async () => {
-  test.fixme(true, "No customer upload flow on staging yet (/train, /upload 404). Waiting on ekido-ai/ekido-web#28.");
-  // When #28 is on staging: open the upload page, attach a CSV whose rows contain a made-up name and phone number,
+  test.fixme(true, "Not written yet: it was waiting for the upload flow (ekido-ai/ekido-web#28).");
+  // To write: open the upload page, attach a CSV whose rows contain a made-up name and phone number,
   // record every request the page makes (page.on("request")), and assert:
   //  - the preview lists what was removed (names, phone numbers) before anything is sent;
   //  - no request body contains the raw name or phone number, or the CSV file itself;
@@ -109,8 +110,8 @@ test("5. quote shows rupees, GST, an estimated time and the quality bar in plain
 });
 
 test("6. pay with Razorpay's test UPI; the job starts", async () => {
-  test.fixme(true, "Payments aren't configured on staging: POST /v1/quotes/{id}/orders answers 503 PAYMENTS_UNAVAILABLE.");
-  // When Razorpay test keys are on staging: create the order, pay in Razorpay's test checkout with the test UPI id
+  test.fixme(true, "Not written yet: without Razorpay test keys, POST /v1/quotes/{id}/orders answers 503 PAYMENTS_UNAVAILABLE.");
+  // When the site has Razorpay test keys: create the order, pay in Razorpay's test checkout with the test UPI id
   // (success@razorpay), and wait for the job to start.
 });
 
@@ -119,9 +120,9 @@ test("7. progress updates without a refresh and never names a provider", async (
 });
 
 test("8. result: the endpoint answers with the API key, the download works and the savings report opens", async () => {
-  test.fixme(true, "Needs a finished job (steps 6 and 7). Note: savings reports answer 503 SAVINGS_UNAVAILABLE on staging today.");
+  test.fixme(true, "Needs a finished job (steps 6 and 7). Note: savings reports answered 503 SAVINGS_UNAVAILABLE in November.");
 });
 
 test("9. a forced quality failure shows the refund", async () => {
-  test.fixme(true, "Needs a paid order (step 6) and a way to force a quality failure on staging.");
+  test.fixme(true, "Needs a paid order (step 6) and a way to force a quality failure.");
 });

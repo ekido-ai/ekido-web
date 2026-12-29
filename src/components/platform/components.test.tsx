@@ -126,7 +126,42 @@ describe("JobProgress", () => {
   it("checking quality: the bar it must reach", () => {
     renderEn(<JobProgress job={job({ stage: "checking", steps_done: 200 })} />);
     expect(tones()).toEqual(["Starting:good", "Training:good", "Checking:active", "Ready:idle"]);
-    expect(screen.getByText("Your model must answer at least 85% of your test examples correctly.")).toBeTruthy();
+    expect(screen.getByText(/Your model must answer at least 85% of your test examples correctly\./)).toBeTruthy();
+    expect(screen.getByText(/2 to 10 minutes|30 minutes or more/)).toBeTruthy();  // what a check usually takes
+  });
+
+  const timing = { waiting_for_device: false, training_seconds: 60, steps_per_second: null, checking_seconds: 12, checks_answered: 0 };
+
+  it("checking: shows progress across both rounds and waits for the last answer", () => {
+    const checking = (done: number) => job({ stage: "checking", timing: { ...timing, check_progress: { done, total: 200 } } });
+    const { rerender } = renderEn(<JobProgress job={checking(0)} />);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("0");
+    rerender(<JobProgress job={checking(124)} />);
+    const label = "124 of 200 answers checked (62%)";
+    const bar = screen.getByRole("progressbar", { name: label });
+    expect(screen.getByText(label)).toBeTruthy();
+    expect(bar.getAttribute("aria-valuemin")).toBe("0");
+    expect(bar.getAttribute("aria-valuenow")).toBe("62");
+    expect(bar.getAttribute("aria-valuemax")).toBe("100");
+    expect(screen.getByText(/original model first, then yours/)).toBeTruthy();
+    rerender(<JobProgress job={checking(199)} />);
+    expect(bar.getAttribute("aria-valuenow")).toBe("99");
+    expect(screen.queryByText(/signing the result/)).toBeNull();
+  });
+
+  it.each([undefined, null, { done: -1, total: 10 }, { done: 1, total: 0 }, { done: NaN, total: 10 },
+    { done: 1, total: Infinity }, { done: 0.5, total: 10 }])("checking: keeps the old view for %j", (check_progress) => {
+    renderEn(<JobProgress job={job({ stage: "checking", timing: { ...timing, check_progress } })} />);
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByText(/Checking for 0:12/)).toBeTruthy();
+    expect(screen.getByText(/Two separate checkers/)).toBeTruthy();
+  });
+
+  it.each([200, 201])("checking: caps %i answers at 100% while checkers sign", (done) => {
+    renderEn(<JobProgress job={job({ stage: "checking", timing: { ...timing, check_progress: { done, total: 200 } } })} />);
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("100");
+    expect(screen.getByText("200 of 200 answers checked (100%)")).toBeTruthy();
+    expect(screen.getByText(/finishing up and signing the result/)).toBeTruthy();
   });
 
   it("passed: every step done, with the score against the bar", () => {

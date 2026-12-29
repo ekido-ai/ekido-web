@@ -687,6 +687,7 @@
       "aria": "Screens",
       "groups": {
         "train": "Train",
+        "models": "My models",
         "developers": "Developers",
         "earn": "Earn",
         "pricing": "Pricing",
@@ -795,7 +796,11 @@
       "lastJob": "Last job",
       "lastJobFrom": "<b>Nothing is running right now.</b> This is the last job on this server, from {date} ({age}). It is test data from earlier work, not a live run.",
       "ageDays": "{days, plural, one {1 day ago} other {# days ago}}",
-      "ageHours": "{hours, plural, one {1 hour ago} other {# hours ago}}"
+      "ageHours": "{hours, plural, one {1 hour ago} other {# hours ago}}",
+      "aboutBrand": "About Ekido",
+      "dataSourceTitle": "Data source details and the raw event stream",
+      "dataSourceAria": "Data source details",
+      "dataSource": "Data source"
     },
     "states": {
       "offline": "Lost connection to the coordinator. Reconnecting. What you see may be stale.",
@@ -861,6 +866,93 @@
       "in": "You can try again in <b>{time}</b>",
       "inMinutes": "You can try again in {minutes, plural, one {# minute} other {# minutes}}.",
       "ready": "Ready. You can try again now."
+    },
+    "wallet": {
+      "connect": "Connect wallet",
+      "connectShort": "Wallet",
+      "checkWallet": "Check your wallet…",
+      "demoBadge": "Demo · {role}",
+      "signInWithWallet": "Sign in with a wallet",
+      "signsMessage": "Your wallet signs a message. No password, nothing sent.",
+      "noWallet": "No browser wallet here. Install MetaMask or Coinbase Wallet, or try a demo below.",
+      "orDemo": "Or look around with a read-only demo account",
+      "demos": {
+        "client": {
+          "label": "Demo client",
+          "note": "Jobs paid for and refunds"
+        },
+        "provider": {
+          "label": "Demo provider",
+          "note": "Earnings and withdrawals"
+        },
+        "owner": {
+          "label": "Demo owner",
+          "note": "The owner console"
+        }
+      },
+      "demoNote": "Read-only demo view of a public testnet address. Nothing can be signed or sent.",
+      "signedInUntil": "Signed in with a wallet signature until {time}. This tab only.",
+      "myAccount": "My account",
+      "signOut": "Sign out"
+    },
+    "connection": {
+      "idle": "Not connected",
+      "connecting": "Connecting",
+      "live": "Connected",
+      "reconnecting": "Reconnecting",
+      "offline": "Offline, still retrying"
+    },
+    "offline": {
+      "titleLost": "Lost the connection to the coordinator",
+      "titleDown": "The coordinator isn't running",
+      "watchRecorded": "Watch the recorded run",
+      "retryNow": "Retry now",
+      "staleSince": "Showing what we last heard at {since}; it may be stale. ",
+      "retrying": "Retrying every 3 s.",
+      "lead": "Live mode shows a real job from the coordinator at <code>{url}</code>, and nothing is answering there. You can watch the recording of the 4 Nov run instead. It is clearly labelled as recorded on every screen.",
+      "howToStart": "How to start the coordinator",
+      "attempts": "Tried {count, plural, one {# time} other {# times}}. ",
+      "wrongPort": "This page is on port <b>{port}</b>. The coordinator only answers dashboards on port 3000 or 3100, so restart it with <code>npx next start -p 3100</code>.",
+      "helpStep1": "From the repo root, start the CPU stack (no GPU, no Docker):",
+      "helpStep1Note": "The GPU stack (<code>experiments/demo_stack.py</code> without <code>--cpu</code>) uses the real GPU, and <code>--no-docker</code> runs it without Docker. 60000 steps leaves time to press Kill; 6000 finishes in seconds on a fast CPU.",
+      "helpStep2": "Wait for it to print the API address. It should be <code>{url}</code>.",
+      "helpStep3": "This page reconnects by itself within a few seconds. Or press Retry now."
+    },
+    "replayBar": {
+      "replay": "Replay",
+      "aria": "Replay controls",
+      "prevMoment": "Back to the previous moment ([)",
+      "back10": "Back 10 seconds (←)",
+      "pause": "Pause (Space)",
+      "play": "Play (Space)",
+      "forward10": "Forward 10 seconds (→)",
+      "nextMoment": "Next moment (])",
+      "position": "Replay position",
+      "jumpTo": "Jump to {label} at {time}",
+      "speedTap": "Speed {speed}×, tap to change",
+      "speed": "Speed",
+      "hide": "Hide replay controls"
+    },
+    "shortcuts": {
+      "button": "Keyboard shortcuts (?)",
+      "title": "Keyboard shortcuts",
+      "close": "Close",
+      "note": "Replay keys work while the dashboard is replaying a recording.",
+      "help": {
+        "space": "Play or pause the replay",
+        "arrows": "Back or forward 10 seconds",
+        "brackets": "Previous or next key moment",
+        "numbers": "Mission control, Recovery, Quality, Settlement, New job",
+        "question": "Show or hide this list"
+      }
+    },
+    "theme": {
+      "switchToLight": "Switch to light theme",
+      "switchToDark": "Switch to dark theme"
+    },
+    "chainPulse": {
+      "title": "{chain}, read live by your browser. Opens the on-chain ledger",
+      "offline": "offline"
     }
   },
   "auth": {
@@ -911,6 +1003,7 @@
       "admin": "Admin",
       "member": "Member"
     },
+    "teamId": "Team ID (API calls need it):",
     "members": "Members",
     "you": "you",
     "remove": "Remove",
@@ -1097,7 +1190,8 @@
       "colWho": "Who can call it",
       "colStatus": "Status",
       "endpoint": {
-        "me": "Who you are, and the teams this key or sign-in can use",
+        "me": "Who you are, and the teams your sign-in can use (session only, not API keys)",
+        "org": "Your team's name and members (works with a team API key)",
         "recipes": "The ready-made tasks you can train, with their columns and quality bar",
         "datasets": "Upload your examples for a recipe; every row problem comes back at once",
         "quotes": "Price, GST and the quality bar for a dataset, before you pay",
@@ -1109,11 +1203,12 @@
         "models": "Your team's trained models",
         "predict": "Run your model on up to 32 inputs",
         "chat": "OpenAI-style chat with your model",
-        "download": "A short-lived link to download your model"
+        "download": "Your model as a zip file"
       },
       "auth": {
         "public": "Anyone",
         "key": "Your key or sign-in",
+        "signedIn": "A signed-in person (not an API key)",
         "owner": "A signed-in team owner or admin"
       },
       "status": {
@@ -1148,7 +1243,7 @@
     "columns": "Columns: {input} → {answer}",
     "fileTitle": "Your examples for {recipe}",
     "fileLead": "A CSV file with the columns {input} and {answer}. Add a column called split (train or test) to choose the test examples yourself; otherwise every fifth row is held back for the test.",
-    "privacyNote": "Remove names, phone numbers and other personal details from your examples before you upload them. They're sent to Ekido and to the devices that train your model.",
+    "privacyNote": "Your examples are sent to Ekido and to the devices that train your model. We remove names, phone numbers and other personal details in your browser first, but some can be missed, so check the rows below.",
     "labels": "Allowed answers: {labels}",
     "rowsRead": "{file}: {train} training and {test} test examples.",
     "tooLarge": "This file is larger than 20 MB. Use fewer or shorter examples.",
@@ -1172,6 +1267,7 @@
     "paying": "Waiting for the payment…",
     "starting": "Payment received. Starting your training…",
     "paymentFailed": "The payment didn't go through. Nothing was charged; try again.",
+    "paidTooLate": "Your payment came after this price had expired, so we are refunding it in full. Get a new price to try again.",
     "paymentSlow": "We haven't heard from Razorpay yet. If you paid, your training starts as soon as it confirms; check back in a minute.",
     "startSlow": "Starting is taking longer than usual. Your payment is safe: look for the job under My models in a few minutes.",
     "quoteError": "Couldn't get a price",
@@ -1207,7 +1303,98 @@
     "teamCreate": "Create team and continue",
     "teamFailed": "Couldn't create the team. Try again.",
     "teamName": "Team name",
-    "teamPlaceholder": "Sharma Electronics"
+    "teamPlaceholder": "Sharma Electronics",
+    "checkoutFailed": "Razorpay Checkout didn't load.",
+    "checkoutOffline": "Razorpay Checkout didn't load. Check your connection.",
+    "piiChecking": "Checking for personal details in your browser…",
+    "piiLoadFailed": "Couldn't load the personal-detail remover in your browser. Nothing was uploaded. Try again, or choose to keep the original details.",
+    "piiRetry": "Try again",
+    "piiNoneFound": "No personal details were found.",
+    "piiRemovedSummary": "Removed before upload: {items}.",
+    "piiCount": {
+      "NAME": "{count, plural, one {# name} other {# names}}",
+      "PHONE": "{count, plural, one {# phone number} other {# phone numbers}}",
+      "EMAIL": "{count, plural, one {# email address} other {# email addresses}}",
+      "AADHAAR": "{count, plural, one {# Aadhaar number} other {# Aadhaar numbers}}",
+      "PAN": "{count, plural, one {# PAN number} other {# PAN numbers}}",
+      "GSTIN": "{count, plural, one {# GSTIN} other {# GSTINs}}",
+      "UPI_ID": "{count, plural, one {# UPI ID} other {# UPI IDs}}",
+      "ADDRESS": "{count, plural, one {# address} other {# addresses}}"
+    },
+    "piiKindLabel": {
+      "NAME": "Name",
+      "PHONE": "Phone",
+      "EMAIL": "Email",
+      "AADHAAR": "Aadhaar",
+      "PAN": "PAN",
+      "GSTIN": "GSTIN",
+      "UPI_ID": "UPI ID",
+      "ADDRESS": "Address"
+    },
+    "piiPreviewSummary": "{count, plural, one {Show 1 removed detail (only you see this)} other {Show # removed details (only you see this)}}",
+    "piiColSplit": "List",
+    "piiColRow": "Row",
+    "piiColColumn": "Column",
+    "piiColKind": "Kind",
+    "piiColRemoved": "Removed (only you see this)",
+    "piiMore": "Showing the first {shown} of {total}.",
+    "piiSafetyNet": "This is a safety net, not a guarantee: unusual names and formats can be missed. Please check the rows before you upload.",
+    "piiProblemsTitle": "{count, plural, one {1 problem after removing personal details} other {# problems after removing personal details}}",
+    "piiProblemsNote": "Removing personal details caused these problems (for example, rows became identical or empty). Nothing was uploaded. Fix the file, or choose to keep the original details if your task needs them.",
+    "piiKeepLabel": "Keep personal details (for tasks that must learn them, such as invoice fields)",
+    "piiKeepWarning": "Your original rows will be sent as they are, with names, phone numbers and other personal details included."
+  },
+  "prepare": {
+    "title": "1. Prepare your data",
+    "subtitle": "Everything on this page happens in your browser. Your original file is never uploaded.",
+    "chooseFile": "Choose a .csv or .jsonl file",
+    "working": "Working…",
+    "tooLarge": "That file is {size} MB; the most we take is {max} MB.",
+    "readFailed": "Something went wrong reading that file. Nothing was sent anywhere.",
+    "encryptFailed": "Could not encrypt. Nothing was sent anywhere.",
+    "summaryRemoved": "{rows} rows in {file}. Removed {items}.",
+    "summaryNone": "{rows} rows in {file}. No personal details were found.",
+    "kind": {
+      "NAME": "{count} names",
+      "PHONE": "{count} phone numbers",
+      "EMAIL": "{count} email addresses",
+      "AADHAAR": "{count} Aadhaar numbers",
+      "PAN": "{count} PAN numbers",
+      "GSTIN": "{count} GSTINs",
+      "UPI_ID": "{count} UPI IDs",
+      "ADDRESS": "{count} addresses"
+    },
+    "kindLabel": {
+      "NAME": "Name",
+      "PHONE": "Phone",
+      "EMAIL": "Email",
+      "AADHAAR": "Aadhaar",
+      "PAN": "PAN",
+      "GSTIN": "GSTIN",
+      "UPI_ID": "UPI ID",
+      "ADDRESS": "Address"
+    },
+    "colRow": "Row",
+    "colColumn": "Column",
+    "colKind": "Kind",
+    "colRemoved": "Removed (only you see this)",
+    "showingFirst": "Showing the first {shown} of {total}.",
+    "safetyNet": "This is a safety net, not a guarantee: unusual names and formats can be missed. Please read the cleaned data before you send it.",
+    "confirmLabel": "I have looked at what was removed and I am happy to send the cleaned rows.",
+    "encryptButton": "Encrypt the cleaned file",
+    "encryptedStatus": "Encrypted ({bytes} bytes). Only your key opens it.",
+    "downloadFile": "Download encrypted file",
+    "downloadKey": "Download your key",
+    "keepKeyNote": "Keep the key somewhere safe. We never see it, so we cannot recover it. Without it, nobody (including us) can open your file, and you cannot open it later.",
+    "sha256": "sha256 {hash}",
+    "openTitle": "2. Open an encrypted file",
+    "openSubtitle": "For your own files or results. The key is used in this browser only.",
+    "openTooLarge": "That file is too large.",
+    "openNotAge": "That is not an encrypted file made by this page.",
+    "openWrongKey": "That key does not open this file.",
+    "openFileLabel": "Encrypted file (.age)",
+    "openKeyLabel": "Your key (starts with AGE-SECRET-KEY-)",
+    "openButton": "Decrypt and download"
   },
   "job": {
     "title": "Your model",
@@ -1233,6 +1420,9 @@
     "speed": "{n} steps a second",
     "timeLeft": "about {time} left",
     "checkingFor": "Checking for {time}.",
+    "answersChecked": "{done} of {total} answers checked ({percent}%)",
+    "checkingRounds": "Checkers test the original model first, then yours, to see if training helped.",
+    "checkingFinishing": "The checkers are finishing up and signing the result.",
     "checksAnswered": "{n, plural, one {1 checker has answered.} other {# checkers have answered.}}",
     "checkingWhy": "Two separate checkers test the model on their own, so nobody grades their own work. Longer answers take longer: a few minutes is usual, and a model that writes whole documents can take much longer.",
     "progress": "Progress",
@@ -1255,7 +1445,10 @@
     "callTitle": "Call it from your code",
     "callLead": "Create a key with Run models in Settings, then:",
     "timelineLabel": "Where your training is",
-    "percent": "{n}% trained"
+    "percent": "{n}% trained",
+    "startingNow": "A device has been chosen and is loading your model. Training starts in a moment.",
+    "usualShort": "Short answers: usually 2 to 10 minutes.",
+    "usualLong": "This model writes text: it can take 30 minutes or more."
   },
   "demo": {
     "settlement": {
@@ -1302,7 +1495,9 @@
       "noTxTitle": "No transactions yet",
       "noTx": "The escrow transaction appears when the client funds the job.",
       "unauditedLocal": "Unaudited contract on a local chain. It must not hold real funds.",
-      "unaudited": "Unaudited contract on a testnet. It must not hold real funds."
+      "unaudited": "Unaudited contract on a testnet. It must not hold real funds.",
+      "receiptCsv": "Receipt (CSV)",
+      "receiptJson": "Receipt (JSON)"
     },
     "replay": {
       "title": "Data source",
@@ -1388,6 +1583,64 @@
         "contents": "What's inside the checkpoints or quality reports. These checks do not open or authenticate their contents.",
         "split": "The current verifier workers also trust the coordinator's proposed payout split.",
         "rpc": "This reads through one RPC node. A careful checker would use their own."
+      },
+      "checks": {
+        "escrow": {
+          "title": "Escrow matches the configured address",
+          "configured": "Configured {configured}; transaction destination {destination}",
+          "missing": "No trusted escrow address is configured, so its identity could not be checked."
+        },
+        "tx": {
+          "title": "The attestation transaction succeeded",
+          "detail": "Block {block}, sent to the escrow {escrow}"
+        },
+        "job": {
+          "title": "It's for this job",
+          "detail": "Job {job}"
+        },
+        "finalized": {
+          "title": "The escrow finalized the payouts",
+          "detail": "Escrow state: {state}"
+        },
+        "terms": {
+          "title": "Coordinator terms match the escrow hashes",
+          "detail": "Job spec {spec} and quality policy {policy}, fixed when the budget was locked"
+        },
+        "quorum": {
+          "title": "Enough registered verifiers signed this exact verdict",
+          "detail": "{count} signed, quorum is {quorum}: {signers}"
+        },
+        "lineage": {
+          "title": "Signed lineage root matches the supplied checkpoint hashes",
+          "detail": "{count, plural, one {# checkpoint} other {# checkpoints}}, root {root}"
+        },
+        "steps": {
+          "title": "Supplied steps increase along the chain",
+          "detail": "Step {start} to step {end}"
+        },
+        "finalCheckpoint": {
+          "title": "The final checkpoint on-chain is the end of that chain",
+          "detail": "{hash}"
+        },
+        "fundedTerms": {
+          "title": "The job terms shown are the ones the client funded",
+          "withFee": "Your browser hashed the spec to {hash}, the escrow's specHash, including a {pct}% fee to {recipient}",
+          "noFee": "Your browser hashed the spec to {hash}, the escrow's specHash, with no protocol fee",
+          "mismatch": "The coordinator's spec doesn't hash to the funded specHash, so its terms can't be trusted."
+        },
+        "payout": {
+          "title": "Payout matches the supplied steps and prices",
+          "line": "{payee} gets {amount} USDC"
+        },
+        "split": {
+          "title": "Final on-chain split matches the signed verdict",
+          "matches": "The stored final payees, amounts and client refund match the attestation.",
+          "differs": "The stored split differs from the attestation; a dispute or another change may have altered it."
+        },
+        "sum": {
+          "title": "Payouts plus the refund equal the budget",
+          "detail": "{paid} paid + {refunded} refunded = {budget} USDC"
+        }
       }
     },
     "dashboard": {
@@ -1433,7 +1686,8 @@
       "showTable": "Show as table",
       "providersAria": "Providers",
       "recoveries": "Recoveries",
-      "recoveriesSubtitle": "Newest first. Times are since job start."
+      "recoveriesSubtitle": "Newest first. Times are since job start.",
+      "downloadModel": "Download model"
     },
     "chain": {
       "unknownTime": "unknown time",
@@ -1657,7 +1911,13 @@
       "unknown": "unknown",
       "noteSynthetic": "CPU demo profiles use declared capacity values; they do not measure GPU memory.",
       "note": "Capped profiles are the same physical GPU with a memory cap. This shows memory adaptation, not a different GPU architecture.",
-      "memory": "{peak} / {capacity} MiB"
+      "memory": "{peak} / {capacity} MiB",
+      "configField": {
+        "micro_batch": "Micro-batch",
+        "accum": "Accumulation",
+        "amp": "Precision",
+        "grad_ckpt": "Gradient checkpointing"
+      }
     },
     "quality": {
       "title": "Quality result",
@@ -1697,7 +1957,13 @@
       "offScale": "› Off the scale to the right: early checkpoints compared with the untrained baseline. Their exact values are in the Lower bound column.",
       "noteSynthetic": "This CPU demo uses synthetic evaluation data; these accuracy numbers are not from AG News.",
       "noteReplay": "The recorded run used public AG News test data, so a provider could have trained on it. Production needs a client-private holdout.",
-      "noteLive": "Check the job policy to identify the evaluation set. Production needs a client-private holdout."
+      "noteLive": "Check the job policy to identify the evaluation set. Production needs a client-private holdout.",
+      "sentence": {
+        "better": "at least {points} points better than the reference",
+        "worse": "at most {points} points worse than the reference",
+        "pass": "With 95% confidence this checkpoint is {bound}. That is inside the {margin}-point margin, so it passes.",
+        "reject": "It could be as much as {points} points worse than the reference. That is beyond the {margin}-point margin, so it is rejected and earns nothing."
+      }
     },
     "earnings": {
       "stage": {
@@ -1762,7 +2028,26 @@
       "colFinalize": "Finalize tx",
       "colReceipt": "Receipt",
       "limitsTitle": "What a receipt can and can't prove",
-      "verifyNote": "The <link>Verify</link> screen re-checks one job's split from the chain transaction, but the checkpoints and provider details it checks against still come from the coordinator."
+      "verifyNote": "The <link>Verify</link> screen re-checks one job's split from the chain transaction, but the checkpoints and provider details it checks against still come from the coordinator.",
+      "stageText": {
+        "proposed": "Proposed: verdict exists, nothing finalized yet",
+        "reported": "Coordinator reports finalized. Not checked on-chain",
+        "disputed": "Disputed. Final split may differ from this verdict",
+        "refund_only": "Failed job. Verdict refunds the client",
+        "error": "Settlement hit an error. Status may be stale"
+      },
+      "receiptLimits": {
+        "supplied": "Every field below was supplied by the coordinator. This dashboard did not read it from the chain.",
+        "proposed": "Amounts are the coordinator's stored copy of the signed verdict: proposed amounts, not proof of payment.",
+        "dispute": "A dispute can change the final split. The coordinator's status can be stale if a case was resolved outside it.",
+        "onchain": "Credited: the escrow's getJob() holds the final split after any dispute. Withdrawn: Withdrawal events are per wallet, not per job, so no receipt can say this job's money was withdrawn."
+      },
+      "coverage": {
+        "noPaging": "The coordinator sent the same {count} rows again, so it doesn't page. Older settlements may be missing.",
+        "maxPages": "Stopped after {count} rows ({pages} pages). Older settlements are not shown.",
+        "pageFailed": "Page {page} failed (HTTP {status}). Showing the first {count}.",
+        "jobsCap": "The coordinator lists at most {cap} jobs and can't page, so only settlements from the newest {cap} jobs are shown."
+      }
     },
     "journey": {
       "aria": "How far the run has got",
@@ -1841,7 +2126,38 @@
       "now": "now",
       "earlier": "{n} earlier steps",
       "steps": "{n} steps",
-      "empty": "Nothing has gone wrong yet. If a provider stops or a result is rejected, each recovery appears here with its steps, the time it took and the steps lost."
+      "empty": "Nothing has gone wrong yet. If a provider stops or a result is rejected, each recovery appears here with its steps, the time it took and the steps lost.",
+      "headline": {
+        "rejected": "{who}'s result was rejected",
+        "stopped": "{who} stopped"
+      },
+      "phases": {
+        "detect": "Detect and fence",
+        "pick": "Pick checkpoint",
+        "find": "Find replacement",
+        "restore": "Restore and check"
+      },
+      "feed": {
+        "failureRejected": "{who}'s result rejected",
+        "failureStopped": "{who} stopped",
+        "compileAccepted": "{who} can run it",
+        "compileAcceptedCfg": "{who} can run it: micro-batch {mb} × {accum} accumulation, {amp}",
+        "compileRejected": "{who} can't run it",
+        "stage": {
+          "DETECTED": "Failure detected",
+          "FENCED": "Old worker fenced off",
+          "SELECT_CHECKPOINT": "Checkpoint chosen",
+          "HANDOVER_EVAL": "Checking the handover checkpoint",
+          "FIND_CANDIDATES": "Looking for a replacement",
+          "COMPILE": "Adapting the job for candidates",
+          "PROBE": "Measuring real memory on the candidate",
+          "ASSIGN": "Replacement assigned",
+          "RESTORE": "State restored",
+          "CANARY_CHECK": "Restore checked: same loss on a fixed test batch",
+          "RESUMED": "Training resumed",
+          "ABORT": "Recovery gave up"
+        }
+      }
     },
     "loss": {
       "empty": "No training steps yet",
@@ -1880,7 +2196,8 @@
       "missionControl": "Mission control",
       "noProvidersTitle": "No providers online",
       "noProviders": "Start an agent, or play the replay to see the sample network.",
-      "unknown": "unknown"
+      "unknown": "unknown",
+      "provider": "Provider {id}"
     },
     "stage": {
       "someProvider": "a provider",
@@ -1914,6 +2231,166 @@
         "waiting": "Waiting for the first event",
         "step": "Step {step} of {total}"
       }
+    },
+    "account": {
+      "title": "Your account",
+      "kicker": "ACCOUNT",
+      "lead": "Sign in with your wallet to see what you're owed, the jobs you paid for, and your listing as a provider.",
+      "noPassword": "No password and no email. Your wallet signs a short message that only proves the address is yours.",
+      "costsNothing": "Signing in costs nothing and can't move money. Withdrawals ask your wallet again, every time.",
+      "testWallet": "Use a test wallet on Base Sepolia. Never a wallet that holds real funds.",
+      "lookAround": "Or look around without a wallet:",
+      "viewAsClient": "View as a demo client",
+      "viewAsProvider": "View as a demo provider",
+      "demoPill": "{role, select, client {Demo view as the client, read-only} provider {Demo view as the provider, read-only} other {Demo view as the {role}, read-only}}",
+      "signedInUntil": "Signed in until {time}",
+      "readByBrowser": "Everything below is read from Base Sepolia by your browser.",
+      "readFallback": "The chain couldn't be read.",
+      "errorTitle": "Couldn't read Base Sepolia",
+      "noWallet": "No browser wallet found.",
+      "reading": "Reading…",
+      "owed": "Owed to you by the escrow",
+      "confirmInWallet": "Confirm in your wallet…",
+      "withdraw": "Withdraw to my wallet",
+      "demoCantWithdraw": "Demo views can't withdraw. Sign in with your own wallet to move money.",
+      "needGas": "You need a little test ETH for gas first.",
+      "withdrawn": "Withdrawn. It's in your wallet now.",
+      "withdrawFailed": "The withdrawal failed.",
+      "viewTx": "View transaction",
+      "usdcTitle": "Test USDC in your wallet",
+      "usdcNote": "Used to fund jobs. Circle's faucet gives test USDC for Base Sepolia.",
+      "ethTitle": "Test ETH for gas",
+      "ethNote": "Pays network fees for withdrawing, funding and listing. Free from a Base Sepolia faucet.",
+      "provider": {
+        "title": "As a provider",
+        "subtitle": "Your listing, and the jobs that paid you",
+        "listedAs": "Listed by the coordinator as <b>{name}</b> at <num>{price}</num> USDC a step.",
+        "matches": "Your on-chain commitment matches the coordinator's listing.",
+        "differs": "The coordinator shows different terms from the ones you committed on-chain.",
+        "unlisted": "You're on-chain, but the coordinator doesn't list you.",
+        "notOnChain": "Not listed on-chain yet. Run the join command again once this wallet has test ETH.",
+        "paidIn": "Paid in {n, plural, one {# settled job} other {# settled jobs}}.",
+        "notProvider": "This wallet isn't a provider. <link>Join as a device owner</link> to start earning."
+      },
+      "client": {
+        "title": "As a client",
+        "subtitle": "Jobs this wallet funded",
+        "none": "No jobs funded from this wallet yet.",
+        "amounts": "{locked} locked · {paid} paid · {back} back"
+      },
+      "statement": {
+        "title": "Statement",
+        "subtitle": "Every movement of your money through the escrow, rebuilt from on-chain events",
+        "download": "Download CSV",
+        "none": "Nothing yet."
+      },
+      "signingIn": {
+        "title": "What signing in does",
+        "proves": "<b>Proves the address is yours.</b> Your wallet signed a message naming this site, a one-time code and an expiry. We check it in your browser.",
+        "cantSpend": "<b>Can't spend.</b> A signature like this can't move money. Withdrawals open your wallet again for a separate confirmation.",
+        "staysInTab": "<b>Stays in this tab.</b> No password, email or cookie. Closing the tab or signing out forgets it. <link>Details</link>"
+      }
+    },
+    "payout": {
+      "acceptedSteps": "{who}, {count, plural, one {# accepted step} other {# accepted steps}}",
+      "rejectedSteps": "{who}, {count, plural, one {# step rejected} other {# steps rejected}}",
+      "refund": "Refund to client",
+      "balanced": "Adds up to the {budget} USDC budget.",
+      "unbalanced": "Doesn't add up to the budget.",
+      "details": "Details",
+      "verify": "Verify"
+    },
+    "kill": {
+      "couldNotStop": "The provider could not be stopped.",
+      "unreachableHosted": "Couldn't reach the hosted demo control.",
+      "replayDisabled": "Disabled in replay. The kill is part of the recording.",
+      "disconnected": "Disconnected from the coordinator, so a kill can't be sent.",
+      "sending": "Sending kill…",
+      "detectedLive": "Coordinator detected the failure",
+      "detectedSample": "A failure arrived, but it is the sample's own, not this kill",
+      "sentAt": "Kill sent at {time}. Waiting for the coordinator to notice",
+      "idle": "Available while a provider is training. Nothing is training right now.",
+      "sampleHint": "Sends the kill to the coordinator, but this stream is sample data with its own kill.",
+      "hint": "Really kills the training process. Press twice.",
+      "confirm": "Press again to kill {name}",
+      "killName": "Kill {name}",
+      "killProvider": "Kill provider"
+    },
+    "providers": {
+      "status": {
+        "busy": "Training",
+        "online": "Online",
+        "suspect": "Not responding",
+        "offline": "Offline"
+      },
+      "evidence": {
+        "CLAIMED": {
+          "title": "The provider says so. Nobody checked"
+        },
+        "OBSERVED": {
+          "title": "Read by the provider's own agent (NVML). Not independently verified"
+        },
+        "MEASURED": {
+          "title": "Nonce-challenged benchmark, still run by the provider"
+        },
+        "VERIFIER_CHECKED": {
+          "title": "Derived from results our verifiers accepted"
+        }
+      },
+      "noTelemetry": "No live telemetry",
+      "temp": "Temp",
+      "power": "Power",
+      "reportedByAgent": "reported by the provider's agent",
+      "trainingNow": "Training now",
+      "cpuTitle": "Synthetic CPU provider; no GPU telemetry",
+      "capMib": "{mib} MiB cap",
+      "pricePerStep": "{price} USDC/step",
+      "cpuAria": "Synthetic CPU providers",
+      "gpuAria": "Physical GPU {model}",
+      "cpuHeading": "This computer's CPU, no GPU: a small synthetic workload",
+      "group": {
+        "separate": "Separate machine",
+        "capped": "One physical GPU, different memory caps",
+        "single": "One physical GPU"
+      },
+      "notes": {
+        "rejected": "Result rejected · earns 0",
+        "stopped": "Stopped at {time}",
+        "cantRun": "Can't run this job: {reason}",
+        "adapted": "Adapted: micro-batch {fromMb} → {toMb}, accumulation {fromAcc} → {toAcc}"
+      }
+    },
+    "moments": {
+      "label": {
+        "lost": "Device lost",
+        "refused": "Result refused",
+        "resumed": "Training resumed",
+        "done": "Final model accepted",
+        "paid": "Paid out"
+      },
+      "toast": {
+        "lost": {
+          "title": "{who} went down",
+          "detail": "Rolling back to the last good checkpoint and finding another device."
+        },
+        "refused": {
+          "title": "{who}'s result was refused",
+          "detail": "It failed the quality test agreed before training, so it won't be paid."
+        },
+        "resumed": {
+          "title": "Training resumed on {who}",
+          "detail": "Picked up from the last accepted checkpoint."
+        },
+        "done": {
+          "title": "Final model accepted",
+          "detail": "The final checkpoint passed the configured verifier quorum."
+        },
+        "paid": {
+          "title": "Paid on-chain",
+          "detail": "Escrow released the money for accepted work and refunded the rest."
+        }
+      },
+      "dismiss": "Dismiss"
     }
   },
   "newJob": {
@@ -2191,7 +2668,8 @@
         "body": "It holds the agent's Python source plus setup and join scripts. Compare the hash with the one below before you run anything.",
         "copy": "Copy download commands",
         "sha": "SHA-256 {sha}",
-        "loading": "loading…"
+        "loading": "loading…",
+        "sigNote": "These commands also check the kit's signature before unzipping. The public key (<link>allowed_signers</link>) comes from GitHub, not this website, so someone who changes the site cannot swap both the zip and the key."
       },
       "setup": {
         "title": "Set it up, once",
@@ -2491,6 +2969,8 @@
     "title": "Ekido Assistant",
     "lead": "Say what you want a model to do, in English, Hindi or Hinglish. It names the recipe that fits.",
     "signIn": "Sign in to talk to the assistant",
+    "alreadySignedIn": "Already signed in?",
+    "checkingSession": "Checking your session…",
     "needTeam": "Make a team first",
     "goTrain": "Go to training",
     "example": "For example: sort customer messages into complaint, order or question.",
@@ -2503,19 +2983,297 @@
     "title": "Try your model",
     "lead": "Make a test key, type something and see your model answer.",
     "makeKey": "Make a test key and try",
+    "liveLead": "Make a live key, type something and see your model answer.",
+    "makeLiveKey": "Make a live key and try",
     "keyOnce": "This key is shown only now. It can only ask your models; revoke it under Settings.",
     "input": "Your input",
     "ask": "Ask",
     "asking": "Asking…",
     "took": "Answered in {seconds} s",
     "notServed": "Your model is not being served yet. This takes a few minutes after it passes; try again shortly.",
+    "unavailable": "Your model passed and you can download it, but it isn’t being served right now.",
     "needTeam": "Make a team first.",
-    "apiTitle": "The same call from your own code"
+    "apiTitle": "The same call from your own code",
+    "hosting": "Your model passed and is being put on a server. This takes a few minutes; asking again by itself (try {n})…"
   },
   "liveTraining": {
     "title": "Live training view",
     "lead": "What the training device is doing, as it happens.",
     "full": "Open the full dashboard",
     "waiting": "Waiting for the first training numbers."
+  },
+  "errors": {
+    "unknown": "Something went wrong on our side. Try again; if it repeats, tell us.",
+    "offline": "Can't reach Ekido. Check your internet and try again.",
+    "signIn": "You are signed out. Sign in again and retry.",
+    "noAccess": "This account may not do that. Check you are in the right team.",
+    "missing": "Not found. Check the link, or that you are in the team that owns it.",
+    "slowDown": "Too many tries. Wait {seconds} seconds and try again.",
+    "serverBusy": "Ekido is busy right now. Wait half a minute and try again; your money and job are safe.",
+    "refused": "That was refused.",
+    "assistantOff": "The assistant is not switched on for your team yet. Ask us to turn it on, or pick a job on the training page.",
+    "assistantPaused": "The assistant paused you for a while after several refused requests. Try again later, or use the training page.",
+    "assistantBusy": "The assistant is busy. Wait a moment and send it again.",
+    "assistantDown": "The assistant is not available right now. Pick a job on the training page instead.",
+    "notReady": "This model has not passed its check yet, so there is nothing to use.",
+    "badKey": "That key is not valid or was revoked. Make a new one."
+  },
+  "privacy": {
+    "metaDescription": "What Ekido collects, what the blockchain makes public, and what stays in your browser.",
+    "title": "Privacy",
+    "updated": "25 November 2026",
+    "intro": "Ekido runs on a public test network. We collect as little as we can, but a blockchain is public by design. This page explains both in plain words. It is a draft, pending legal review.",
+    "sections": {
+      "short": {
+        "title": "The short version",
+        "items": {
+          "noTracking": "No passwords, no ads, no analytics and no tracking cookies.",
+          "blockchain": "Anything sent to the blockchain, like a wallet address or a payment, is public and permanent. Nobody can delete it, us included.",
+          "deviceReads": "A device that trains a job can read that job's data while it trains. Today, only public and sample datasets are used.",
+          "deviceNames": "We don't publish who runs the devices. Job pages name each device only by a label."
+        }
+      },
+      "coordinator": {
+        "title": "What reaches our coordinator",
+        "lead": "The coordinator is the server that schedules jobs. It receives:",
+        "items": {
+          "device": "<b>If you run a device:</b> the name, wallet address, price, device type and memory you send with the join command, a key that signs your work, and your IP address. The IP is used for rate limiting.",
+          "job": "<b>If you submit a job:</b> the job settings, the quality policy and the client wallet address.",
+          "running": "<b>While a job runs:</b> training progress, checkpoints and GPU readings such as utilization, memory and temperature."
+        },
+        "tail": "Our web server keeps standard access logs (IP address, page and time) to keep the service running and to spot abuse."
+      },
+      "chain": {
+        "title": "What is public on the blockchain",
+        "body": "The escrow contract on Base Sepolia records job IDs, the hashes of the job terms, budgets, wallet addresses that were paid or refunded, amounts, and verifier signatures. Block explorers such as Basescan show all of it to anyone. A wallet address isn't your name, but it can be linked to you if you use it elsewhere."
+      },
+      "others": {
+        "title": "Who else sees your requests",
+        "body": "Some pages read the chain directly from your browser through public RPC services (<code>sepolia.base.org</code> and <code>base-sepolia-rpc.publicnode.com</code>). Those services see your IP address and the public data you ask for. If you type a wallet address into \"Check any wallet\", that address goes to them too. Links to Basescan open a separate site with its own policy. If you connect a browser wallet, that wallet's own privacy policy applies."
+      },
+      "cookies": {
+        "title": "Cookies and browser storage",
+        "lead": "We set one cookie, and only when you sign in to an Ekido account with an email link: <code>ekido_session</code>. It keeps you signed in for up to 30 days. It can't be read by the page's scripts (<code>HttpOnly</code>), is sent only over HTTPS (<code>Secure</code>) and isn't sent with forms or background requests that other sites send to us (<code>SameSite=Lax</code>). Signing out ends the session on our server, so the cookie stops working. We set no other cookies: none for ads, analytics or tracking.",
+        "listLead": "Your browser also keeps a few small settings, only on your device:",
+        "items": {
+          "theme": "<code>ekido.theme</code>: light or dark.",
+          "source": "<code>ekido.source</code>: whether the dashboard shows the live run or the recording.",
+          "session": "<code>ekido.session</code>, only if you sign in, and only in that tab: your wallet address and the sign-in message your wallet signed. Signing out or closing the tab removes it.",
+          "account": "<code>ekido.account</code>, only after you sign in to an Ekido account: a note that this browser has an Ekido account signed in, so pages know to load account-only data. It holds no name, email or token, and signing out removes it.",
+          "providerProgress": "<code>ekido.provider-progress</code>: which provider setup steps you ticked on the Providers page.",
+          "notice": "<code>ekido.notice</code>: that you've seen the storage notice, so it doesn't show again."
+        },
+        "tail": "Clearing your site data removes them. Nothing breaks without them."
+      },
+      "rights": {
+        "title": "Your rights under Indian law",
+        "body": "India's Digital Personal Data Protection Act, 2023 gives you the right to know what personal data we hold about you, to have it corrected or erased, and to have a complaint heard. Ask us at <contact></contact> and we'll answer. When business accounts launch, these requests will also be available from your account, and erasing a job will destroy the key that its stored data is encrypted with."
+      },
+      "retention": {
+        "title": "How long we keep things",
+        "body": "Job records, checkpoints and logs stay on the demo server while the prototype runs, and are removed when the prototype is shut down. Data on the blockchain can't be removed."
+      },
+      "choices": {
+        "title": "Your choices",
+        "body": "You can ask us what we hold about a wallet or an IP address, and ask us to delete off-chain records, by contacting <contact></contact>. We can't change what is already on the chain."
+      },
+      "children": {
+        "title": "Children",
+        "body": "Ekido is for developers and isn't meant for children."
+      },
+      "changes": {
+        "title": "Changes",
+        "body": "If this page changes, the date at the top changes with it."
+      }
+    }
+  },
+  "terms": {
+    "metaDescription": "The rules for using Ekido on its public test network, as a business, a developer or a device owner.",
+    "title": "Terms of use",
+    "updated": "18 November 2026",
+    "intro": "By using Ekido you agree to these terms. They're written for a public test network, so read the first section before anything else. This is a draft, pending legal review.",
+    "sections": {
+      "prototype": {
+        "title": "This is a prototype on a test network",
+        "items": {
+          "testnet": "Ekido runs on Base Sepolia, a test network. Its USDC and ETH have <b>no monetary value</b>. Never send real funds to any address shown here.",
+          "unaudited": "The smart contracts have <b>not been audited</b>. They may contain bugs.",
+          "stop": "The service can stop, reset or lose data at any time, without notice.",
+          "advice": "Nothing here is financial, investment or legal advice."
+        }
+      },
+      "promises": {
+        "title": "What Ekido does and doesn't promise",
+        "p1": "The escrow contract enforces the payout rules written in its code: a job's budget is split only as a quorum of verifiers signed, and any part not earned goes back to the client. The Quality Guard tests results against a policy agreed before the job starts.",
+        "p2": "We don't promise that a job finishes, that a result is correct beyond that test, or that every device works with every job. Verifiers, the arbiter and the coordinator are run by our team, so the system is permissioned, not trustless."
+      },
+      "submitJob": {
+        "title": "If you submit a job",
+        "items": {
+          "data": "Use only data you have the right to use, and only public data while providers can read job data.",
+          "budget": "The budget you lock is paid out or refunded only as the contract allows. If a job fails its quality test, the full budget is refunded to you.",
+          "disputes": "Disputes need a bond and are decided by the arbiter. A rejected dispute forfeits the bond."
+        }
+      },
+      "runDevice": {
+        "title": "If you run a device",
+        "items": {
+          "hardware": "Only connect hardware you own or are allowed to use.",
+          "risk": "You run approved workloads on your own machine at your own risk, including its electricity, heat and wear.",
+          "paid": "You're paid only for accepted steps. Work the Quality Guard refuses, and steps never saved in a checkpoint, earn nothing.",
+          "key": "Keep your provider key safe. Anyone holding it can sign work as you."
+        }
+      },
+      "acceptableUse": {
+        "title": "Acceptable use",
+        "body": "Don't attack the service or other users, submit malicious code or checkpoints, fake telemetry or results, or try to get paid for work you didn't do. The full rules are in the <aup>acceptable use policy</aup>."
+      },
+      "liability": {
+        "title": "Liability",
+        "body": "The prototype is provided as it is, without warranties of any kind. To the extent the law allows, the Ekido team isn't liable for losses from using it, including lost data, lost compute time or damage to hardware."
+      },
+      "contact": {
+        "title": "Contact",
+        "body": "Questions about these terms go to <contact></contact>."
+      }
+    }
+  },
+  "acceptableUse": {
+    "metaDescription": "What you may and may not use Ekido for, as a business, a developer or a device owner.",
+    "title": "Acceptable use",
+    "updated": "18 November 2026",
+    "intro": "Ekido trains small AI models for real businesses on devices that belong to other people. These rules keep that safe for everyone. This is a draft, pending legal review.",
+    "sections": {
+      "short": {
+        "title": "The short version",
+        "items": {
+          "lawful": "Train models for lawful work, on data you have the right to use.",
+          "personalData": "Don't upload other people's personal data unless you're allowed to, and strip what the job doesn't need.",
+          "devices": "Device owners run approved jobs as they are: no copying, peeking at or tampering with anyone's data or results.",
+          "enforce": "Break these rules and we can refuse or stop a job, suspend an account, and keep evidence for anyone who was harmed."
+        }
+      },
+      "disallowed": {
+        "title": "Jobs we don't run",
+        "lead": "Don't use Ekido to train, test or run a model that is meant to:",
+        "items": {
+          "law": "Break the law where you or your customers are, including Indian law.",
+          "csam": "Sexualise children, or create or spread any child sexual abuse material. We report this to the authorities.",
+          "harass": "Harass, threaten, stalk or secretly monitor people, or decide things about them unfairly because of who they are.",
+          "deceive": "Deceive people: impersonation, fake reviews, phishing, scams or spam.",
+          "malware": "Write malware, attack systems, or get around security or access controls.",
+          "weapons": "Help make weapons capable of mass harm."
+        }
+      },
+      "data": {
+        "title": "Your data",
+        "items": {
+          "rights": "Only upload examples you have the right to use for training.",
+          "strip": "Leave out personal data the job doesn't need. When the in-browser cleaner launches, it will help remove names and numbers before upload.",
+          "sensitive": "Don't upload passwords, card numbers, government IDs, health records or other sensitive data unless the job truly needs it and you have consent. Sensitive jobs should wait for private pools."
+        }
+      },
+      "runDevice": {
+        "title": "If you run a device",
+        "items": {
+          "approved": "Run only the approved training code the provider kit gives you, unchanged.",
+          "confidential": "Don't read, copy, keep or share the examples, checkpoints or models that pass through your device, beyond what running the job needs.",
+          "honest": "Report your hardware honestly, and run one identity per device. Faking capacity or results earns nothing, because only accepted work is paid, and it gets the device removed.",
+          "key": "Keep your device's signing key to yourself; you're responsible for work signed with it."
+        }
+      },
+      "api": {
+        "title": "If you use the API",
+        "items": {
+          "keys": "Use your own keys and keep them secret; give each key only the scopes it needs.",
+          "limits": "Stay within the rate limits. Don't flood, scrape or probe the service.",
+          "test": "Test with <code>ek_test_</code> keys; live keys are for real workloads only."
+        }
+      },
+      "misuse": {
+        "title": "What we do about misuse",
+        "body": "We may refuse a job before it starts, stop it while it runs, remove a device, or suspend an account. Refunds follow the job's published rules. Where the law requires it, or someone was harmed, we keep the relevant records and share them with the people entitled to see them."
+      },
+      "report": {
+        "title": "Report a problem",
+        "body": "If you see Ekido being misused, or think a job or a device breaks these rules, tell us at <contact></contact>. We read every report."
+      }
+    }
+  },
+  "security": {
+    "metaDescription": "How to report a vulnerability in Ekido, and the limits we already know about.",
+    "title": "Security",
+    "updated": "9 November 2026",
+    "intro": "Found a problem? Please tell us before telling anyone else. Here's how, and what we already know is weak.",
+    "sections": {
+      "reporting": {
+        "title": "Reporting a vulnerability",
+        "items": {
+          "write": "Write to <contact></contact> with the steps to reproduce it and what an attacker could gain.",
+          "scope": "Test only on Base Sepolia and against your own wallets and jobs. Don't touch other people's data, and don't degrade the service for others.",
+          "time": "Give us a reasonable time to fix it before you publish. We'll credit you if you want."
+        }
+      },
+      "money": {
+        "title": "What protects money today",
+        "items": {
+          "signatures": "Payouts need EIP-712 signatures from 2 of 3 registered verifiers, bound to this chain, this contract and this job, with an expiry.",
+          "sum": "Payouts plus the refund must equal the budget exactly, or the contract rejects the verdict.",
+          "pull": "The coordinator can't move funds. If it disappears, anyone can trigger a refund after the deadline and a grace period.",
+          "withdraw": "Money is pulled by its owner with <code>withdraw()</code>, never pushed."
+        }
+      },
+      "provider": {
+        "title": "What protects your machine as a provider",
+        "items": {
+          "templates": "Only approved workload templates run. Arbitrary code is not accepted yet.",
+          "checkpoints": "Checkpoints are safetensors and JSON, never pickle, and are checked for size, shape and bad values before loading.",
+          "docker": "In Docker mode the job has no network, no extra capabilities, a read-only root and memory limits."
+        }
+      },
+      "limits": {
+        "title": "Known limits",
+        "items": {
+          "unaudited": "The contracts are unaudited.",
+          "collusion": "Verifiers, the arbiter and the coordinator are all run by our team. If they collude, they can approve a bad result.",
+          "confidential": "A provider can read the data of the job it runs. Confidential training would need hardware attestation we don't have.",
+          "selfReported": "GPU details reported by a provider are self-reported, not proven.",
+          "publicEval": "The evaluation set is public, so a provider could in principle train on it."
+        }
+      }
+    }
+  },
+  "myModels": {
+    "title": "My models",
+    "lead": "Models your team trained, their quality test result, and what you can do with each one.",
+    "waitingFor": "your team's models",
+    "signInTitle": "Sign in to see your models",
+    "signInLead": "Use your email sign-in to see the models your team trained.",
+    "signIn": "Sign in",
+    "noTeamTitle": "Make a team first",
+    "noTeamLead": "Models belong to a team. Create your team in Settings to start training.",
+    "createTeam": "Go to Settings",
+    "emptyTitle": "No models yet",
+    "emptyLead": "When a trained model passes its quality test, it will appear here ready to download or try.",
+    "emptyAction": "Train your first model",
+    "unavailableTitle": "Ekido is unavailable right now",
+    "unavailableLead": "We couldn't reach Ekido to load your models. Your models are safe; try again in a minute.",
+    "errorTitle": "Couldn't load your models",
+    "count": "{n, plural, one {1 model} other {# models}}",
+    "trainAnother": "Train a model",
+    "untitledModel": "Trained model",
+    "modelId": "ID {id}",
+    "finished": "Finished {date}",
+    "stage": {
+      "passed": "Ready",
+      "checking": "Checking"
+    },
+    "qualityPassed": "Quality test ({metric}): {score}% (bar {floor}%), passed.",
+    "qualityScoreOnly": "Quality test ({metric}): {score}% (bar {floor}%).",
+    "qualityPending": "Quality test ({metric}): waiting for score (bar {floor}%).",
+    "download": "Download",
+    "tryIt": "Try it",
+    "openJob": "Open job",
+    "actionsLabel": "Actions for {name}"
   }
 }

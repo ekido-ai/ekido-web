@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Skull } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { DashboardState } from "@/lib/events/reduce";
 import type { Provenance, SourceMode } from "@/lib/events/source-context";
 import { shortProviderName } from "@/lib/events/derive";
@@ -28,6 +29,7 @@ export function KillControl({
   provenance: Provenance;
   connected: boolean;
 }) {
+  const t = useTranslations("demo.kill");
   const [sent, setSent] = useState<Sent>({ kind: "idle" });
   const target = state.jobState === "RUNNING" ? state.activeProviderId : null;
   const name = shortProviderName(state, target);
@@ -50,9 +52,9 @@ export function KillControl({
       try {
         const response = await fetch(`${config.demoHelperUrl}/kill`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ job_id: state.jobId }), signal: AbortSignal.timeout(8000) });
         const data = await response.json();
-        res = response.ok && data.delivered ? { ok: true as const } : { ok: false as const, error: data.error || "The provider could not be stopped." };
+        res = response.ok && data.delivered ? { ok: true as const } : { ok: false as const, error: data.error || t("couldNotStop") };
       } catch {
-        res = { ok: false as const, error: "Couldn't reach the hosted demo control." };
+        res = { ok: false as const, error: t("unreachableHosted") };
       }
     } else {
       res = await post<{ fault_id: string }>("/demo/faults", { job_id: state.jobId, kind: "KILL_CONTAINER" });
@@ -65,21 +67,21 @@ export function KillControl({
   }
 
   let note: React.ReactNode;
-  if (!isLive) note = "Disabled in replay. The kill is part of the recording.";
-  else if (!connected) note = "Disconnected from the coordinator, so a kill can't be sent.";
-  else if (sent.kind === "sending") note = <><StatusIcon tone="active" className="size-3.5" /> Sending kill…</>;
+  if (!isLive) note = t("replayDisabled");
+  else if (!connected) note = t("disconnected");
+  else if (sent.kind === "sending") note = <><StatusIcon tone="active" className="size-3.5" /> {t("sending")}</>;
   else if (sent.kind === "error") note = <><StatusIcon tone="critical" className="size-3.5" /> {sent.error}</>;
   else if (detected)
     note =
       provenance === "live" ? (
-        <><StatusIcon tone="good" className="size-3.5" /> Coordinator detected the failure</>
+        <><StatusIcon tone="good" className="size-3.5" /> {t("detectedLive")}</>
       ) : (
-        <><StatusIcon tone="neutral" className="size-3.5" /> A failure arrived, but it is the sample&apos;s own, not this kill</>
+        <><StatusIcon tone="neutral" className="size-3.5" /> {t("detectedSample")}</>
       );
-  else if (sent.kind === "sent") note = <><StatusIcon tone="active" className="size-3.5" /> Kill sent at {sent.at}. Waiting for the coordinator to notice</>;
-  else if (!target) note = "Available while a provider is training. Nothing is training right now.";
-  else if (provenance !== "live") note = "Sends the kill to the coordinator, but this stream is sample data with its own kill.";
-  else note = "Really kills the training process. Press twice.";
+  else if (sent.kind === "sent") note = <><StatusIcon tone="active" className="size-3.5" /> {t("sentAt", { time: sent.at })}</>;
+  else if (!target) note = t("idle");
+  else if (provenance !== "live") note = t("sampleHint");
+  else note = t("hint");
 
   return (
     <div className="flex flex-col items-start gap-2 sm:items-end">
@@ -87,9 +89,9 @@ export function KillControl({
         size="lg"
         disabled={!isLive || !connected || !target || sent.kind === "sending"}
         onConfirm={kill}
-        confirmLabel={`Press again to kill ${name}`}
+        confirmLabel={t("confirm", { name })}
       >
-        <Skull className="size-5" aria-hidden /> Kill {target ? name : "provider"}
+        <Skull className="size-5" aria-hidden /> {target ? t("killName", { name }) : t("killProvider")}
       </ConfirmButton>
       <span className="flex max-w-80 items-center gap-1.5 text-xs text-muted sm:justify-end sm:text-right" role="status">
         {note}

@@ -1,6 +1,6 @@
-name: Provider privacy (staging)
+name: Provider privacy
 
-# Ticket P2: every night, load every page and public API answer on staging as a visitor and fail on any provider
+# Ticket P2: every night, load every page and public API answer of the live site as a visitor and fail on any provider
 # name, wallet, GPU model, list or count (decision 8). Also runs on demand from the Actions tab.
 on:
   schedule:
@@ -12,12 +12,14 @@ permissions:
 
 jobs:
   privacy:
-    name: Provider privacy on staging
+    name: Provider privacy on ekido.xyz
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -25,17 +27,17 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
       # Plain list output and no traces: this repo is public, so the log must carry only the redacted findings.
-      - name: Privacy test against staging
+      - name: Privacy test against the live site
         run: npx playwright test e2e/privacy.e2e.ts --reporter=list --trace=off
         env:
-          E2E_BASE_URL: https://staging.ekido.xyz
+          E2E_BASE_URL: https://ekido.xyz
           # Optional: with it, the test also checks provider names, ids and keys from the operator's /providers list.
           EKIDO_OPERATOR_TOKEN: ${{ secrets.EKIDO_OPERATOR_TOKEN }}
       # Only the redacted findings (kind, place, sha256 tag). Never playwright-report or test-results: their HTML,
       # traces and screenshots show the page itself.
       - name: Keep the redacted findings when the test fails
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: privacy-findings
           path: privacy-findings

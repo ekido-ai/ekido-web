@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 type Theme = "dark" | "light";
 
@@ -15,9 +16,11 @@ const read = (): Theme => (document.documentElement.getAttribute("data-theme") =
 
 /** Dark is the projector default; light is for bright rooms. Saved per browser. */
 export function ThemeToggle() {
+  const t = useTranslations("shell.theme");
   const theme = useSyncExternalStore(subscribe, read, () => "dark" as Theme);
   const next: Theme = theme === "dark" ? "light" : "dark";
   const Icon = theme === "dark" ? Sun : Moon;
+  const label = t(next === "light" ? "switchToLight" : "switchToDark");
   return (
     <button
       type="button"
@@ -29,8 +32,8 @@ export function ThemeToggle() {
           /* storage blocked: applies for this visit only */
         }
       }}
-      aria-label={`Switch to ${next} theme`}
-      title={`Switch to ${next} theme`}
+      aria-label={label}
+      title={label}
       className="inline-flex size-8 items-center justify-center rounded-md text-ink-2 hover:bg-surface-2 hover:text-ink"
     >
       <Icon className="size-4" aria-hidden />

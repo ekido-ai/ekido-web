@@ -55,7 +55,7 @@ export function compileAttempts(s: DashboardState): CompileAttempt[] {
 /** Fields that differ between two configs, for the "what changed" column. */
 export function configChanges(from: ExecConfig | null, to: ExecConfig | null) {
   if (!from || !to) return [];
-  const out: { field: string; from: string; to: string }[] = [];
+  const out: { key: keyof ExecConfig; field: string; from: string; to: string }[] = [];
   const names: [keyof ExecConfig, string][] = [
     ["micro_batch", "Micro-batch"],
     ["accum", "Accumulation"],
@@ -63,7 +63,7 @@ export function configChanges(from: ExecConfig | null, to: ExecConfig | null) {
     ["grad_ckpt", "Gradient checkpointing"],
   ];
   for (const [k, label] of names) {
-    if (from[k] !== to[k]) out.push({ field: label, from: String(from[k]), to: String(to[k]) });
+    if (from[k] !== to[k]) out.push({ key: k, field: label, from: String(from[k]), to: String(to[k]) });
   }
   return out;
 }
@@ -119,6 +119,19 @@ export function qualitySentence(r: QualityRow): string {
   return r.verdict === "pass"
     ? `With 95% confidence this checkpoint is ${bound}. That is inside the ${margin}-point margin, so it passes.`
     : `It could be as much as ${Math.abs(worst).toFixed(1)} points worse than the reference. That is beyond the ${margin}-point margin, so it is rejected and earns nothing.`;
+}
+
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+/** The verdict sentence in the reader's language, given `useTranslations("demo.quality")`. */
+export function localizeQualitySentence(r: QualityRow, t: Translate): string {
+  const worst = r.ciLower * 100;
+  const margin = (r.margin * 100).toFixed(1);
+  if (r.verdict === "pass") {
+    const bound = t(worst >= 0 ? "sentence.better" : "sentence.worse", { points: Math.abs(worst).toFixed(1) });
+    return t("sentence.pass", { bound, margin });
+  }
+  return t("sentence.reject", { points: Math.abs(worst).toFixed(1), margin });
 }
 
 // ---------------------------------------------------------- settlement

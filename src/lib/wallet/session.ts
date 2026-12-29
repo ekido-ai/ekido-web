@@ -1,5 +1,8 @@
-import { createWalletClient, custom, getAddress, isAddress, verifyMessage, type Address, type EIP1193Provider, type Hex } from "viem";
+import { createWalletClient, custom, getAddress, isAddress, verifyMessage, type Address, type EIP1193Provider } from "viem";
 import { baseSepolia } from "viem/chains";
+import { DEMO_ADDRESSES, SESSION_KEY, saveSession, sessionStore, setSession, signOut, viewDemoAs, type Session } from "./session-store";
+
+export { DEMO_ADDRESSES, SESSION_KEY, sessionStore, signOut, type Session };
 
 /*
  * Sign in with your wallet (EIP-4361, "Sign-In with Ethereum").
@@ -10,25 +13,8 @@ import { baseSepolia } from "viem/chains";
  * that moves money is signed by your wallet again, at that moment, so a stolen session can't spend.
  */
 
-export const SESSION_KEY = "ekido.session";
 export const SESSION_HOURS = 8;
 const STATEMENT = "Sign in to Ekido. This only proves you control this wallet. It costs nothing and allows no transaction.";
-
-export interface Session {
-  address: Address;
-  message: string;
-  signature: Hex;
-  expiresAt: number;
-  /** A read-only "view as" for demos: no wallet, no signature, and nothing that moves money. */
-  demo?: "client" | "provider" | "owner";
-}
-
-/** Real Base Sepolia addresses from the one settled job, public on Basescan, used for read-only demo views. */
-export const DEMO_ADDRESSES = {
-  client: "0x1c4d04718d0FE1FCb23052cCEE2Fe5d2d8FC337f",
-  provider: "0xB68bD411876C45469ea19CDa2a7A0adfAF8C8C46",
-  owner: "0x915f91f109980C5E810507feD50d5D364d15E074",
-} as const;
 
 export function buildMessage(p: { domain: string; uri: string; address: Address; chainId: number; nonce: string; issuedAt: Date; expiresAt: Date }): string {
   return [
@@ -77,31 +63,6 @@ function nonce(): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/* ── A tiny store, so the header and every page agree on who is signed in. ── */
-
-let current: Session | null = null;
-const subs = new Set<() => void>();
-const emit = () => subs.forEach((f) => f());
-export const sessionStore = {
-  subscribe(f: () => void) {
-    subs.add(f);
-    return () => subs.delete(f);
-  },
-  get: () => current,
-  getServer: () => null as Session | null,
-};
-
-function save(s: Session | null) {
-  current = s;
-  try {
-    if (s) sessionStorage.setItem(SESSION_KEY, JSON.stringify(s));
-    else sessionStorage.removeItem(SESSION_KEY);
-  } catch {
-    // Storage blocked: the session lasts until the page reloads.
-  }
-  emit();
-}
-
 /** Restores this tab's session after a reload, only if it still checks out. */
 export async function restoreSession(): Promise<void> {
   let saved: Session | null = null;
@@ -112,22 +73,14 @@ export async function restoreSession(): Promise<void> {
     saved = null;
   }
   if (saved?.demo && saved.expiresAt > Date.now() && DEMO_ADDRESSES[saved.demo] && getAddress(saved.address) === getAddress(DEMO_ADDRESSES[saved.demo])) {
-    current = saved;
-    emit();
+    setSession(saved);
   } else if (saved && (await checkSession(saved, location.host))) {
-    current = saved;
-    emit();
-  } else if (saved) save(null);
+    setSession(saved);
+  } else if (saved) saveSession(null);
 }
 
 /** Starts a read-only demo view as one of the public demo addresses. Signs nothing. */
-export function viewAs(role: keyof typeof DEMO_ADDRESSES) {
-  save({ address: getAddress(DEMO_ADDRESSES[role]), message: "", signature: "0x", expiresAt: Date.now() + 2 * 3600_000, demo: role });
-}
-
-export function signOut() {
-  save(null);
-}
+export const viewAs = viewDemoAs;
 
 export class NoWalletError extends Error {}
 
@@ -143,10 +96,10 @@ export async function signIn(eth: EIP1193Provider | null): Promise<Session> {
   const session: Session = { address: getAddress(account), message, signature, expiresAt: expiresAt.getTime() };
   // Never trust the wallet's word for which account signed: recover it.
   if (!(await checkSession(session, location.host))) throw new Error("The signature didn't match the account. Nothing was saved.");
-  save(session);
+  saveSession(session);
   // Switching accounts in the wallet ends this session, so the page never shows one wallet as another.
   eth.on?.("accountsChanged", (accounts: string[]) => {
-    if (!accounts[0] || getAddress(accounts[0]) !== session.address) save(null);
+    if (!accounts[0] || getAddress(accounts[0]) !== session.address) saveSession(null);
   });
   return session;
 }

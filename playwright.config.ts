@@ -2,8 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Browser tests in e2e/. By default they build and start the app on port 3100 against the mock coordinator
- * (replay/mock-coordinator.mts on 8787). Set E2E_BASE_URL to test a running site instead, for example staging:
- *   E2E_BASE_URL=https://staging.ekido.xyz npm run e2e
+ * (replay/mock-coordinator.mts on 8787). Set E2E_BASE_URL to test a running site instead, for example the live one:
+ *   E2E_BASE_URL=https://ekido.xyz npm run e2e
  * Locally, set E2E_BROWSER_CHANNEL=msedge (or chrome) to use an installed browser instead of downloading one.
  */
 const remote = process.env.E2E_BASE_URL;
@@ -22,7 +22,8 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], ...(channel ? { channel } : {}) } },
-    { name: "phone", use: { ...devices["Pixel 7"], ...(channel ? { channel } : {}) } },
+    // An Indian browser, as most visitors have: a text written in the browser's own format breaks here when the server wrote another.
+    { name: "phone", use: { ...devices["Pixel 7"], locale: "en-IN", timezoneId: "Asia/Kolkata", ...(channel ? { channel } : {}) } },
   ],
   webServer: remote
     ? undefined

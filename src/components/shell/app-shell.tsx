@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -17,8 +18,6 @@ import { ReplayBar } from "./replay-bar";
 import { MomentToasts } from "./moment-toasts";
 import { Shortcuts } from "./shortcuts";
 import { CoordinatorOffline } from "./coordinator-offline";
-import { ChainPulse } from "@/components/chain/chain-pulse";
-import { WalletButton } from "@/components/wallet/wallet-button";
 import { AccountLink } from "@/components/shell/account-link";
 import { MarketingMenu, MarketingNav } from "./marketing-nav";
 import { NavGroups } from "./nav-groups";
@@ -29,6 +28,14 @@ import { EasterEggs } from "@/components/gpu/easter-eggs";
 import { StorageNotice } from "./storage-notice";
 import { showsJob } from "@/lib/events/job-paths";
 import { staleness } from "@/lib/events/stale";
+
+// Loaded only on the screens that render them, so customer pages don't download chain or wallet code.
+const ChainPulse = dynamic(() => import("@/components/chain/chain-pulse").then((m) => m.ChainPulse), {
+  loading: () => <span aria-hidden className="hidden h-9 w-[5.25rem] rounded-md border border-line md:inline-flex lg:w-[11.5rem]" />,
+});
+const WalletButton = dynamic(() => import("@/components/wallet/wallet-button").then((m) => m.WalletButton), {
+  loading: () => <span aria-hidden className="inline-flex h-9 w-[5.25rem] rounded-md border border-line-strong bg-surface-2 xl:w-[9.5rem]" />,
+});
 
 
 
@@ -196,7 +203,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ["/products/", "/solutions", "/developers", "/pricing", "/trust", "/roadmap", "/provide", "/help", "/security", "/privacy", "/terms", "/acceptable-use", "/login"].some((p) => path.startsWith(p));
   // A customer's own screens (train a model, a job, settings) are a normal SaaS app: no chain status and no wallet button in the header.
   // They pay in rupees; the chain is a proof layer, shown on the pages that are about it.
-  const customer = ["/train", "/settings", "/prepare"].some((p) => path.startsWith(p)) || (path.startsWith("/jobs/") && !path.startsWith("/jobs/new"));
+  const customer = ["/train", "/models", "/settings", "/prepare"].some((p) => path.startsWith(p)) || (path.startsWith("/jobs/") && !path.startsWith("/jobs/new"));
   return (
     <div className="app-backdrop relative flex min-h-full flex-col">
       <a
@@ -207,7 +214,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </a>
       <header className="header-ember sticky top-0 z-20 border-b border-line bg-bg/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1840px] flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:gap-x-5 sm:px-6">
-          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-ink" title="About Ekido">
+          <Link href="/" className="flex items-center gap-2 text-lg font-bold tracking-tight text-ink" title={t("aboutBrand")}>
             <LogoMark />
             Ekido
           </Link>
@@ -227,15 +234,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/replay"
               aria-current={path.startsWith("/replay") ? "page" : undefined}
-              title="Data source details and the raw event stream"
-              aria-label="Data source details"
+              title={t("dataSourceTitle")}
+              aria-label={t("dataSourceAria")}
               className={cx(
                 "hidden h-9 items-center gap-1.5 rounded-md px-2 text-sm font-medium sm:inline-flex",
                 path.startsWith("/replay") ? "bg-surface-3 text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
               )}
             >
               <SlidersHorizontal className="size-4" aria-hidden />
-              <span className="hidden xl:inline">Data source</span>
+              <span className="hidden xl:inline">{t("dataSource")}</span>
             </Link>
             )}
             <span className="hidden sm:contents">

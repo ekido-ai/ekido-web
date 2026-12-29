@@ -11,6 +11,11 @@ describe("safeReturnPath", () => {
     expect(safeReturnPath("/train")).toBe("/train");
     expect(safeReturnPath("/train?recipe=review-sentiment")).toBe("/train?recipe=review-sentiment");
   });
+  it("allows /assistant and /models, exactly", () => {
+    expect(safeReturnPath("/assistant")).toBe("/assistant");
+    expect(safeReturnPath("/models")).toBe("/models");
+    for (const bad of ["/models?x=1", "/models/..", "/assistant/", "//models", "/assistantx"]) expect(safeReturnPath(bad)).toBeNull();
+  });
   it("refuses everything else, including other sites and look-alikes", () => {
     for (const bad of ["https://evil.example", "//evil.example", "/settings", "/train/../admin", "/train?recipe=a&x=1", "/train?recipe=", "javascript:alert(1)", "/trainer", 5, null, undefined]) {
       expect(safeReturnPath(bad)).toBeNull();

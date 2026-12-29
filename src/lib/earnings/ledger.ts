@@ -40,11 +40,16 @@ export interface SettlementRow {
   created_at: string | null;
 }
 
+export type CoverageReasonKey = "noPaging" | "maxPages" | "pageFailed" | "jobsCap";
+
 export interface Coverage {
   /** True only when the server told us there is nothing more, by a short page or an empty cursor. */
   complete: boolean;
   /** Plain words for the screen when complete is false. */
   reason: string | null;
+  /** Translation key (messages: demo.earnings.coverage.<key>) and values for when complete is false. */
+  reasonKey?: CoverageReasonKey;
+  reasonValues?: Record<string, string | number>;
   pages: number;
   /** Which coordinator route the rows came from. */
   route: "/settlements" | "/jobs";
@@ -214,11 +219,28 @@ export async function loadLedger(get: Fetcher): Promise<Ledger> {
     if (page.rows.length > 0 && fresh === 0) {
       return {
         rows,
-        coverage: { complete: false, reason: `The coordinator sent the same ${rows.length} rows again, so it doesn't page. Older settlements may be missing.`, pages, route: "/settlements" },
+        coverage: {
+          complete: false,
+          reason: `The coordinator sent the same ${rows.length} rows again, so it doesn't page. Older settlements may be missing.`,
+          reasonKey: "noPaging",
+          reasonValues: { count: rows.length },
+          pages,
+          route: "/settlements",
+        },
       };
     }
     if (pages >= MAX_PAGES) {
-      return { rows, coverage: { complete: false, reason: `Stopped after ${rows.length} rows (${MAX_PAGES} pages). Older settlements are not shown.`, pages, route: "/settlements" } };
+      return {
+        rows,
+        coverage: {
+          complete: false,
+          reason: `Stopped after ${rows.length} rows (${MAX_PAGES} pages). Older settlements are not shown.`,
+          reasonKey: "maxPages",
+          reasonValues: { count: rows.length, pages: MAX_PAGES },
+          pages,
+          route: "/settlements",
+        },
+      };
     }
     offset += page.rows.length;
     const path = page.next !== null && !/^\d+$/.test(page.next)
@@ -226,7 +248,17 @@ export async function loadLedger(get: Fetcher): Promise<Ledger> {
       : `/settlements?limit=${PAGE_SIZE}&offset=${page.next ?? offset}`;
     const res = await get(path);
     if (res.status >= 400) {
-      return { rows, coverage: { complete: false, reason: `Page ${pages + 1} failed (HTTP ${res.status}). Showing the first ${rows.length}.`, pages, route: "/settlements" } };
+      return {
+        rows,
+        coverage: {
+          complete: false,
+          reason: `Page ${pages + 1} failed (HTTP ${res.status}). Showing the first ${rows.length}.`,
+          reasonKey: "pageFailed",
+          reasonValues: { page: pages + 1, status: res.status, count: rows.length },
+          pages,
+          route: "/settlements",
+        },
+      };
     }
     page = parsePage(res.body);
     pages += 1;
@@ -253,6 +285,8 @@ async function loadViaJobs(get: Fetcher): Promise<Ledger> {
     coverage: {
       complete,
       reason: complete ? null : `The coordinator lists at most ${JOBS_CAP} jobs and can't page, so only settlements from the newest ${JOBS_CAP} jobs are shown.`,
+      reasonKey: complete ? undefined : "jobsCap",
+      reasonValues: complete ? undefined : { cap: JOBS_CAP },
       pages: 1,
       route: "/jobs",
     },
@@ -260,6 +294,8 @@ async function loadViaJobs(get: Fetcher): Promise<Ledger> {
 }
 
 /* ------------------------------------------------------------------ receipts */
+
+export const RECEIPT_LIMIT_KEYS = ["supplied", "proposed", "dispute", "onchain"] as const;
 
 export const RECEIPT_LIMITS = [
   "Every field below was supplied by the coordinator. This dashboard did not read it from the chain.",

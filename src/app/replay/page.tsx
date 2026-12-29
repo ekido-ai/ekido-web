@@ -82,6 +82,7 @@ function ReplayControls() {
 
 function LiveStatus() {
   const t = useTranslations("demo.replay");
+  const tc = useTranslations("shell.connection");
   const { live } = useDashboard();
   const { watchRecording, retryLive } = useSourceControl();
   const c = connectionView[live.connection];
@@ -89,7 +90,7 @@ function LiveStatus() {
     <Panel title={t("liveTitle")} subtitle={t("liveSubtitle")}>
       <div className="flex flex-wrap items-center gap-3">
         <StatusPill tone={c.tone} size="lg">
-          {c.label}
+          {tc(live.connection)}
         </StatusPill>
         {live.hello && (
           <span className="text-sm text-ink-2">

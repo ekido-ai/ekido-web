@@ -4,6 +4,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown: # wait a week before offering a new version; security fixes are not delayed
+      default-days: 7
     open-pull-requests-limit: 5
     ignore:
       # Node's types must match the Node major the server and CI run (22), not the newest one.
@@ -20,4 +22,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown: # wait a week before offering a new version; security fixes are not delayed
+      default-days: 7
     open-pull-requests-limit: 5

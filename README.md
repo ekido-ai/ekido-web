@@ -1,95 +1,66 @@
 # ekido-web
 
-The Ekido web app (Next.js, React, Tailwind, shadcn/ui), with Playwright browser tests in `e2e/` and the staging test checklist in `qa/`.
+## What it is
 
-Part of [Ekido](https://github.com/ekido-ai): your own small AI model, trained on spare devices and paid for only when it works. The shared library, the API contract and the evidence behind every number live in [ekido-core](https://github.com/ekido-ai/ekido-core).
+The Ekido web app (Next.js 16, React 19, TypeScript, Tailwind 4) serving `https://ekido.xyz`, plus the in-browser personal-data remover (`pii/`, Rust compiled to WebAssembly).
 
-## Rules
+It covers the landing and product pages (`/`, `/products/*`, `/solutions`, `/developers`, `/pricing`, `/trust`, `/roadmap`), customer flows (`/assistant`, `/prepare`, `/train`, `/jobs/new`, `/jobs/[id]`, `/dashboard`, `/recovery`, `/quality`, `/settlement`, `/verify`, `/account`, `/settings`), provider onboarding (`/provide`, `/earnings`), chain and status views (`/chain`, `/status`, `/replay`), owner console (`/admin`), policies (`/help`, `/privacy`, `/security`, `/terms`, `/acceptable-use`), and component gallery (`/kit`). While a model is being checked, the job page shows how many answers have been checked (`check_progress`; merged 27 December 2026, not on live yet).
 
-- Every change is a pull request with the full report (the PR template); the **Gate** check refuses it otherwise.
-- Testnet and test money only. Never commit keys, `.env` contents, wallet keys or customer data.
-- Every number we quote is measured and has its raw file.
+## How it fits with the other repos
 
-Licence: all rights reserved (see LICENSE).
+- [ekido-coordinator](https://github.com/ekido-ai/ekido-coordinator) (Python, port 8003): live job events (`GET /jobs` and `WS /ws/jobs/{id}`).
+- [ekido-platform](https://github.com/ekido-ai/ekido-platform) (Python, port 8010): accounts, teams, API keys, quotes, and Razorpay test-mode payments.
+- [ekido-inference](https://github.com/ekido-ai/ekido-inference) (Rust, port 8020): model inference endpoints.
+- [ekido-contracts](https://github.com/ekido-ai/ekido-contracts) (Solidity): Base Sepolia escrow read directly by `/verify` and `/chain`.
+- [ekido-core](https://github.com/ekido-ai/ekido-core): shared library, API contract, design docs, and evidence.
+- [ekido-infra](https://github.com/ekido-ai/ekido-infra): Caddy reverse proxy, systemd unit, and promotions.
 
----
+## How to run it on your own computer
 
-# Ekido web app
-
-Next.js 16 + TypeScript + Tailwind 4. The app has the shell, design system and landing page, on top of the data layer: event types, the reducer, derived views, replay, and the adapter that turns real coordinator events into the UI's format. The pages below are all in `main`.
+Copy `.env.example` to `.env.local` (`NEXT_PUBLIC_*` values are baked in at build time; defaults target a local coordinator on `127.0.0.1:8000` and Base Sepolia).
 
 ```bash
 npm ci
-npx tsc --noEmit
-npm test                    # events, translation, live source, replay, wallet, pricing, receipts
 npm run build
-npx next start -p 3100      # the coordinator only accepts this dashboard from ports 3000 and 3100
+npx next start -p 3101
 ```
 
-Config: copy `.env.example` to `.env.local`. `NEXT_PUBLIC_*` values are baked in at build time.
+For development, run `npm run dev`. `npm run mock` starts a local mock coordinator with sample data on `http://127.0.0.1:8787`. On `/replay`, recorded runs (`replay/recordings/*.json`) show a `RECORDED` badge (`SAMPLE` for hand-written sample data); live data shows no badge (`src/lib/events/truth.ts`).
 
-## Data sources
+## How to test it
 
-Every screen reads one event source, chosen in `src/lib/events/source-context.tsx`:
+Matches `.github/workflows/ci.yml`:
 
-- **Live** (default): follows the newest job through `GET /jobs` and `WS /ws/jobs/{id}?after=N`. `src/lib/live/translate.ts` turns real events into the UI's format. Event types it doesn't know are ignored.
-- **Replay**: plays `replay/recordings/*.json`. Every page shows a RECORDED badge in the shell while a recording plays (SAMPLE for hand-written sample data); live data never shows it (`src/lib/events/truth.ts`). The CPU fallback shows SYNTHETIC. `real-run.json` is a recording of a real run. Pick it on **Data source** (`/replay`), or open `/dashboard?at=0&play=4` to start it from the beginning at 4x with no backend.
+```bash
+npx next typegen
+npx tsc --noEmit
+npm run lint
+npx vitest run
+npx next build
+npm run e2e
+```
 
-`npm run mock` (port 8787) serves hand-written sample data for local work. It isn't used in the demo.
+For the Rust/WebAssembly PII remover (toolchain pinned in `pii/rust-toolchain.toml` to Rust `1.99.1`, `wasm-bindgen-cli` `0.2.100`):
 
-## Layout
+```bash
+(cd pii && cargo test --locked)
+sh pii/build.sh
+```
 
-| Path | What |
-|---|---|
-| `src/lib/events/` | Event types, reducer, derived views, journey and moments |
-| `src/lib/replay/player.ts` | Replay with timing, speed, seek |
-| `src/lib/live/` | Real coordinator source and event translation |
-| `src/lib/config.ts` | `NEXT_PUBLIC_*` runtime config |
-| `src/lib/wallet/` | Wallet session and escrow calls (viem) |
-| `src/lib/chain/`, `src/lib/receipt/`, `src/lib/pricing.ts` | Chain reads, receipts, pricing |
-| `src/components/ui/` | UI kit: buttons, panels, stats, states, status, timeline |
-| `src/components/shell/` | App shell, navigation, theme toggle, replay bar, toasts |
-| `src/components/landing/`, `src/components/nexora/` | Landing page sections |
-| `src/components/mission/` | Mission control: providers, loss chart, recovery timeline, payout, kill control |
-| `src/app/` | Layout, landing page, `/dashboard`, `/replay`, error and not-found pages |
-| `replay/` | Recordings, sample generator, mock coordinator |
+CI checks that `src/lib/pii/wasm/` matches a fresh Linux build byte for byte.
 
-## Pages
+## How it is built and deployed
 
-| Route | What |
-|---|---|
-| `/` | Landing page |
-| `/dashboard` | Mission control: the running job, providers, recovery and payout |
-| `/recovery` | Recovery detail |
-| `/quality` | Quality result |
-| `/settlement` | Settlement and the itemised receipt |
-| `/earnings` | Earnings |
-| `/verify` | Re-check a payout in the browser |
-| `/jobs/new` | New job: create and fund a signed job on Base Sepolia |
-| `/provide` | Provider onboarding and kit download |
-| `/account` | Your account: sign in with a wallet |
-| `/chain` | On-chain ledger |
-| `/replay` | Data source: live or a recorded run |
-| `/status` | Status checks run from the browser |
-| `/admin` | Owner console |
-| `/help`, `/privacy`, `/security`, `/terms` | Help and policy pages |
-| `/kit` | Component gallery |
+- `Dockerfile` runs a standalone Next.js build on `node:22-bookworm-slim` and serves on port `3101` as UID `10001`.
+- Pull requests run a smoke build. Pushes to `main` build, test and publish `ghcr.io/ekido-ai/ekido-web:<full-commit-sha>` via `.github/workflows/image.yml`.
+- **Live is not on Kubernetes yet.** The live server at `https://ekido.xyz` runs systemd service `ekido-web` on port `3101`, rebuilt by `ekido-infra/server/ops/ekido-web-deploy.sh` from the exact commit in `ekido-infra/deploy.live.json`. A merge to `main` does not reach live; use `python tools/promote.py` in `ekido-infra` to prepare a promotion pull request, and revert it to roll back. `ekido-infra/k8s` holds the Kubernetes manifests.
 
-## Design
+## Where to read more
 
-Light and dark themes come from CSS tokens in `src/app/globals.css`, switched by the theme toggle. Animations always run: `<html data-motion="on">` in `src/app/layout.tsx` overrides the system's reduced-motion setting, by product decision (15 Nov 2026). The reduced-motion rules in `globals.css` and the motion components stay, so setting `data-motion` to `off`, or removing it, brings them back. Status is never shown by color alone: each tone has its own icon and label (`src/components/ui/status.tsx`).
+- [pii/README.md](pii/README.md): PII detector limits, raw score files, and reproducible WebAssembly builds.
+- [DESIGN.md](DESIGN.md): current design system (Kesari Ink, 17 Nov 2026) and earlier drafts.
+- [qa/checklist.md](qa/checklist.md): manual site test checklist.
+- [src/app/fonts/CREDITS.md](src/app/fonts/CREDITS.md): font licences (Zodiak and Satoshi).
+- [AGENTS.md](AGENTS.md): Next.js 16 rules (generated by `next dev`).
 
-## Verify
-
-`/verify` reads a settlement transaction from the chain and re-checks it in the browser: it recovers the verifier signers, recomputes the lineage root and each payout, and shows pass or fail with a plain explanation. It does not prove that training ran or that the verifiers were honest; the page lists what it doesn't prove.
-
-## Accessibility and mobile
-
-Checked on every page at 360 px wide, in light and dark, with a headless browser:
-
-- No sideways scroll (`.app-backdrop` clips horizontal overflow in `src/app/globals.css`).
-- Body and muted text meet WCAG AA (4.5:1) against the page and panel backgrounds. The muted text colour and the light-theme danger button colour were adjusted for this.
-- Tab reaches every control and each one shows a focus ring (checked over the first 45 tab stops of each page).
-- Reduced motion: not honoured today. Animations run even with `prefers-reduced-motion` on (see Design above). This is a known accessibility gap.
-
-Not covered: text on gradient backgrounds, disabled controls (exempt from the contrast rule), pages with live data (the checks ran without a coordinator), and a screen reader.
+Every change is a squash-merged pull request using the PR template; the **Gate** check enforces it. Test networks only (Base Sepolia, Razorpay test mode). Licence: all rights reserved (see [LICENSE](LICENSE)).

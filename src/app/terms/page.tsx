@@ -1,67 +1,67 @@
 import type { Metadata } from "next";
+import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { Contact, Doc, Section } from "@/components/legal/doc";
 
-export const metadata: Metadata = { title: "Terms of use", description: "The rules for using Ekido on its public test network, as a business, a developer or a device owner." };
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("terms");
+  return { title: t("title"), description: t("metaDescription") };
+}
+
+// Section ids are fixed so links work in every language.
+const PROTOTYPE = ["testnet", "unaudited", "stop", "advice"] as const;
+const SUBMIT_JOB = ["data", "budget", "disputes"] as const;
+const RUN_DEVICE = ["hardware", "risk", "paid", "key"] as const;
+
+const tags = {
+  b: (c: React.ReactNode) => <strong>{c}</strong>,
+  aup: (c: React.ReactNode) => <a href="/acceptable-use">{c}</a>,
+  contact: () => <Contact />,
+};
 
 export default function TermsPage() {
+  const t = useTranslations("terms");
   return (
-    <Doc
-      title="Terms of use"
-      updated="18 November 2026"
-      intro="By using Ekido you agree to these terms. They're written for a public test network, so read the first section before anything else. This is a draft, pending legal review."
-    >
-      <Section title="This is a prototype on a test network">
+    <Doc title={t("title")} updated={t("updated")} intro={t("intro")}>
+      <Section id="this-is-a-prototype-on-a-test-network" title={t("sections.prototype.title")}>
         <ul>
-          <li>Ekido runs on Base Sepolia, a test network. Its USDC and ETH have <strong>no monetary value</strong>. Never send real funds to any address shown here.</li>
-          <li>The smart contracts have <strong>not been audited</strong>. They may contain bugs.</li>
-          <li>The service can stop, reset or lose data at any time, without notice.</li>
-          <li>Nothing here is financial, investment or legal advice.</li>
+          {PROTOTYPE.map((k) => (
+            <li key={k}>{t.rich(`sections.prototype.items.${k}`, tags)}</li>
+          ))}
         </ul>
       </Section>
 
-      <Section title="What Ekido does and doesn't promise">
-        <p>
-          The escrow contract enforces the payout rules written in its code: a job&apos;s budget is split only as a quorum of verifiers signed, and any part not
-          earned goes back to the client. The Quality Guard tests results against a policy agreed before the job starts.
-        </p>
-        <p>
-          We don&apos;t promise that a job finishes, that a result is correct beyond that test, or that every device works with every job. Verifiers, the arbiter and the
-          coordinator are run by our team, so the system is permissioned, not trustless.
-        </p>
+      <Section id="what-ekido-does-and-doesn-t-promise" title={t("sections.promises.title")}>
+        <p>{t("sections.promises.p1")}</p>
+        <p>{t("sections.promises.p2")}</p>
       </Section>
 
-      <Section title="If you submit a job">
+      <Section id="if-you-submit-a-job" title={t("sections.submitJob.title")}>
         <ul>
-          <li>Use only data you have the right to use, and only public data while providers can read job data.</li>
-          <li>The budget you lock is paid out or refunded only as the contract allows. If a job fails its quality test, the full budget is refunded to you.</li>
-          <li>Disputes need a bond and are decided by the arbiter. A rejected dispute forfeits the bond.</li>
+          {SUBMIT_JOB.map((k) => (
+            <li key={k}>{t(`sections.submitJob.items.${k}`)}</li>
+          ))}
         </ul>
       </Section>
 
-      <Section title="If you run a device">
+      <Section id="if-you-run-a-device" title={t("sections.runDevice.title")}>
         <ul>
-          <li>Only connect hardware you own or are allowed to use.</li>
-          <li>You run approved workloads on your own machine at your own risk, including its electricity, heat and wear.</li>
-          <li>You&apos;re paid only for accepted steps. Work the Quality Guard refuses, and steps never saved in a checkpoint, earn nothing.</li>
-          <li>Keep your provider key safe. Anyone holding it can sign work as you.</li>
+          {RUN_DEVICE.map((k) => (
+            <li key={k}>{t(`sections.runDevice.items.${k}`)}</li>
+          ))}
         </ul>
       </Section>
 
-      <Section title="Acceptable use">
-        <p>Don&apos;t attack the service or other users, submit malicious code or checkpoints, fake telemetry or results, or try to get paid for work you didn&apos;t do. The full rules are in the <a href="/acceptable-use">acceptable use policy</a>.</p>
+      <Section id="acceptable-use" title={t("sections.acceptableUse.title")}>
+        <p>{t.rich("sections.acceptableUse.body", tags)}</p>
       </Section>
 
-      <Section title="Liability">
-        <p>
-          The prototype is provided as it is, without warranties of any kind. To the extent the law allows, the Ekido team isn&apos;t liable for losses from using
-          it, including lost data, lost compute time or damage to hardware.
-        </p>
+      <Section id="liability" title={t("sections.liability.title")}>
+        <p>{t("sections.liability.body")}</p>
       </Section>
 
-      <Section title="Contact">
-        <p>
-          Questions about these terms go to <Contact />.
-        </p>
+      <Section id="contact" title={t("sections.contact.title")}>
+        <p>{t.rich("sections.contact.body", tags)}</p>
       </Section>
     </Doc>
   );

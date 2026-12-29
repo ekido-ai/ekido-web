@@ -7,7 +7,7 @@ describe("clampShift: popups stay on screen (ekido-ai/ekido-core#124)", () => {
   });
 
   it("moves a popup that runs off the left edge back in (the wallet menu at 390 px)", () => {
-    // Measured on staging: x = -178 at 390 px wide.
+    // Measured in a browser: x = -178 at 390 px wide.
     expect(clampShift(-178, 352, 390)).toBe(194);
     expect(-178 + 194).toBe(16);
   });

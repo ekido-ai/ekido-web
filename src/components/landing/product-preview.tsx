@@ -166,7 +166,7 @@ export function ProductPreview() {
                 tab === key ? "bg-accent-soft text-ink" : "text-ink-2 hover:bg-surface-2",
               )}
             >
-              <span className={cx("grid size-5 place-items-center rounded-full text-[11px] font-bold", tab === key ? "bg-accent text-white" : "bg-surface-3 text-ink-2")}>{i + 1}</span>
+              <span className={cx("grid size-5 place-items-center rounded-full text-[11px] font-bold", tab === key ? "bg-accent text-accent-ink" : "bg-surface-3 text-ink-2")}>{i + 1}</span>
               <Icon className="hidden size-4 sm:block" aria-hidden />
               {t(`tabs.${key}`)}
               {auto && tab === key && (

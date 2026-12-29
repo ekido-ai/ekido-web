@@ -9,6 +9,7 @@ import { JobProgress } from "@/components/platform/job-progress";
 import { LiveTraining } from "@/components/train/live-training";
 import { TryModel } from "@/components/train/try-model";
 import { PlatformError } from "@/lib/platform/api";
+import { explainError } from "@/lib/platform/explain-error";
 import { apiBase, downloadUrl, rupees, train, type CustomerJob } from "@/lib/platform/train";
 
 /*
@@ -20,8 +21,11 @@ const DONE = new Set(["passed", "refunded", "cancelled"]);
 
 export function JobView({ jobId }: { jobId: string }) {
   const t = useTranslations("job");
+  const te = useTranslations("errors");
   const [job, setJob] = useState<CustomerJob | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [checksState, setChecksState] = useState({ jobId, count: 0 });
+  const checks = checksState.jobId === jobId ? checksState.count : 0;
 
   useEffect(() => {
     // Live over a WebSocket (ticket #156); the old polling takes over whenever the socket is not delivering.
@@ -42,7 +46,7 @@ export function JobView({ jobId }: { jobId: string }) {
         })
         .catch((e) => {
           if (stop) return;
-          setError(e instanceof PlatformError && e.status === 404 ? t("notFound") : (e as Error).message);
+          setError(e instanceof PlatformError && e.status === 404 ? t("notFound") : explainError(e, te));
           timer = setTimeout(tick, 10000);
         });
     const connect = () => {
@@ -73,7 +77,35 @@ export function JobView({ jobId }: { jobId: string }) {
       socket?.close();
       if (timer) clearTimeout(timer);
     };
-  }, [jobId, t]);
+  }, [jobId, t, te]);
+
+  // The live stream ends when training finishes. Hosting can take a few more minutes.
+  const pending = job?.job_id === jobId && job.serving === "pending";
+  useEffect(() => {
+    if (!pending) return;
+    let stopped = false;
+    let busy = false;
+    const start = Date.now();
+    const timer = setInterval(async () => {
+      const elapsed = Date.now() - start;
+      setChecksState({ jobId, count: Math.floor(elapsed / 15_000) });
+      if (elapsed >= 600_000) clearInterval(timer);
+      if (busy || elapsed > 600_000) return;
+      busy = true;
+      try {
+        const latest = await train.job(jobId);
+        if (!stopped) setJob(latest);
+      } catch {
+        // Keep the download and the last known status through a missed check.
+      } finally {
+        busy = false;
+      }
+    }, 15_000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [jobId, pending]);
 
   if (error && !job) return <ErrorState title={t("loadFailed")} detail={error} />;
   if (!job) return <Panel><SkeletonLines lines={5} /></Panel>;
@@ -91,10 +123,12 @@ export function JobView({ jobId }: { jobId: string }) {
       {job.stage !== "cancelled" && <LiveTraining jobId={job.job_id} />}
 
       {job.model_ready && (
-        <Panel title={t("modelTitle")} subtitle={t("modelLead")}>
+        <Panel title={t("modelTitle")} subtitle={job.serving === "pending" || job.serving === "unavailable" ? undefined : t("modelLead")}>
           <div className="space-y-4">
             <a href={downloadUrl(job.job_id)} className={buttonStyles("primary", "md")}>{t("download")}</a>
-            <TryModel jobId={job.job_id} recipeId={job.recipe_id} />
+            <div id="try-model" className="scroll-mt-24">
+              <TryModel key={job.job_id} jobId={job.job_id} recipeId={job.recipe_id} serving={job.serving} keyMode={job.serving_key} checks={checks} />
+            </div>
           </div>
         </Panel>
       )}

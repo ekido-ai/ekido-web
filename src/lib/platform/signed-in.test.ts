@@ -41,7 +41,7 @@ afterEach(() => vi.unstubAllGlobals());
  */
 describe("privateListsOpenTo follows the coordinator's ApiGuard", () => {
   const cases: [string, string, string, boolean][] = [
-    ["staging: same host, behind Caddy (X-Forwarded-For), 401", "https://ekido-staging.duckdns.org/sepolia", "https://ekido-staging.duckdns.org/earnings", false],
+    ["the live site: same host, behind Caddy (X-Forwarded-For), 401", "https://ekido.xyz/sepolia", "https://ekido.xyz/earnings", false],
     ["a relative coordinator URL on the site's host, 401", "/sepolia", "https://ekido.example/chain", false],
     ["a same-origin proxy on this machine still forwards, 401", "http://127.0.0.1:3104/sepolia", "http://127.0.0.1:3104/chain", false],
     ["a coordinator on another public host, no token, 401", "https://coordinator.ekido.example", "https://ekido.example/chain", false],
@@ -59,7 +59,7 @@ describe("privateListsOpenTo follows the coordinator's ApiGuard", () => {
   it("doesn't depend on a signed-in account, and asks the Platform nothing", async () => {
     localStorage.setItem("ekido.account", "1");
     const { privateListsOpenTo } = await import("./signed-in");
-    expect(privateListsOpenTo("https://ekido-staging.duckdns.org/sepolia", "https://ekido-staging.duckdns.org/earnings")).toBe(false);
+    expect(privateListsOpenTo("https://ekido.xyz/sepolia", "https://ekido.xyz/earnings")).toBe(false);
     expect(calls).toEqual([]);
   });
 });
