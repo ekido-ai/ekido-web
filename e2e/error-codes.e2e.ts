@@ -3,9 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 /**
  * ekido-ai/ekido-internal#201 (3 of 3): every error code shows its sentence.
  *
- * There is no explain-error.ts in ekido-web: the codes live where the client raises them
- * (src/lib/platform/api.ts, assistant.ts, try-model.ts) and the sentences are the Platform's `detail`
- * or the words in messages/en.json. This table walks each code the new screens can meet to the
+ * src/lib/platform/explain-error.ts turns a code into a sentence from messages/en.json ("errors"); codes it doesn't
+ * know keep the Platform's `detail`. This table walks each code the new screens can meet to the
  * sentence the visitor actually sees. If a code is added, add its row here; if a sentence changes,
  * the row goes red.
  *
@@ -53,7 +52,7 @@ test("TOO_MANY_LINKS: the sign-in form shows the wait sentence", async ({ page }
   ).toBeVisible();
 });
 
-test("a refused assistant call shows the Platform's sentence for its code", async ({ page }) => {
+test("ASSISTANT_BUSY: a refused assistant call shows the site's sentence for its code", async ({ page }) => {
   await rememberSignIn(page);
   await page.route("**/v1/me", (route) => route.fulfill({ json: ME }));
   await page.route("**/v1/assistant/messages", (route) =>
@@ -68,7 +67,7 @@ test("a refused assistant call shows the Platform's sentence for its code", asyn
   // The assistant renders its error as a <p role="alert"> (assistant-chat.tsx). A bare getByRole("alert")
   // also matches Next's empty route announcer (<div role="alert" id="__next-route-announcer__">), which is
   // a strict-mode violation, so aim at the paragraph itself.
-  await expect(page.locator("p[role='alert']")).toHaveText("The assistant is busy. Wait a minute and try again.");
+  await expect(page.locator("p[role='alert']")).toHaveText("The assistant is busy. Wait a moment and send it again.");
 });
 
 test("OFFLINE: an unreachable assistant shows the connection sentence", async ({ page }) => {
@@ -78,7 +77,7 @@ test("OFFLINE: an unreachable assistant shows the connection sentence", async ({
   await page.goto("/assistant");
   await page.getByLabel("Describe the job").fill("Sort customer messages into complaint, order or question");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(page.locator("p[role='alert']")).toHaveText("Couldn't reach Ekido. Check your connection and try again.");
+  await expect(page.locator("p[role='alert']")).toHaveText("Can't reach Ekido. Check your internet and try again.");
 });
 
 test("JOB_NOT_FOUND: an unknown job id shows the no-such-job sentence", async ({ page }) => {
