@@ -1,5 +1,5 @@
-import { closeSync, existsSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import { createPublicClient, http, parseAbi, type Hex } from "viem";
 import { tag } from "./redact";
@@ -126,8 +126,11 @@ type Stored = { exact: string[]; wallets: string[]; gpuModels: string[]; sources
  * file and stores the result, and the others wait for it. Files are named after the run's parent process.
  */
 export async function loadIdentities(coordinator: string): Promise<Identities> {
-  // The OS temp folder, never inside the repo: playwright-report/ and test-results/ can end up in a CI artifact.
-  const cache = join(tmpdir(), `ekido-privacy-identities-${process.ppid}.json`);
+  // A private folder in the home directory: other users share the OS temp folder and could plant a file there.
+  // Never inside the repo either: playwright-report/ and test-results/ can end up in a CI artifact.
+  const folder = join(homedir(), ".cache", "ekido-privacy");
+  mkdirSync(folder, { recursive: true, mode: 0o700 });
+  const cache = join(folder, `identities-${process.ppid}.json`);
   if (resolve(cache).startsWith(resolve(process.cwd()) + sep)) throw new Error("the identities cache must live outside the repo");
   const lock = `${cache}.lock`;
   let mine = false;
@@ -157,7 +160,7 @@ export async function loadIdentities(coordinator: string): Promise<Identities> {
     else ids.sources.push("no EKIDO_OPERATOR_TOKEN, so provider names are not checked");
     await fromChain(ids);
     const stored: Stored = { exact: [...ids.exact], wallets: [...ids.wallets], gpuModels: [...ids.gpuModels], sources: ids.sources };
-    writeFileSync(`${cache}.tmp`, JSON.stringify(stored));
+    writeFileSync(`${cache}.tmp`, JSON.stringify(stored), { mode: 0o600 });
     renameSync(`${cache}.tmp`, cache);
     return ids;
   } finally {

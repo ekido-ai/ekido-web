@@ -20,20 +20,20 @@ import { ROUTES } from "./routes";
 const REMOTE = Boolean(process.env.E2E_BASE_URL);
 const PRIVATE = /\/(providers|settlements|chain\/logs)(\?|$)/;
 const COORDINATOR_CALL = /\/(jobs|providers|settlements|chain\/logs)(\/|\?|$)/;
-const RPC = /sepolia\.base\.org|publicnode\.com/;
+const RPC = /(^|\.)(sepolia\.base\.org|publicnode\.com)$/; // tested against a host, never a whole URL
 const SESSION = process.env.JOURNEY_SESSION;
 
 function watch(page: Page) {
   const seen = { coordinator: [] as string[], refused: [] as string[], getLogs: 0, me: [] as number[] };
   page.on("response", (res) => {
     const url = new URL(res.url());
-    if (RPC.test(url.host) || url.pathname.startsWith("/_next/")) return;
+    if (RPC.test(url.hostname) || url.pathname.startsWith("/_next/")) return;
     if (url.pathname.endsWith("/v1/me")) seen.me.push(res.status());
     if (COORDINATOR_CALL.test(url.pathname)) seen.coordinator.push(url.pathname);
     if (res.status() === 401 || res.status() === 403) seen.refused.push(`${res.status()} ${url.pathname}`);
   });
   page.on("request", (req) => {
-    if (!RPC.test(req.url()) || req.method() !== "POST") return;
+    if (!RPC.test(new URL(req.url()).hostname) || req.method() !== "POST") return;
     const body = req.postDataJSON() as { method?: string } | { method?: string }[];
     seen.getLogs += (Array.isArray(body) ? body : [body]).filter((c) => c?.method === "eth_getLogs").length;
   });
