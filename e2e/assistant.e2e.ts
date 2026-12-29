@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
  * ekido-ai/ekido-internal#201 (1 of 3): the /assistant screen, with the Platform mocked in the browser.
@@ -18,6 +18,11 @@ const ME = {
   orgs: [{ org_id: "org-e2e", name: "E2E Team", role: "owner" }],
 };
 
+/** The page asks /v1/me only when this browser remembers a sign-in (src/lib/platform/account-hint.ts). */
+async function rememberSignIn(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("ekido.account", "1"));
+}
+
 test("signed out, /assistant asks for sign-in", async ({ page }) => {
   await page.route("**/v1/me", (route) =>
     route.fulfill({ status: 401, json: { error: "SIGN_IN_REQUIRED", detail: "Sign in first." } }),
@@ -29,6 +34,7 @@ test("signed out, /assistant asks for sign-in", async ({ page }) => {
 });
 
 test("signed in, a message gets a reply and Start this job goes to /train?recipe=<id>", async ({ page }) => {
+  await rememberSignIn(page);
   let sent: { message?: string; org_id?: string } | undefined;
   await page.route("**/v1/me", (route) => route.fulfill({ json: ME }));
   await page.route("**/v1/assistant/messages", async (route) => {

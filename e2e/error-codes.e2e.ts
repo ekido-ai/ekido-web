@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 /**
  * ekido-ai/ekido-internal#201 (3 of 3): every error code shows its sentence.
@@ -18,6 +18,11 @@ const ME = {
   name: "E2E",
   orgs: [{ org_id: "org-e2e", name: "E2E Team", role: "owner" }],
 };
+
+/** The page asks /v1/me only when this browser remembers a sign-in (src/lib/platform/account-hint.ts). */
+async function rememberSignIn(page: Page) {
+  await page.addInitScript(() => localStorage.setItem("ekido.account", "1"));
+}
 
 test("SIGN_IN_REQUIRED: /v1/me refuses, /assistant shows the sign-in panel", async ({ page }) => {
   await page.route("**/v1/me", (route) =>
@@ -49,6 +54,7 @@ test("TOO_MANY_LINKS: the sign-in form shows the wait sentence", async ({ page }
 });
 
 test("a refused assistant call shows the Platform's sentence for its code", async ({ page }) => {
+  await rememberSignIn(page);
   await page.route("**/v1/me", (route) => route.fulfill({ json: ME }));
   await page.route("**/v1/assistant/messages", (route) =>
     route.fulfill({
@@ -66,6 +72,7 @@ test("a refused assistant call shows the Platform's sentence for its code", asyn
 });
 
 test("OFFLINE: an unreachable assistant shows the connection sentence", async ({ page }) => {
+  await rememberSignIn(page);
   await page.route("**/v1/me", (route) => route.fulfill({ json: ME }));
   await page.route("**/v1/assistant/messages", (route) => route.abort("connectionrefused"));
   await page.goto("/assistant");

@@ -8,8 +8,8 @@ import { expect, test, type Page } from "@playwright/test";
  *   arrive on the mock coordinator's sample stream (the recording's job is job-sample-0001).
  * - A passed job shows Download and the Try panel. If someone removes the Try panel, the second test
  *   goes red: it asks for the panel's heading, its "Make a test key and try" button and its curl block.
- * - A 404 from predict shows the hosting wait ("not being served yet"); once the mock starts answering,
- *   asking again shows the model's answer.
+ * - A 404 from predict shows the hosting wait ("being put on a server"); once the mock starts answering,
+ *   the page asks again by itself and shows the model's answer.
  *
  * The live-training test waits for the sample stream (~11 s to the first training numbers), so it runs
  * once, on the desktop project; everything else here is fast. The Platform is answered by page.route
@@ -161,13 +161,14 @@ test("predict 404 shows the hosting wait, then the answer once the model is serv
   await page.getByRole("button", { name: "Make a test key and try" }).click();
   await expect(page.getByText("export EKIDO_KEY=ek_test_e2e_secret")).toBeVisible();
 
+  // The panel asks again by itself every 15 s while the model is being put on a server. Hold the page's clock so the
+  // test can step over that wait.
+  await page.clock.install();
   await page.getByRole("button", { name: "Ask" }).click();
-  await expect(
-    page.getByText("Your model is not being served yet. This takes a few minutes after it passes; try again shortly."),
-  ).toBeVisible();
+  await expect(page.getByText("Your model passed and is being put on a server.")).toBeVisible();
 
   served = true;
-  await page.getByRole("button", { name: "Ask" }).click();
+  await page.clock.fastForward(16_000);
   await expect(page.getByText("complaint", { exact: true })).toBeVisible();
   await expect(page.getByText("Answered in 1.2 s")).toBeVisible();
 });
