@@ -34,7 +34,8 @@ export default defineConfig({
           url: "http://127.0.0.1:3100",
           reuseExistingServer: !process.env.CI,
           timeout: 300_000,
-          env: { NEXT_PUBLIC_COORDINATOR_URL: "http://127.0.0.1:8787", NEXT_PUBLIC_EVENT_SOURCE: "replay" },
+          // The security policy needs the ws:// address as well, or the browser blocks the live connection.
+          env: { NEXT_PUBLIC_COORDINATOR_URL: "http://127.0.0.1:8787", NEXT_PUBLIC_COORDINATOR_WS: "ws://127.0.0.1:8787", NEXT_PUBLIC_EVENT_SOURCE: "replay" },
         },
       ],
 });
