@@ -14,7 +14,7 @@ import { explainError } from "@/lib/platform/explain-error";
 const SAYS_WHAT_TO_DO = new Set(["OWNER_OF_SHARED_TEAM", "JOB_RUNNING", "JOB_CHECK_UNAVAILABLE"]);
 
 /** Ticket C17: a copy of everything we hold about the signed-in person, and deleting the account for good. */
-export function YourData({ email, onDeleted }: { email: string; onDeleted: () => void }) {
+export function YourData({ email, onDeleted }: { email: string; onDeleted: (receipt?: string) => void }) {
   const t = useTranslations("settings.data");
   const te = useTranslations("errors");
   const [asking, setAsking] = useState(false);
@@ -35,8 +35,8 @@ export function YourData({ email, onDeleted }: { email: string; onDeleted: () =>
     setBusy(true);
     setError(null);
     try {
-      await platform.deleteAccount();
-      onDeleted();
+      const done = await platform.deleteAccount();
+      onDeleted(typeof done.receipt === "string" && done.receipt.trim() ? done.receipt : undefined);
     } catch (e) {
       setError(e instanceof PlatformError && SAYS_WHAT_TO_DO.has(e.code) ? e.message : explainError(e, te));
       setBusy(false);
