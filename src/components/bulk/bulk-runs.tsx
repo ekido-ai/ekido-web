@@ -282,6 +282,8 @@ function RunPanel({
   const t = useTranslations("bulkRuns");
   const format = useFormatter();
   const left = run.seconds_left;
+  // Nothing is left to answer: only a device that hasn't seen these rows can finish the run.
+  const checking = run.status === "running" && !!run.rows_to_check && run.rows_done + run.rows_to_check >= run.rows_total;
   return (
     <Panel title={run.file_name} subtitle={run.model_name} actions={<StatusPill tone={TONE[run.status]}>{t(`status.${run.status}`)}</StatusPill>}>
       <div className="space-y-4">
@@ -308,10 +310,11 @@ function RunPanel({
         )}
         {run.status === "quoted" && !run.price.charged && <p className="text-sm text-ink-2">{t("testMode")}</p>}
 
-        {run.status === "running" && (
+        {checking && <p role="status" className="text-sm text-ink">{t("checking", { n: format.number(run.rows_to_check ?? 0) })}</p>}
+        {run.status === "running" && !checking && (
           <p className="text-sm text-ink-2">{left === null ? t("timeUnknown") : left < 60 ? t("secondsLeft", { n: left }) : t("minutesLeft", { n: Math.ceil(left / 60) })}</p>
         )}
-        {run.status === "running" && paused && !stale && <p className="text-sm text-warning">{t("paused")}</p>}
+        {run.status === "running" && paused && !stale && !checking && <p className="text-sm text-warning">{t("paused")}</p>}
         {stale && <p className="text-sm text-warning">{t("stale")}</p>}
         {run.error && <p className="break-words text-sm text-critical">{run.error}</p>}
 

@@ -3540,7 +3540,8 @@
       "DEVICES_UNAVAILABLE": "The device service isn't answering. Nothing is lost; try again in a minute.",
       "RATE_LIMITED": "Your team has 10 open runs. Finish or cancel one first.",
       "NOT_READY": "This run has already changed. Open it again from the list."
-    }
+    },
+    "checking": "Every row is answered. {n} of them wait for a second device to check them, so no device approves its own work. This can take a while."
   },
   "myDevices": {
     "title": "My devices",

@@ -67,6 +67,15 @@ describe("BulkRuns", () => {
     expect(await screen.findByText("Bulk runs aren't available yet")).toBeTruthy();
   });
 
+  it("says when only a second device can finish the run", async () => {
+    await openRun(makeRun("running", { rows_done: 4152, rows_to_check: 848 }));
+    expect(await screen.findByText(/Every row is answered. 848 of them wait for a second device/)).toBeTruthy();
+    cleanup();
+    await openRun(makeRun("running", { rows_done: 4000, rows_to_check: 848 }));
+    expect(await screen.findByText("4,000 of 5,000 rows answered")).toBeTruthy();
+    expect(screen.queryByText(/wait for a second device/)).toBeNull();
+  });
+
   it("says sample data only before the upload, shows the price, then starts", async () => {
     serve([]);
     const upload = vi.spyOn(bulk, "upload").mockResolvedValue(makeRun("quoted"));
