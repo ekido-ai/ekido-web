@@ -3,7 +3,7 @@ import { LogoMark } from "@/components/gpu/logo-mark";
 import { useTranslations } from "next-intl";
 
 const HREFS: string[][] = [
-  ["/developers", "/provide", "/pricing", "/settings"],
+  ["/developers", "/provide", "/my-devices", "/pricing", "/settings"],
   ["/dashboard", "/chain", "/chain#reserves", "/settlement", "/verify", "/status"],
   ["/help", "/#how", "/help#badges", "/security"],
   ["/privacy", "/privacy#cookies", "/terms", "/acceptable-use", "/security"],

@@ -736,6 +736,7 @@
           "links": [
             "Developers",
             "Earn with your device",
+            "My devices",
             "Pricing",
             "Settings"
           ]
@@ -3540,5 +3541,40 @@
       "RATE_LIMITED": "Your team has 10 open runs. Finish or cancel one first.",
       "NOT_READY": "This run has already changed. Open it again from the list."
     }
+  },
+  "myDevices": {
+    "title": "My devices",
+    "lead": "Every phone and computer you earn with, in one place.",
+    "loadFailed": "Couldn't load your devices",
+    "signInTitle": "Sign in to see your devices",
+    "signInLead": "Your phones and computers belong to your account.",
+    "signIn": "Sign in",
+    "emptyTitle": "No devices yet",
+    "emptyLead": "Open the Ekido app on your phone or computer and sign in there. It adds itself to your account, and what it earns shows here.",
+    "startEarning": "Start earning",
+    "today": "Earned today",
+    "total": "Earned in all",
+    "refresh": "Refresh",
+    "testMoney": "Test money for now. No real money moves.",
+    "incomplete": "One of your devices couldn't be checked just now, so this total leaves it out.",
+    "aDevice": "A device",
+    "aComputer": "A computer",
+    "does": {
+      "pieces": "Answers rows for bulk runs",
+      "training": "Trains models"
+    },
+    "state": {
+      "online": "Online",
+      "offline": "Offline",
+      "blocked": "Blocked",
+      "unknown": "Can't check now"
+    },
+    "line": {
+      "pieces": "<b>{today}</b> today, <b>{total}</b> in all, {count, plural, one {# row} other {# rows}} answered.",
+      "training": "<b>{today}</b> today, <b>{total}</b> in all, {count, plural, one {# job} other {# jobs}} paid."
+    },
+    "proof": "{amount} proven on the public ledger",
+    "remove": "Remove from my account",
+    "removeConfirm": "Press again to remove"
   }
 }
