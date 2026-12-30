@@ -1,5 +1,6 @@
 import { config } from "@/lib/config";
 import { PlatformError } from "@/lib/platform/api";
+import type { ChainProof } from "@/lib/platform/proof";
 
 /*
  * The customer journey on the Platform API: recipes, datasets, quotes, orders and jobs (tickets C9 and C12). The site
@@ -110,6 +111,7 @@ export const train = {
   orderStatus: (orderId: string) => call<OrderStatus>("GET", `/orders/${id(orderId)}`),
   start: (orgId: string, quoteId: string) => call<{ job_id: string }>("POST", `/orgs/${id(orgId)}/jobs`, { quote_id: quoteId }),
   job: (jobId: string) => call<CustomerJob>("GET", `/jobs/${id(jobId)}`),
+  proof: (jobId: string) => call<ChainProof>("GET", `/jobs/${id(jobId)}/proof`),
   jobs: (orgId: string) => call<CustomerJob[]>("GET", `/orgs/${id(orgId)}/jobs`),
   models: (orgId: string) => call<TeamModel[]>("GET", `/orgs/${id(orgId)}/models`),
 };

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import { ChainProofLine } from "@/components/platform/chain-proof";
 import { DropZone } from "@/components/platform/drop-zone";
 import { Button } from "@/components/ui/button";
 import { buttonStyles } from "@/components/ui/button-styles";
@@ -335,6 +336,8 @@ function RunPanel({
             {t("another")}
           </Button>
         </div>
+
+        {run.status === "done" && <ChainProofLine id={run.run_id} load={() => bulk.proof(orgId, run.run_id)} />}
 
         {run.preview.length > 0 && (
           <div>

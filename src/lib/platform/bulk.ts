@@ -1,5 +1,6 @@
 import { PlatformError } from "@/lib/platform/api";
 import { apiBase } from "@/lib/platform/train";
+import type { ChainProof } from "@/lib/platform/proof";
 
 /*
  * Bulk runs on the Platform API (ekido-ai/ekido-internal#214). The contract is docs/api/bulk-runs-v1.md in ekido-devices.
@@ -57,6 +58,7 @@ export const bulk = {
   models: (orgId: string) => call<{ models: BulkModel[] }>("GET", `${base(orgId)}/models`),
   runs: (orgId: string) => call<{ runs: BulkRun[] }>("GET", base(orgId)),
   run: (orgId: string, runId: string) => call<BulkRun>("GET", `${base(orgId)}/${id(runId)}`),
+  proof: (orgId: string, runId: string) => call<ChainProof>("GET", `${base(orgId)}/${id(runId)}/proof`),
   upload: (orgId: string, body: { model_id: string; file_name: string; csv: string }) => call<BulkRun>("POST", base(orgId), body),
   start: (orgId: string, runId: string) => call<BulkRun>("POST", `${base(orgId)}/${id(runId)}/start`),
   cancel: (orgId: string, runId: string) => call<BulkRun>("POST", `${base(orgId)}/${id(runId)}/cancel`),
