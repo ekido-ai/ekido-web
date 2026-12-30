@@ -41,7 +41,7 @@ const COORDINATOR = process.env.E2E_COORDINATOR_URL ?? `${(process.env.E2E_BASE_
 /** Answer anyone. */
 const PUBLIC_PATHS = ["/healthz", "/readyz", "/fees"];
 /** Need the operator token on a public server. */
-const GUARDED_PATHS = ["/providers", "/settlements?limit=50&offset=0", "/chain/logs?from_block=0&limit=10", "/me/provider"];
+const GUARDED_PATHS = ["/providers", "/settlements?limit=50", "/chain/logs?from_block=0&limit=10", "/me/provider"];
 /** Job pages are public with every provider identity replaced by a label. */
 const JOB_PAGES = ["", "/timeline", "/checkpoints", "/settlement-preview", "/recoveries", "/settlement"];
 const JOBS_TO_CHECK = 5;
