@@ -1,6 +1,8 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { admin, lock, type AdminLock } from "@/lib/platform/admin";
+import { useAdmin } from "./admin-ui";
+import { renderHook, act, waitFor, cleanup, fireEvent, screen } from "@testing-library/react";
 import { renderEn } from "@/components/platform/test-intl";
 import { answerWithPasskey, createPasskey, PasskeyCancelled } from "@/lib/platform/passkey";
 import { AdminArea } from "./admin-area";
@@ -47,7 +49,10 @@ beforeEach(() => {
     if (`${method} ${path}` === broken) return reply({ error: "NOT_FOUND", detail: "No such team." }, 404);
     if (path === "/v1/me") return reply(me);
     if (path === "/v1/admin/orgs") return reply(teams);
-    if (path === "/v1/admin/jobs") return reply([]);
+    if (path === "/v1/admin/jobs") return reply([job]);
+    if (path === "/v1/admin/jobs/j1") return reply({ job, checkpoints: [] });
+    if (path === "/v1/admin/orders") return reply([{ order_id: "o1", org_id: "org1", amount_paise: 500, status: "HELD" }]);
+    if (path === "/v1/admin/payments") return reply([]);
     if (path === "/v1/admin/assistant/teams") return reply(teams.map((t) => ({ org_id: t.org_id, team: t.name, enabled: on[t.org_id] })));
     const org = path.replace("/v1/admin/assistant/teams/", "");
     on[org] = body.enabled;
@@ -58,6 +63,54 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+it("drops a late open answer after Lock now", async () => {
+  renderEn(<AdminArea />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Passkeys" }));
+  const pending = Promise.withResolvers<AdminLock>();
+  vi.spyOn(lock, "state").mockReturnValue(pending.promise);
+  vi.spyOn(lock, "addAnother").mockResolvedValue({ id: "k2", name: "Phone", created_at: "", last_used_at: null });
+  fireEvent.click(screen.getByRole("button", { name: "Add another passkey" }));
+  await waitFor(() => expect(lock.state).toHaveBeenCalled());
+  fireEvent.click(screen.getByRole("button", { name: "Lock now" }));
+  await act(async () => pending.resolve({ state: "open", email: me.email, passkeys: [] }));
+  expect(screen.queryByRole("tab", { name: "Teams" })).toBeNull();
+});
+
+it("keeps the newest admin result when an older request finishes last", async () => {
+  const first = Promise.withResolvers<string>();
+  const load = vi.fn().mockReturnValueOnce(first.promise).mockResolvedValue("Team B");
+  const { result } = renderHook(() => useAdmin(load));
+  await act(async () => result.current.refresh());
+  await act(async () => first.resolve("Team A"));
+  expect(result.current.data).toBe("Team B");
+});
+
+const job = { job_id: "j1", state: "OPEN", budget_usdc: "12.50" };
+
+it.each([["Jobs", "Cancel job"], ["Payments", "Refund"]])("disables %s confirmation while a change is pending", async (tab, label) => {
+  vi.mocked(answerWithPasskey).mockImplementationOnce(() => new Promise(() => {}));
+  renderEn(<AdminArea />);
+  fireEvent.click(await screen.findByRole("tab", { name: tab }));
+  if (tab === "Jobs") fireEvent.click(await screen.findByText("j1"));
+  const button = await screen.findByRole("button", { name: label });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(button.hasAttribute("disabled")).toBe(true);
+});
+
+it.each([["fiat", "₹12.50"], ["usdc", "12.5 USDC"], [undefined, "12.5"]] as const)("formats %s budgets in jobs and details", async (payment_rail, expected) => {
+  const row = { ...job, payment_rail };
+  vi.spyOn(admin, "jobs").mockResolvedValue([row]);
+  vi.spyOn(admin, "job").mockResolvedValue({ job: row, checkpoints: [] });
+  renderEn(<AdminArea />);
+  fireEvent.click(await screen.findByRole("tab", { name: "Jobs" }));
+  const open = await screen.findByText("j1");
+  expect(screen.getByText(expected)).toBeTruthy();
+  fireEvent.click(open);
+  await screen.findByRole("button", { name: "Cancel job" });
+  expect(screen.getByText(expected)).toBeTruthy();
 });
 
 async function openTeams() {

@@ -13,7 +13,7 @@ import { answerWithPasskey, createPasskey } from "@/lib/platform/passkey";
 
 export type AdminTeam = { org_id: string; name: string; members: number; active_keys: number; paused: boolean; created_at: string | null };
 export type AdminAssistantTeam = { org_id: string; team: string; enabled: boolean };
-export type AdminJob = { job_id: string; state: string; budget_usdc?: string; total_steps?: number | null; created_at?: string; attempt?: number };
+export type AdminJob = { job_id: string; state: string; budget_usdc?: string; payment_rail?: "fiat" | "usdc"; total_steps?: number | null; created_at?: string; attempt?: number };
 export type AdminJobDetail = {
   job: AdminJob & { spec_hash?: string; policy_hash?: string; deadline?: string; onchain_id?: string | number | null };
   checkpoints: { checkpoint_id: string; logical_step: number; state: string; size_bytes: number | null; signer: string | null }[];

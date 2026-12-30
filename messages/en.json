@@ -1136,9 +1136,9 @@
     },
     "payments": {
       "ordersTitle": "Orders",
-      "ordersLead": "Test-mode Razorpay orders, newest first. A paid order that is still held can be refunded in full.",
+      "ordersLead": "Up to 200 test-mode Razorpay orders, newest first. A paid order that is still held can be refunded in full.",
       "settlementsTitle": "Settlements",
-      "settlementsLead": "How finished jobs were settled.",
+      "settlementsLead": "Payment details for up to 50 finished jobs.",
       "loadFailed": "Couldn't load payments",
       "noOrders": "No orders yet",
       "noSettlements": "No settlements yet",
@@ -1205,7 +1205,7 @@
     },
     "audit": {
       "title": "Audit log",
-      "lead": "Every change and every refused try: who, when, what and how it went. The latest 200.",
+      "lead": "Every change: who, when, what and how it went. Also failed tries to open this area. The latest 200.",
       "loadFailed": "Couldn't load the audit log",
       "empty": "Nothing changed yet",
       "when": "When",
@@ -1271,7 +1271,7 @@
         "A passkey works only on ekido.xyz, so a copy of the site gets nothing.",
         "Each change is signed for that exact change, and works once.",
         "It locks after 15 minutes without use, and after 4 hours in any case.",
-        "Every change and every refused try is in the audit log. Adding or removing a passkey also sends you an email."
+        "Every change is in the audit log. So are failed tries to open this area and wrong setup codes. Adding or removing a passkey also sends you an email."
       ]
     },
     "overview": {
@@ -1324,7 +1324,7 @@
     },
     "people": {
       "title": "People",
-      "lead": "Everyone with an account. Signing someone out ends every session they have, on every device.",
+      "lead": "Up to 500 accounts, newest first. Signing someone out ends every session they have, on every device.",
       "loadFailed": "Couldn't load people",
       "email": "Email",
       "teams": "Teams",
@@ -1462,6 +1462,9 @@
     "paying": "Waiting for the payment…",
     "starting": "Payment received. Starting your training…",
     "paymentFailed": "The payment didn't go through. Nothing was charged; try again.",
+    "alreadyPaid": "You have already paid. Nothing is charged again.",
+    "retryStart": "Start",
+    "orderRefunded": "Your previous payment was refunded. Pay again only if you want to start a new order.",
     "paidTooLate": "Your payment came after this price had expired, so we are refunding it in full. Get a new price to try again.",
     "paymentSlow": "We haven't heard from Razorpay yet. If you paid, your training starts as soon as it confirms; check back in a minute.",
     "startSlow": "Starting is taking longer than usual. Your payment is safe: look for the job under My models in a few minutes.",
@@ -3673,7 +3676,7 @@
     "openJob": "Open training job",
     "rejectButton": "Reject and refund",
     "rejectConfirm": "Press again to reject and refund in full",
-    "rejectNote": "Rejecting stops training and refunds everything you paid.",
+    "rejectNote": "Rejecting cancels the order before training starts and requests a full refund.",
     "rejecting": "Refunding…",
     "retryRefund": "Retry refund",
     "reasonLabel": "Reason",
