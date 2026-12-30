@@ -18,6 +18,7 @@ export const ROUTES: string[] = [
   "/login",
   "/login/verify",
   "/models",
+  "/my-devices",
   "/prepare",
   "/pricing",
   "/privacy",
