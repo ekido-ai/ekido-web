@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { Panel } from "@/components/ui/panel";
 import { ErrorState, SkeletonLines } from "@/components/ui/states";
+import { ChainProofLine } from "@/components/platform/chain-proof";
 import { JobProgress } from "@/components/platform/job-progress";
 import { LiveTraining } from "@/components/train/live-training";
 import { InvoiceLink } from "@/components/train/invoice-link";
@@ -119,6 +120,7 @@ export function JobView({ jobId }: { jobId: string }) {
           {/* A refund's payment line is already in the timeline's last step. */}
           {job.payment && job.stage !== "refunded" && <p className="text-sm text-ink-2">{t(`payment.${job.payment.status}`, { amount: rupees(job.payment.amount_paise) })}</p>}
           {job.payment?.status === "SETTLED" && <InvoiceLink orderId={job.payment.order_id} />}
+          {job.payment?.status === "SETTLED" && <ChainProofLine id={job.job_id} load={() => train.proof(job.job_id)} />}
         </div>
       </Panel>
 

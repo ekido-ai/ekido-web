@@ -1425,6 +1425,12 @@
     "openKeyLabel": "Your key (starts with AGE-SECRET-KEY-)",
     "openButton": "Decrypt and download"
   },
+  "chainProof": {
+    "waiting": "Its proof is waiting to be written to the public chain. Look again in a few minutes.",
+    "anchored": "Its proof is on the public chain (Base Sepolia, a test network). It holds only fingerprints of your quote, the check and the payment: never your data.",
+    "see": "See it on the chain",
+    "save": "Save the proof"
+  },
   "job": {
     "title": "Your model",
     "loadFailed": "Couldn't load this job",
