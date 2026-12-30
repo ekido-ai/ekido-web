@@ -51,6 +51,8 @@ const CSP = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
+  // Don't tell visitors which framework answers.
+  poweredByHeader: false,
   // Is the provider kit in public/ signed? Decided when the site is built, so /provide never asks the browser for a file that is not there.
   env: { EKIDO_KIT_SIGNED: existsSync(join(process.cwd(), "public", "ekido-provider-kit.zip.sig")) ? "1" : "" },
   ...(process.env.EKIDO_STANDALONE === "1" ? { output: "standalone" as const } : {}),
