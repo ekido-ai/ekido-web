@@ -25,6 +25,8 @@ export type Member = {
 export type Org = { org_id: string; name: string; members: Member[] };
 export type ApiKey = { key_id: string; name: string; mode: KeyMode; prefix: string; scopes: KeyScope[]; created_at: string; last_used_at: string | null };
 export type NewApiKey = ApiKey & { secret: string };
+export type DeletionReceiptStatus = "scheduled" | "done" | "needs_attention";
+export type DeletionStatus = { status: DeletionReceiptStatus; requested_at: string | null; completed_at: string | null };
 
 /**
  * A refused request, with the API's own error code (e.g. SIGN_IN_REQUIRED) and its readable detail. A rate limit
@@ -43,12 +45,12 @@ export class PlatformError extends Error {
 
 const base = () => `${config.coordinatorUrl.replace(/\/$/, "")}/v1`;
 
-async function call<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown): Promise<T> {
+async function call<T>(method: "GET" | "POST" | "DELETE", path: string, body?: unknown, credentials: RequestCredentials = "include"): Promise<T> {
   let response: Response;
   try {
     response = await fetch(base() + path, {
       method,
-      credentials: "include",
+      credentials,
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(15000),
@@ -83,10 +85,12 @@ export const platform = {
   signOut: () => call<void>("POST", "/auth/logout").finally(forgetAccount),
   me: () => call<Me>("GET", "/me").then(signedIn, signedOutOn401),
   /** Erases the signed-in person and any team they are alone in. There is no way back. */
-  deleteAccount: () => call<{ status: string; due_by: string | null }>("DELETE", "/me").then((done) => {
+  deleteAccount: () => call<{ status: string; due_by: string | null; receipt?: string }>("DELETE", "/me").then((done) => {
     forgetAccount();
     return done;
   }),
+  /** Checks a one-time deletion receipt code without signing in. Never stores or sends cookies with it. */
+  deletionStatus: (receipt: string) => call<DeletionStatus>("POST", "/account-deletions/status", { receipt }, "omit"),
   createOrg: (name: string) => call<Org>("POST", "/orgs", { name }),
   org: (orgId: string) => call<Org>("GET", `/orgs/${encodeURIComponent(orgId)}`),
   invite: (orgId: string, email: string, role: Role) => call<{ user_id: string; invited: boolean }>("POST", `/orgs/${encodeURIComponent(orgId)}/members`, { email, role }),

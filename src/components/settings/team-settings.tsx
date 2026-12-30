@@ -35,7 +35,7 @@ type InviteNote =
   | { kind: "wait"; email: string; role: Role; until: number }
   | { kind: "error"; text: string };
 
-type Load = { kind: "loading" } | { kind: "signed-out" } | { kind: "deleted" } | { kind: "error"; message: string } | { kind: "ready"; me: Me };
+type Load = { kind: "loading" } | { kind: "signed-out" } | { kind: "deleted"; receipt?: string } | { kind: "error"; message: string } | { kind: "ready"; me: Me };
 
 /** Ticket C5: the signed-in person's team, members and API keys, all through the Platform API. */
 export function TeamSettings() {
@@ -56,7 +56,12 @@ export function TeamSettings() {
 
   if (load.kind === "loading") return <Panel><div className="p-6"><SkeletonLines lines={4} /></div></Panel>;
   if (load.kind === "error") return <ErrorState title={t("loadFailed")} detail={load.message} onRetry={refresh} />;
-  if (load.kind === "deleted") return <Panel title={t("data.goneTitle")}><p className="text-sm text-ink-2" role="status">{t("data.gone")}</p></Panel>;
+  if (load.kind === "deleted")
+    return load.receipt ? (
+      <DeletionReceipt receipt={load.receipt} onLeave={() => router.replace("/")} />
+    ) : (
+      <Panel title={t("data.goneTitle")}><p className="text-sm text-ink-2" role="status">{t("data.gone")}</p></Panel>
+    );
   if (load.kind === "signed-out")
     return (
       <Panel title={t("signInFirstTitle")} subtitle={t("signInFirst")}>
@@ -77,7 +82,7 @@ export function TeamSettings() {
         </Button>
       </div>
       {org ? <TeamPanels orgId={org.org_id} role={org.role} myUserId={me.user_id} /> : <CreateTeam onCreated={refresh} />}
-      <YourData email={me.email ?? ""} onDeleted={() => setLoad({ kind: "deleted" })} />
+      <YourData email={me.email ?? ""} onDeleted={(receipt) => setLoad({ kind: "deleted", receipt })} />
     </div>
   );
 }
@@ -305,6 +310,54 @@ function NewKeyForm({ orgId, onCreated }: { orgId: string; onCreated: (key: NewA
       {error && <ErrorState title={error} />}
       <button type="submit" className={buttonStyles("primary", "md")} disabled={busy}>{t("createKey")}</button>
     </form>
+  );
+}
+
+function DeletionReceipt({ receipt, onLeave }: { receipt: string; onLeave: () => void }) {
+  const t = useTranslations("settings");
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+
+  function copy() {
+    const clipboard = navigator.clipboard;
+    if (!clipboard?.writeText) {
+      setCopyState("failed");
+      return;
+    }
+    clipboard.writeText(receipt).then(
+      () => setCopyState("copied"),
+      () => setCopyState("failed"),
+    );
+  }
+
+  return (
+    <Panel title={t("data.goneTitle")}>
+      <div className="space-y-4">
+        <p className="text-sm text-ink-2">{t("data.gone")}</p>
+        <div className="space-y-3 rounded-lg border border-accent bg-accent-soft p-4" role="alert">
+          <p className="font-semibold text-ink">{t("data.receiptTitle")}</p>
+          <p className="text-sm text-ink-2">{t("data.receiptLead")}</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <code
+              aria-label={t("data.receiptCodeLabel")}
+              className="min-w-0 flex-1 select-all break-all rounded-md border border-line bg-surface px-3 py-2 font-mono text-sm text-ink"
+            >
+              {receipt}
+            </code>
+            <Button size="sm" onClick={copy}>
+              {copyState === "copied" ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+              {copyState === "copied" ? t("copied") : t("copy")}
+            </Button>
+          </div>
+          <p role="status" aria-live="polite" className={copyState === "failed" ? "text-xs text-critical" : "sr-only"}>
+            {copyState === "copied" ? t("copied") : copyState === "failed" ? t("data.copyFailed") : ""}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" variant="primary" onClick={onLeave}>{t("data.leave")}</Button>
+            <Link href="/deletion-status" target="_blank" rel="noopener" className={buttonStyles("secondary", "sm")}>{t("data.checkStatus")}</Link>
+          </div>
+        </div>
+      </div>
+    </Panel>
   );
 }
 
