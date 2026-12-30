@@ -16,6 +16,8 @@ export type Recipe = {
   metric: string;
   floor: number;
   quality_terms: string;
+  /** True when Ekido can write more examples from a few. Absent from an older Platform. */
+  few_examples?: boolean;
 };
 export type Dataset = { dataset_id: string; recipe_id: string; sha256: string; bytes: number; train_rows: number; test_rows: number };
 export type Quote = {
@@ -29,6 +31,20 @@ export type Quote = {
   quality_terms: { metric: string; floor: number; plain_words: string };
   refund_policy: string;
   prices_provisional: boolean;
+  /** True when this quote also covers writing more examples from a few. */
+  distill?: boolean;
+  /** Training cost alone, before writing examples. Absent from an older Platform. */
+  compute_paise?: number;
+  /** Cost of writing more examples. Absent from an older Platform. */
+  distillation_paise?: number;
+  plan?: {
+    train_rows: number;
+    generated_rows: number;
+    epochs: number;
+    logical_batch_size: number;
+    max_seq_length: number;
+    total_logical_steps: number;
+  };
 };
 export type Order = { order_id: string; gateway_order_id: string; key_id: string; amount_paise: number; currency: string; status: string };
 export type OrderStatus = { order_id: string; status: string; job_id: string | null; error?: string };
@@ -95,7 +111,8 @@ async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Pr
   if (!response.ok) {
     const code = typeof data?.error === "string" ? data.error : `HTTP_${response.status}`;
     const detail = typeof data?.detail === "string" ? data.detail : "Something went wrong. Try again.";
-    throw new PlatformError(response.status, code, detail);
+    const retryAfter = typeof data?.retry_after === "number" && data.retry_after > 0 ? data.retry_after : null;
+    throw new PlatformError(response.status, code, detail, retryAfter);
   }
   return data as T;
 }
@@ -106,7 +123,8 @@ export const train = {
   recipes: () => call<Recipe[]>("GET", "/recipes"),
   upload: (orgId: string, body: { recipe_id: string; train: Record<string, string>[]; test: Record<string, string>[] }) =>
     call<Dataset>("POST", `/orgs/${id(orgId)}/datasets`, body),
-  quote: (orgId: string, datasetId: string) => call<Quote>("POST", `/orgs/${id(orgId)}/quotes`, { dataset_id: datasetId }),
+  quote: (orgId: string, datasetId: string, distill?: boolean) =>
+    call<Quote>("POST", `/orgs/${id(orgId)}/quotes`, distill ? { dataset_id: datasetId, distill: true } : { dataset_id: datasetId }),
   order: (quoteId: string) => call<Order>("POST", `/quotes/${id(quoteId)}/orders`),
   orderStatus: (orderId: string) => call<OrderStatus>("GET", `/orders/${id(orderId)}`),
   start: (orgId: string, quoteId: string) => call<{ job_id: string }>("POST", `/orgs/${id(orgId)}/jobs`, { quote_id: quoteId }),
