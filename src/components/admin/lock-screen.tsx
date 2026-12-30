@@ -22,7 +22,9 @@ export function LockScreen({ lock: door, onOpen }: { lock: AdminLock; onOpen: ()
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isNew = door.state === "new";
+  // With every passkey lost, a new setup code from the server is the way in (RUNBOOK, "The admin area").
+  const [lost, setLost] = useState(false);
+  const isNew = door.state === "new" || lost;
 
   async function go(e: React.FormEvent) {
     e.preventDefault();
@@ -62,6 +64,11 @@ export function LockScreen({ lock: door, onOpen }: { lock: AdminLock; onOpen: ()
       <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy || !passkeysWork()}>
         {t(busy ? "waiting" : isNew ? "add" : "open")}
       </Button>
+      {door.state !== "new" && (
+        <button type="button" className="text-sm font-medium text-ink underline underline-offset-4" onClick={() => { setLost(!lost); setError(null); }}>
+          {t(lost ? "haveIt" : "lost")}
+        </button>
+      )}
       {!passkeysWork() && <p className="text-sm text-critical">{t("unsupported")}</p>}
       {error && <p role="alert" className="text-sm text-critical">{error}</p>}
     </form>

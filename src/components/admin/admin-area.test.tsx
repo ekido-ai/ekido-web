@@ -122,6 +122,16 @@ describe("The admin area's lock", () => {
     expect(calls.find((c) => c.path === "/v1/admin/lock/setup")?.body).toMatchObject({ setup_code: "ABCDE-FGHJK", credential: { made: true } });
   });
 
+  it("takes a setup code when every passkey is lost", async () => {
+    door = "shut";
+    renderEn(<AdminArea />);
+    fireEvent.click(await screen.findByRole("button", { name: "Lost your passkey? Use a setup code" }));
+    fireEvent.change(screen.getByLabelText("Setup code"), { target: { value: "ABCDE-FGHJK" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add passkey" }));
+    await screen.findByRole("tab", { name: "Overview" });
+    expect(calls.some((c) => c.path === "/v1/admin/lock/setup")).toBe(true);
+  });
+
   it("changes nothing when the passkey is cancelled", async () => {
     await openTeams();
     vi.mocked(answerWithPasskey).mockRejectedValueOnce(new PasskeyCancelled());
