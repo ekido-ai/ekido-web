@@ -17,6 +17,8 @@ export type BulkRun = {
   file_name: string;
   rows_total: number;
   rows_done: number;
+  /** Answered once, waiting for a different device to repeat them. Older Platform versions don't send it. */
+  rows_to_check?: number;
   seconds_left: number | null;
   price: { rows_paise: number; gst_paise: number; total_paise: number; charged: boolean };
   preview: { row: number; input: string; answer: string }[];
