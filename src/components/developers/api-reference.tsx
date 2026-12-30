@@ -1,37 +1,29 @@
 import { getTranslations } from "next-intl/server";
 import { config } from "@/lib/config";
-import { cx } from "@/components/ui/cx";
 
 /*
- * The API reference on /developers: the base URL, how to authenticate, every endpoint with an honest status, and the
+ * The API reference on /developers: the base URL, how to authenticate, every endpoint that works today, and the
  * golden path as copy-paste curl. Endpoints follow the contract in ekido-core/docs/api/v1.yaml.
  */
 
-type Status = "live" | "payments" | "soon";
-type Endpoint = { method: "GET" | "POST"; path: string; key: string; status: Status; auth: "public" | "key" | "signedIn" | "owner" };
+type Endpoint = { method: "GET" | "POST"; path: string; key: string; auth: "public" | "key" | "signedIn" | "owner" };
 
 const ENDPOINTS: Endpoint[] = [
-  { method: "GET", path: "/v1/me", key: "me", status: "live", auth: "signedIn" },
-  { method: "GET", path: "/v1/orgs/{org_id}", key: "org", status: "live", auth: "key" },
-  { method: "GET", path: "/v1/recipes", key: "recipes", status: "live", auth: "public" },
-  { method: "POST", path: "/v1/orgs/{org_id}/datasets", key: "datasets", status: "live", auth: "key" },
-  { method: "POST", path: "/v1/orgs/{org_id}/quotes", key: "quotes", status: "live", auth: "key" },
-  { method: "POST", path: "/v1/quotes/{quote_id}/orders", key: "orders", status: "payments", auth: "owner" },
-  { method: "GET", path: "/v1/orders/{order_id}", key: "order", status: "payments", auth: "key" },
-  { method: "POST", path: "/v1/orgs/{org_id}/jobs", key: "jobs", status: "payments", auth: "owner" },
-  { method: "GET", path: "/v1/orgs/{org_id}/invoices/{order_id}", key: "invoice", status: "payments", auth: "key" },
-  { method: "GET", path: "/v1/jobs/{job_id}", key: "job", status: "live", auth: "key" },
-  { method: "GET", path: "/v1/orgs/{org_id}/models", key: "models", status: "live", auth: "key" },
-  { method: "POST", path: "/v1/models/{model_id}/predict", key: "predict", status: "soon", auth: "key" },
-  { method: "POST", path: "/v1/chat/completions", key: "chat", status: "soon", auth: "key" },
-  { method: "GET", path: "/v1/models/{model_id}/download", key: "download", status: "live", auth: "key" },
+  { method: "GET", path: "/v1/me", key: "me", auth: "signedIn" },
+  { method: "GET", path: "/v1/orgs/{org_id}", key: "org", auth: "key" },
+  { method: "GET", path: "/v1/recipes", key: "recipes", auth: "public" },
+  { method: "POST", path: "/v1/orgs/{org_id}/datasets", key: "datasets", auth: "key" },
+  { method: "POST", path: "/v1/orgs/{org_id}/quotes", key: "quotes", auth: "key" },
+  { method: "POST", path: "/v1/quotes/{quote_id}/orders", key: "orders", auth: "owner" },
+  { method: "GET", path: "/v1/orders/{order_id}", key: "order", auth: "key" },
+  { method: "POST", path: "/v1/orgs/{org_id}/jobs", key: "jobs", auth: "owner" },
+  { method: "GET", path: "/v1/orgs/{org_id}/invoices/{order_id}", key: "invoice", auth: "key" },
+  { method: "GET", path: "/v1/jobs/{job_id}", key: "job", auth: "key" },
+  { method: "GET", path: "/v1/orgs/{org_id}/models", key: "models", auth: "key" },
+  { method: "POST", path: "/v1/models/{model_id}/predict", key: "predict", auth: "key" },
+  { method: "POST", path: "/v1/chat/completions", key: "chat", auth: "key" },
+  { method: "GET", path: "/v1/models/{model_id}/download", key: "download", auth: "key" },
 ];
-
-const TONE: Record<Status, string> = {
-  live: "bg-[color:var(--good-soft,#e6f4ea)] text-[color:var(--good-text,#1e6b34)]",
-  payments: "bg-accent-soft text-accent-text",
-  soon: "bg-surface-2 text-ink-2",
-};
 
 export async function ApiReference() {
   const t = await getTranslations("developers.docs");
@@ -81,7 +73,6 @@ export async function ApiReference() {
                 <th scope="col" className="px-4 py-2.5 font-medium">{t("colEndpoint")}</th>
                 <th scope="col" className="px-4 py-2.5 font-medium">{t("colWhat")}</th>
                 <th scope="col" className="px-4 py-2.5 font-medium">{t("colWho")}</th>
-                <th scope="col" className="px-4 py-2.5 font-medium">{t("colStatus")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -93,9 +84,6 @@ export async function ApiReference() {
                   </td>
                   <td className="px-4 py-2.5 align-top text-ink-2">{t(`endpoint.${e.key}`)}</td>
                   <td className="px-4 py-2.5 align-top text-ink-2">{t(`auth.${e.auth}`)}</td>
-                  <td className="px-4 py-2.5 align-top">
-                    <span className={cx("rounded-full px-2 py-0.5 text-xs font-medium", TONE[e.status])}>{t(`status.${e.status}`)}</span>
-                  </td>
                 </tr>
               ))}
             </tbody>
