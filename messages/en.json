@@ -130,7 +130,7 @@
         },
         {
           "title": "Bring a few examples",
-          "body": "Twenty to fifty is enough. Personal details are removed in your browser before anything is sent."
+          "body": "At least 20 are kept aside to test the model, and the more you add, the better it learns. Personal details are removed in your browser before anything is sent."
         },
         {
           "title": "We train it and check it",
@@ -169,7 +169,7 @@
         "body": "Tell the assistant what you need with a few examples. It turns that into a checked training job, with the quality bar and the price in plain words, before anything runs.",
         "points": [
           "Hindi, Hinglish or English",
-          "20 to 50 examples is enough",
+          "Your own examples, some kept aside for the test",
           "The bar and the price are fixed up front"
         ],
         "cta": "Explore Ekido Assistant"
@@ -248,7 +248,7 @@
       },
       {
         "q": "How much data do I need?",
-        "a": "Between 20 and 50 examples of the right answer. Some are kept aside, unseen, to test the model before you pay."
+        "a": "You need at least 20 examples of the right answer just for the test, plus more to train on: the more, the better. Training from only a few examples is on its way."
       },
       {
         "q": "Which languages?",
@@ -275,14 +275,14 @@
       "headline": "Say what you need. Get a training plan you can trust.",
       "does": [
         "Understands a job described in Hindi, Hinglish or English",
-        "Turns 20 to 50 examples into a validated training job",
+        "Turns your examples into a validated training job",
         "Proposes the quality bar and a fixed quote before anything runs",
         "Keeps some of your examples aside, unseen, to test the model"
       ],
       "today": [
         "Job specifications are validated strictly before they're accepted",
         "Five business recipes with their datasets and quality bars",
-        "A chat on this site that names the recipe for your job, running on our own server"
+        "A chat on this site that names the recipe for your job, on our own server, opened team by team"
       ],
       "next": [
         "Writing the whole job from your examples"
@@ -343,15 +343,15 @@
         "Accounts, organisations and test or live API keys",
         "The savings report endpoint",
         "Download of a model that passed its check",
-        "A finished model answering over the API, set up by our team for now"
+        "A finished model answering over the API, set up automatically one at a time"
       ],
       "next": [
-        "Every passed model served automatically"
+        "Several models answering at the same time"
       ]
     },
     "pay": {
       "name": "Ekido Pay",
-      "line": "A locked budget, payouts only for accepted work, refunds by rule. Rupees next.",
+      "line": "A locked budget, payouts only for accepted work, refunds by rule.",
       "headline": "Money moves only for work that passed.",
       "does": [
         "Locks the budget before work starts",
@@ -360,18 +360,18 @@
         "Records the terms, verdict and payout split on a public ledger"
       ],
       "today": [
+        "Rupee payments by UPI or card in test mode, with GST invoices",
         "Escrow, payouts and refunds on a public test network, with test money",
         "Anyone can re-check a payout in their own browser"
       ],
       "next": [
-        "Rupee payments by UPI or card, with GST invoices",
         "Real money only after an independent audit"
       ],
       "appLabel": "See a payout"
     },
     "devices": {
       "name": "Ekido Devices",
-      "line": "The provider kit for gaming PCs and laptops. A Windows app and Android next.",
+      "line": "The provider kit for gaming PCs and laptops. Phones are being tested; a Windows app is next.",
       "headline": "Your idle device can run a leg.",
       "does": [
         "Connects outwards only: no open ports, no remote shell",
@@ -385,7 +385,7 @@
       ],
       "next": [
         "A Windows tray app that works only when you're idle",
-        "Android phones, while they charge",
+        "Android phones for everyone; today only invited phones join",
         "Gaming cafes and colleges as partners"
       ],
       "appLabel": "Join as a device owner"
@@ -395,19 +395,19 @@
     "industries": [
       {
         "name": "Retail and D2C",
-        "line": "Product descriptions and review sentiment"
+        "line": "Product descriptions work today; review sentiment is getting better"
       },
       {
         "name": "Clinics",
-        "line": "Answer patients' questions in Hinglish"
+        "line": "Patients' questions in Hinglish: still in testing, not good enough yet"
       },
       {
         "name": "Customer support",
-        "line": "Sort tickets into the right queue"
+        "line": "Sort tickets into the right queue: close to its bar in our tests"
       },
       {
         "name": "Accounting",
-        "line": "Read invoices into clean fields, GSTIN included"
+        "line": "Read invoices into clean fields: tested on made-up invoices so far"
       }
     ],
     "roles": [
@@ -421,7 +421,7 @@
       },
       {
         "name": "Device owners",
-        "line": "Earn from a gaming PC or laptop when it's idle"
+        "line": "Earn from a gaming PC or laptop when it's idle (test money for now)"
       }
     ]
   },
@@ -452,7 +452,7 @@
         }
       ],
       "terminal": "terminal",
-      "caption": "Real endpoints of the Platform API. A finished model answers over the API once our team has switched it on."
+      "caption": "Real endpoints of the Platform API. A model that passes its test can answer over the API."
     },
     "trust": {
       "items": [
@@ -482,11 +482,11 @@
         },
         {
           "title": "Private pools for sensitive data",
-          "body": "Train only on devices you trust, or your own."
+          "body": "Planned: train only on devices you trust, or your own."
         },
         {
           "title": "Model passport",
-          "body": "A record of how your model was trained and tested, that travels with it."
+          "body": "Planned: a record of how your model was trained and tested, that travels with it."
         }
       ],
       "limit": "The honest limit: a device training your model has to read your examples while it trains. That's why jobs run only approved training code, and why private pools come before anything sensitive.",
@@ -503,7 +503,7 @@
             "One price to train a model for one job",
             "Full refund if it misses your bar",
             "Hosting billed per use, or run it yourself",
-            "Rupees by UPI or card, with GST invoices (coming)"
+            "Rupees by UPI or card, with a GST invoice (test mode for now)"
           ],
           "cta": "Watch a recorded run"
         },
@@ -544,7 +544,9 @@
             "Relay training and the quality gate",
             "Payouts and refunds by rule",
             "Five business recipes",
-            "Accounts, teams and API keys"
+            "Accounts, teams and API keys",
+            "Rupee payments in test mode, with invoices",
+            "Hosting and download"
           ]
         },
         {
@@ -552,8 +554,8 @@
           "title": "Prove the value",
           "items": [
             "Describe a job to the assistant",
-            "Rupee payments with UPI",
-            "Hosting and export",
+            "Training from only a few examples",
+            "Bulk runs on phones",
             "First small businesses"
           ]
         },
@@ -655,7 +657,7 @@
     "solutions": {
       "kicker": "Solutions",
       "title": "Built for the work small businesses do every day.",
-      "sub": "One job, one small model, trained on your own examples. These are the first jobs Ekido is built for.",
+      "sub": "One job, one small model, trained on your own examples. These are the first jobs we are building for, and each card says how far it is.",
       "byIndustry": "By industry",
       "jobsTitle": "See the jobs",
       "jobsSub": "Example inputs, written for this page, with what each model returns.",
@@ -1213,11 +1215,10 @@
       "modesTitle": "Test and live keys",
       "modesBody": "ek_test_ keys use test payments and the test network, and cost nothing. ek_live_ keys come with real payments; this build accepts test mode only.",
       "endpointsTitle": "Endpoints",
-      "endpointsLead": "Each one says honestly whether it works today. Requests and answers are JSON; personal details never travel in a URL.",
+      "endpointsLead": "All of these work today, in test mode: payments use test money. Requests and answers are JSON; personal details never travel in a URL.",
       "colEndpoint": "Endpoint",
       "colWhat": "What it does",
       "colWho": "Who can call it",
-      "colStatus": "Status",
       "endpoint": {
         "me": "Who you are, and the teams your sign-in can use (session only, not API keys)",
         "org": "Your team's name and members (works with a team API key)",
@@ -1240,13 +1241,8 @@
         "signedIn": "A signed-in person (not an API key)",
         "owner": "A signed-in team owner or admin"
       },
-      "status": {
-        "live": "Live",
-        "payments": "Needs test payments",
-        "soon": "Coming 24 Nov"
-      },
       "goldenTitle": "From examples to a quote",
-      "goldenLead": "The steps that work today with a test key. Paying and starting the job follow once test payments are switched on.",
+      "goldenLead": "Three calls take you to a price. A team owner or admin then pays with test money on the site, and training starts.",
       "predictTitle": "Calling your model",
       "predictLead": "Once your model passes its test, this is all it takes. Your text is never logged.",
       "errorsBody": "Errors come back as JSON with an error code and a detail sentence you can show to a person. 401 means sign in or send a key; 404 means not found, or not yours; 422 lists what to fix; 429 means slow down."
