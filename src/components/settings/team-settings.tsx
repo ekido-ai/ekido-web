@@ -11,6 +11,7 @@ import { ApiKeyList } from "@/components/platform/api-key-list";
 import { MemberList } from "@/components/platform/member-list";
 import { RetryNotice } from "@/components/platform/retry-notice";
 import { buttonStyles } from "@/components/ui/button-styles";
+import { YourData } from "@/components/settings/your-data";
 import { Panel } from "@/components/ui/panel";
 import { ErrorState, SkeletonLines } from "@/components/ui/states";
 import {
@@ -34,7 +35,7 @@ type InviteNote =
   | { kind: "wait"; email: string; role: Role; until: number }
   | { kind: "error"; text: string };
 
-type Load = { kind: "loading" } | { kind: "signed-out" } | { kind: "error"; message: string } | { kind: "ready"; me: Me };
+type Load = { kind: "loading" } | { kind: "signed-out" } | { kind: "deleted" } | { kind: "error"; message: string } | { kind: "ready"; me: Me };
 
 /** Ticket C5: the signed-in person's team, members and API keys, all through the Platform API. */
 export function TeamSettings() {
@@ -55,6 +56,7 @@ export function TeamSettings() {
 
   if (load.kind === "loading") return <Panel><div className="p-6"><SkeletonLines lines={4} /></div></Panel>;
   if (load.kind === "error") return <ErrorState title={t("loadFailed")} detail={load.message} onRetry={refresh} />;
+  if (load.kind === "deleted") return <Panel title={t("data.goneTitle")}><p className="text-sm text-ink-2" role="status">{t("data.gone")}</p></Panel>;
   if (load.kind === "signed-out")
     return (
       <Panel title={t("signInFirstTitle")} subtitle={t("signInFirst")}>
@@ -75,6 +77,7 @@ export function TeamSettings() {
         </Button>
       </div>
       {org ? <TeamPanels orgId={org.org_id} role={org.role} myUserId={me.user_id} /> : <CreateTeam onCreated={refresh} />}
+      <YourData email={me.email ?? ""} onDeleted={() => setLoad({ kind: "deleted" })} />
     </div>
   );
 }

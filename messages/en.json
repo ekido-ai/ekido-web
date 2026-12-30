@@ -1057,7 +1057,24 @@
     "cancelInvite": "Cancel invite",
     "waitTitle": "A short pause for {email}",
     "sendAgain": "Send the invite again",
-    "waitDetail": "They have had a few emails from us in the last hour, so we are pausing for a bit to keep their inbox calm. Your earlier invite still works until it expires."
+    "waitDetail": "They have had a few emails from us in the last hour, so we are pausing for a bit to keep their inbox calm. Your earlier invite still works until it expires.",
+    "data": {
+      "title": "Your data",
+      "lead": "What we hold about you, and how to remove it.",
+      "copyLead": "A ZIP file with your profile, email, teams and roles, the API keys you made (never the keys themselves), your consents and your job numbers.",
+      "copy": "Download my data",
+      "deleteTitle": "Delete my account",
+      "goesNow": "At once: your name, email, sign-ins and team memberships. A team with nobody else in it goes too, with its API keys and models.",
+      "goesLater": "Within 30 days: that team's uploaded files, checkpoints and trained models.",
+      "stays": "Kept, because the law asks for it: payment and invoice records. Records on the blockchain are only fingerprints and can't be removed.",
+      "delete": "Delete my account",
+      "typeEmail": "This can't be undone. Type {email} to confirm",
+      "deleteForGood": "Delete for good",
+      "deleting": "Deleting…",
+      "keep": "Keep my account",
+      "goneTitle": "Your account is deleted",
+      "gone": "You are signed out everywhere. Any files of a team you were alone in will be gone within 30 days."
+    }
   },
   "admin": {
     "title": "Admin",
@@ -1449,7 +1466,8 @@
     "percent": "{n}% trained",
     "startingNow": "A device has been chosen and is loading your model. Training starts in a moment.",
     "usualShort": "Short answers: usually 2 to 10 minutes.",
-    "usualLong": "This model writes text: it can take 30 minutes or more."
+    "usualLong": "This model writes text: it can take 30 minutes or more.",
+    "invoice": "Download invoice"
   },
   "demo": {
     "settlement": {

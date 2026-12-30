@@ -115,6 +115,8 @@ export const train = {
 };
 
 export const downloadUrl = (modelId: string) => `${apiBase()}/models/${id(modelId)}/download`;
+/** The GST invoice (PDF) of a paid order. */
+export const invoiceUrl = (orgId: string, orderId: string) => `${apiBase()}/orgs/${id(orgId)}/invoices/${id(orderId)}`;
 export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** RFC 4180 CSV: quoted fields, doubled quotes, commas and newlines inside quotes. Returns rows of cells. */
