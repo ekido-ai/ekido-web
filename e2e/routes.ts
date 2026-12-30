@@ -10,6 +10,7 @@ export const ROUTES: string[] = [
   "/bulk",
   "/chain",
   "/dashboard",
+  "/deletion-status",
   "/developers",
   "/earnings",
   "/help",

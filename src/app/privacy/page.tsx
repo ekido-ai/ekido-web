@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { Contact, Doc, Section } from "@/components/legal/doc";
@@ -17,6 +18,7 @@ const tags = {
   b: (c: React.ReactNode) => <strong>{c}</strong>,
   code: (c: React.ReactNode) => <code>{c}</code>,
   contact: () => <Contact />,
+  deletionStatus: (c: React.ReactNode) => <Link href="/deletion-status">{c}</Link>,
 };
 
 export default function PrivacyPage() {

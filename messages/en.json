@@ -1076,7 +1076,13 @@
       "deleting": "Deleting…",
       "keep": "Keep my account",
       "goneTitle": "Your account is deleted",
-      "gone": "You are signed out everywhere. Any files of a team you were alone in will be gone within 30 days."
+      "gone": "You are signed out everywhere. Any files of a team you were alone in will be gone within 30 days.",
+      "receiptTitle": "Save your deletion receipt",
+      "receiptLead": "This is the only time this code will be shown. We can't send it again. Keep it somewhere safe if you want to check later whether the deletion finished.",
+      "receiptCodeLabel": "Receipt code",
+      "copyFailed": "Couldn't copy automatically. Select the code and copy it.",
+      "checkStatus": "Check deletion status",
+      "leave": "I've saved it, leave this page"
     }
   },
   "admin": {
@@ -3288,7 +3294,7 @@
       },
       "rights": {
         "title": "Your rights under Indian law",
-        "body": "India's Digital Personal Data Protection Act, 2023 gives you the right to know what personal data we hold about you, to have it corrected or erased, and to have a complaint heard. Ask us at <contact></contact> and we'll answer. When business accounts launch, these requests will also be available from your account, and erasing a job will destroy the key that its stored data is encrypted with."
+        "body": "India's Digital Personal Data Protection Act, 2023 gives you the right to know what personal data we hold about you, to have it corrected or erased, and to have a complaint heard. Ask us at <contact></contact> and we'll answer. When business accounts launch, these requests will also be available from your account, and erasing a job will destroy the key that its stored data is encrypted with. If you deleted your account and saved your one-time receipt code, you can <deletionStatus>check whether the deletion finished</deletionStatus>."
       },
       "retention": {
         "title": "How long we keep things",
@@ -3692,5 +3698,40 @@
       "TOO_MANY_SEEDS": "Ekido writes more examples from at most 100 training rows. With this many, train on your own rows.",
       "RATE_LIMITED": "Too many requests right now. Wait a moment and try again."
     }
+  },
+  "deletionStatus": {
+    "title": "Deletion status",
+    "metaDescription": "Check whether an account deletion has finished using your one-time receipt code.",
+    "lead": "Enter the one-time receipt code you received when you deleted your account. You don't need to sign in.",
+    "fieldLabel": "Receipt code",
+    "fieldHint": "Spaces and hyphens don't matter. This code is never saved in your browser.",
+    "check": "Check status",
+    "checking": "Checking…",
+    "empty": "Enter your receipt code first.",
+    "requestedOn": "Requested on {date}.",
+    "completedOn": "Finished on {date}.",
+    "statuses": {
+      "scheduled": {
+        "title": "Deletion is in progress",
+        "body": "Your account is already erased. Any leftover files are being removed."
+      },
+      "done": {
+        "title": "Deletion is finished",
+        "body": "Your account and its files have been removed. Copies in our nightly backups are gone after about 30 days. Payment and invoice records stay where the law requires, and records on the blockchain can't be removed."
+      },
+      "needs_attention": {
+        "title": "This is taking longer than it should",
+        "body": "Your account is already erased. We keep trying to remove the leftover files."
+      }
+    },
+    "notFoundTitle": "We couldn't find that code",
+    "notFoundDetail": "The code is wrong, or more than 90 days have passed since the deletion finished.",
+    "rateLimitedTitle": "Too many checks",
+    "rateLimitedDetail": "Please wait a few minutes and try again.",
+    "rateLimitedMinutes": "Please wait about {minutes, plural, one {1 minute} other {# minutes}} and try again.",
+    "offlineTitle": "Can't reach Ekido",
+    "offlineDetail": "Check your internet connection and try again.",
+    "errorTitle": "Couldn't check the status",
+    "errorDetail": "Something went wrong on our side. Please try again."
   }
 }
