@@ -17,7 +17,7 @@ import { QuoteCard } from "@/components/platform/quote-card";
 import { hasAccountHint } from "@/lib/platform/account-hint";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { parseCsv, rowsForRecipe, train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
-import { examples, MAX_SEED_ROWS, MIN_TEST_ROWS, type ExampleSetSummary } from "@/lib/platform/examples";
+import { examples, fewExamplesLimits, type ExampleSetSummary } from "@/lib/platform/examples";
 import { checkTime } from "@/lib/platform/check-time";
 import { checkRows, PROBLEMS_SHOWN, type Problem } from "@/lib/platform/check-rows";
 import { loadPiiStripper, stripRows, type PiiKind, type Removal } from "@/lib/pii/strip";
@@ -234,9 +234,13 @@ export function TrainFlow() {
     }
   }
 
-  const tooManyForFew = Boolean(recipe?.few_examples && useFewExamples && rows && rows.train.length > MAX_SEED_ROWS);
+  const limits = fewExamplesLimits(recipe?.few_examples_limits);
+  const fewActive = Boolean(recipe?.few_examples && useFewExamples);
+  const tooFewForFew = Boolean(fewActive && rows && rows.train.length < limits.min_train_rows);
+  const tooManyForFew = Boolean(fewActive && rows && rows.train.length > limits.max_train_rows);
+  const tooFewTestForFew = Boolean(fewActive && rows && rows.test.length < limits.min_test_rows);
 
-  const uploadRows = !rows || tooManyForFew
+  const uploadRows = !rows || tooFewForFew || tooManyForFew || tooFewTestForFew
     ? null
     : keepOriginal
       ? rows
@@ -245,7 +249,8 @@ export function TrainFlow() {
         : stripResult.rows;
 
   const quoteErrorMessage = (e: unknown): string => {
-    if (e instanceof PlatformError && e.code === "TOO_MANY_SEEDS") return t("tooManySeeds", { max: MAX_SEED_ROWS });
+    if (e instanceof PlatformError && e.code === "TOO_FEW_SEEDS") return t("tooFewSeeds", { min: limits.min_train_rows });
+    if (e instanceof PlatformError && e.code === "TOO_MANY_SEEDS") return t("tooManySeeds", { max: limits.max_train_rows });
     if (e instanceof PlatformError && e.code === "FEW_EXAMPLES_UNAVAILABLE") return t("fewExamplesUnavailable");
     return (e as Error).message;
   };
@@ -553,7 +558,7 @@ export function TrainFlow() {
                         {t("onlyFewExamples")}
                       </label>
                       <p id={`${choiceId}-few-hint`} className="text-sm text-ink-2">
-                        {t("onlyFewExamplesHint", { max: MAX_SEED_ROWS, minTest: MIN_TEST_ROWS })}
+                        {t("onlyFewExamplesHint", { min: limits.min_train_rows, max: limits.max_train_rows, minTest: limits.min_test_rows })}
                       </p>
                     </div>
                   </div>
@@ -585,9 +590,19 @@ export function TrainFlow() {
             {rows && file && (
               <div className="space-y-3">
                 <p className="text-sm text-ink">{t("rowsRead", { file: file.name, train: rows.train.length, test: rows.test.length })}</p>
+                {tooFewForFew && (
+                  <p role="alert" className="rounded-lg border border-danger bg-surface-2 p-3 text-sm text-ink">
+                    {t("tooFewForFew", { count: rows.train.length, min: limits.min_train_rows })}
+                  </p>
+                )}
                 {tooManyForFew && (
                   <p role="alert" className="rounded-lg border border-danger bg-surface-2 p-3 text-sm text-ink">
-                    {t("tooManyForFew", { count: rows.train.length, max: MAX_SEED_ROWS })}
+                    {t("tooManyForFew", { count: rows.train.length, max: limits.max_train_rows })}
+                  </p>
+                )}
+                {tooFewTestForFew && (
+                  <p role="alert" className="rounded-lg border border-danger bg-surface-2 p-3 text-sm text-ink">
+                    {t("tooFewTestForFew", { count: rows.test.length, minTest: limits.min_test_rows })}
                   </p>
                 )}
                 {stripping && <p role="status" className="text-sm text-ink-2">{t("piiChecking")}</p>}

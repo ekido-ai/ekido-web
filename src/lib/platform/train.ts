@@ -18,6 +18,12 @@ export type Recipe = {
   quality_terms: string;
   /** True when Ekido can write more examples from a few. Absent from an older Platform. */
   few_examples?: boolean;
+  /** Row limits sent when few_examples is true. Absent from an older Platform. */
+  few_examples_limits?: {
+    min_train_rows: number;
+    max_train_rows: number;
+    min_test_rows: number;
+  };
 };
 export type Dataset = { dataset_id: string; recipe_id: string; sha256: string; bytes: number; train_rows: number; test_rows: number };
 export type Quote = {

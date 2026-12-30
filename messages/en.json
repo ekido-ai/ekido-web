@@ -1536,7 +1536,9 @@
     "enoughExamples": "I have enough examples",
     "enoughExamplesHint": "Train using only the examples in your file.",
     "onlyFewExamples": "I only have a few",
-    "onlyFewExamplesHint": "Ekido writes more examples from yours (up to {max} training examples, usually 30 to {max}, and at least {minTest} test examples). You check 20 random written examples before training starts. Your test examples are never used for writing new ones.",
+    "onlyFewExamplesHint": "Ekido writes more examples from yours ({min} to {max} training examples, and at least {minTest} test examples). You check 20 random written examples before training starts. Your test examples are never used for writing new ones.",
+    "tooFewForFew": "This file has {count} training examples. Written examples need at least {min}. Add more training examples, or choose \"I have enough examples\" to train on your own rows.",
+    "tooFewTestForFew": "This file has {count} test examples. Written examples need at least {minTest}. Add more test examples to ask for them.",
     "tooManyForFew": "This file has {count} training examples. Written examples work with at most {max}. Choose \"I have enough examples\" to train on your own rows, or upload a smaller file.",
     "writtenExamples": "Written examples",
     "writtenExamplesCount": "Written examples ({n})",
@@ -1549,6 +1551,7 @@
     "generatingSetLead": "Open it to see where it stands, or close this page and come back later.",
     "openSet": "Open",
     "fewExamplesUnavailable": "Ekido can't write more examples for this task yet.",
+    "tooFewSeeds": "Ekido writes more examples from at least {min} training rows. Add more examples to ask for them.",
     "tooManySeeds": "Ekido writes more examples from at most {max} training rows. With this many, train on your own rows."
   },
   "prepare": {
@@ -3626,9 +3629,21 @@
       "REVIEW": "Look at these 20 random written examples. Mark any that look wrong, then approve to start training or reject for a full refund. The final check decides if your model passes, and a miss is refunded.",
       "APPROVED": "These written examples are approved, and training still needs to start. Press Start training to try again.",
       "TRAINING": "Your model is training on your examples and the kept written examples. The final check decides if it passes, and a miss is refunded.",
-      "REJECTED": "You rejected these written examples. Everything you paid is refunded in full.",
-      "FAILED": "Writing the examples did not finish. Everything you paid is refunded in full."
+      "REJECTED": "You rejected these written examples.",
+      "FAILED": "Writing the examples did not finish."
     },
+    "refund": {
+      "refunded": "{amount} has been refunded. It is back at your payment method's bank or on its way there.",
+      "pending": "Your refund of {amount} is still going through. We are on it.",
+      "pendingNoAmount": "Your refund is still going through. We are on it.",
+      "retryManage": "Your refund of {amount} hasn't gone through yet. Press Retry refund to ask again.",
+      "retryManageNoAmount": "Your refund hasn't gone through yet. Press Retry refund to ask again.",
+      "retryMember": "Your refund of {amount} hasn't gone through yet. A team owner or admin can ask again.",
+      "retryMemberNoAmount": "Your refund hasn't gone through yet. A team owner or admin can ask again.",
+      "retryAuto": "Your refund of {amount} hasn't gone through yet. We are on it and will try again automatically.",
+      "retryAutoNoAmount": "Your refund hasn't gone through yet. We are on it and will try again automatically."
+    },
+    "refundStatusUnavailable": "Couldn't check the refund status right now. Refresh the page to see it.",
     "generatedCount": "{n} written examples ready",
     "markedCount": "{bad} of {total} marked bad",
     "listLabel": "Sample of written examples",
@@ -3637,6 +3652,8 @@
     "savedRemovedNote": "Removed earlier",
     "markBad": "Mark as bad",
     "undoBad": "Undo",
+    "putBack": "Put back",
+    "puttingBack": "Putting back…",
     "suggestRewriteTitle": "More than 25% of these look bad",
     "suggestRewriteBody": "You can ask Ekido to write them again once, or reject this set for a full refund. You can still approve if you want to train with the remaining examples.",
     "suggestRewriteUsedBody": "You have already used your one chance to write them again. You can reject this set for a full refund, or approve to train with the remaining examples.",
@@ -3667,6 +3684,7 @@
       "PAYMENTS_UNAVAILABLE": "Payments aren't set up on this server yet.",
       "GATEWAY_UNREACHABLE": "Couldn't reach the payment provider for the refund. Try again in a minute.",
       "FEW_EXAMPLES_UNAVAILABLE": "Ekido can't write more examples for this task yet.",
+      "TOO_FEW_SEEDS": "Ekido writes more examples from at least 30 training rows. Add more examples to ask for them.",
       "TOO_MANY_SEEDS": "Ekido writes more examples from at most 100 training rows. With this many, train on your own rows.",
       "RATE_LIMITED": "Too many requests right now. Wait a moment and try again."
     }
