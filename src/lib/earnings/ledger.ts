@@ -43,7 +43,7 @@ export interface SettlementRow {
 export type CoverageReasonKey = "noPaging" | "maxPages" | "pageFailed" | "jobsCap";
 
 export interface Coverage {
-  /** True only when the server told us there is nothing more, by a short page or an empty cursor. */
+  /** A short page, including an empty one, confirms the end of the list. */
   complete: boolean;
   /** Plain words for the screen when complete is false. */
   reason: string | null;
@@ -101,16 +101,12 @@ export function parseRow(raw: unknown): SettlementRow | null {
   };
 }
 
-/** Accepts a bare array or {items|settlements, next_cursor|next_offset|has_more|total}. */
-export function parsePage(body: unknown): { rows: SettlementRow[]; next: string | null; hasMore: boolean | null; total: number | null } {
+export function parsePage(body: unknown): { rows: SettlementRow[]; valid: boolean } {
   const obj = body && typeof body === "object" && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
-  const list = Array.isArray(body) ? body : Array.isArray(obj?.items) ? obj.items : Array.isArray(obj?.settlements) ? obj.settlements : [];
-  const rows = (list as unknown[]).map(parseRow).filter((r): r is SettlementRow => r !== null);
-  const nextRaw = obj?.next_cursor ?? obj?.next_offset ?? obj?.next ?? null;
-  const next = nextRaw === null || nextRaw === undefined || nextRaw === "" ? null : String(nextRaw);
-  const hasMore = typeof obj?.has_more === "boolean" ? obj.has_more : null;
-  const total = typeof obj?.total === "number" ? obj.total : null;
-  return { rows, next, hasMore, total };
+  const list = Array.isArray(body) ? body : Array.isArray(obj?.items) ? obj.items : obj?.settlements;
+  if (!Array.isArray(list)) return { rows: [], valid: false };
+  const rows = list.map(parseRow).filter((r): r is SettlementRow => r !== null);
+  return { rows, valid: rows.length === list.length };
 }
 
 export function stageOf(row: SettlementRow): Stage {
@@ -193,7 +189,8 @@ type Fetcher = (path: string) => Promise<{ status: number; body: unknown }>;
  * server said so.
  */
 export async function loadLedger(get: Fetcher): Promise<Ledger> {
-  const first = await get(`/settlements?limit=${PAGE_SIZE}&offset=0`);
+  const path = `/settlements?limit=${PAGE_SIZE}`;
+  const first = await get(path);
   if (first.status === 404) return loadViaJobs(get);
   if (first.status >= 400) throw new Error(`HTTP ${first.status} from /settlements`);
 
@@ -201,27 +198,22 @@ export async function loadLedger(get: Fetcher): Promise<Ledger> {
   const seen = new Set<string>();
   let page = parsePage(first.body);
   let pages = 1;
-  let offset = 0;
   for (;;) {
-    let fresh = 0;
+    let repeated = false;
     for (const r of page.rows) {
-      if (seen.has(r.job_id)) continue;
+      if (seen.has(r.job_id)) {
+        repeated = true;
+        continue;
+      }
       seen.add(r.job_id);
       rows.push(r);
-      fresh += 1;
     }
-    const total = page.total;
-    const done =
-      page.hasMore === false ||
-      (total !== null && rows.length >= total) ||
-      (page.hasMore === null && page.next === null && page.rows.length < PAGE_SIZE);
-    if (done) return { rows, coverage: { complete: true, reason: null, pages, route: "/settlements" } };
-    if (page.rows.length > 0 && fresh === 0) {
+    if (repeated || !page.valid) {
       return {
         rows,
         coverage: {
           complete: false,
-          reason: `The coordinator sent the same ${rows.length} rows again, so it doesn't page. Older settlements may be missing.`,
+          reason: `The coordinator sent repeated or invalid data. Showing ${rows.length} settlements. Some may be missing.`,
           reasonKey: "noPaging",
           reasonValues: { count: rows.length },
           pages,
@@ -229,12 +221,15 @@ export async function loadLedger(get: Fetcher): Promise<Ledger> {
         },
       };
     }
+    if (page.rows.length < PAGE_SIZE) {
+      return { rows, coverage: { complete: true, reason: null, pages, route: "/settlements" } };
+    }
     if (pages >= MAX_PAGES) {
       return {
         rows,
         coverage: {
           complete: false,
-          reason: `Stopped after ${rows.length} rows (${MAX_PAGES} pages). Older settlements are not shown.`,
+          reason: `Reached the limit of ${MAX_PAGES} pages (${rows.length} settlements). Older settlements may be missing.`,
           reasonKey: "maxPages",
           reasonValues: { count: rows.length, pages: MAX_PAGES },
           pages,
@@ -242,11 +237,8 @@ export async function loadLedger(get: Fetcher): Promise<Ledger> {
         },
       };
     }
-    offset += page.rows.length;
-    const path = page.next !== null && !/^\d+$/.test(page.next)
-      ? `/settlements?limit=${PAGE_SIZE}&cursor=${encodeURIComponent(page.next)}`
-      : `/settlements?limit=${PAGE_SIZE}&offset=${page.next ?? offset}`;
-    const res = await get(path);
+    const cursor = page.rows[page.rows.length - 1].job_id;
+    const res = await get(`${path}&before_job_id=${encodeURIComponent(cursor)}`);
     if (res.status >= 400) {
       return {
         rows,

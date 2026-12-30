@@ -14,53 +14,75 @@ function row(i: number, over: Partial<SettlementRow> = {}): Record<string, unkno
   };
 }
 
-/** A fake /settlements that pages by offset, like Piyush's default-50 route. */
-function pagedServer(n: number, mode: "offset" | "ignores" | "cursor" = "offset") {
-  const all = Array.from({ length: n }, (_, i) => row(i));
+/** All timestamps tie, so list_settlements orders by descending job ID. */
+function pagedServer(n: number) {
+  const all = Array.from({ length: n }, (_, i) => row(n - i, {
+    job_id: `job /&+#${String(n - i).padStart(4, "0")}`,
+    created_at: "2026-01-01T00:00:00Z",
+  }));
   const calls: string[] = [];
   const get = async (path: string) => {
     calls.push(path);
-    const u = new URL(path, "http://x");
-    const limit = Number(u.searchParams.get("limit") ?? 50);
-    if (mode === "ignores") return { status: 200, body: all.slice(0, limit) };
-    if (mode === "cursor") {
-      const at = Number(u.searchParams.get("cursor")?.replace("c", "") ?? 0);
-      const items = all.slice(at, at + limit);
-      return { status: 200, body: { items, next_cursor: at + limit < n ? `c${at + limit}` : null } };
-    }
-    const offset = Number(u.searchParams.get("offset") ?? 0);
-    return { status: 200, body: all.slice(offset, offset + limit) };
+    const { searchParams } = new URL(path, "http://x");
+    const limit = Math.min(200, Math.max(1, Number(searchParams.get("limit") ?? 50)));
+    const cursor = searchParams.get("before_job_id");
+    const start = cursor === null ? 0 : all.findIndex((r) => r.job_id === cursor) + 1;
+    if (cursor !== null && !start) return { status: 404, body: { detail: "settlement cursor not found" } };
+    return { status: 200, body: all.slice(start, start + limit) };
   };
-  return { get, calls };
+  return { get, calls, all };
 }
 
 describe("loadLedger", () => {
-  it("reads past the default 50 rows until a short page", async () => {
-    const s = pagedServer(123);
-    const l = await loadLedger(s.get);
-    expect(l.rows).toHaveLength(123);
-    expect(l.coverage).toMatchObject({ complete: true, pages: 3, route: "/settlements" });
+  it.each([0, 50, 51, 120])("reads all %i settlements in order", async (count) => {
+    const server = pagedServer(count);
+    const ledger = await loadLedger(server.get);
+    const ids = server.all.map((r) => String(r.job_id));
+    expect(ledger.rows.map((r) => r.job_id)).toEqual(ids);
+    const pages = Math.floor(count / 50) + 1;
+    expect(ledger.coverage).toMatchObject({ complete: true, pages, route: "/settlements" });
+    expect(server.calls).toEqual(Array.from({ length: pages }, (_, i) =>
+      "/settlements?limit=50" + (i ? `&before_job_id=${encodeURIComponent(ids[i * 50 - 1])}` : ""),
+    ));
   });
 
-  it("follows a cursor when the server sends one", async () => {
-    const s = pagedServer(120, "cursor");
-    const l = await loadLedger(s.get);
-    expect(l.rows).toHaveLength(120);
-    expect(l.coverage.complete).toBe(true);
-    expect(s.calls[1]).toContain("cursor=c50");
+  it("stops when the server repeats the first page", async () => {
+    const first = pagedServer(50).all;
+    const l = await loadLedger(async () => ({ status: 200, body: first }));
+    expect(l.rows).toHaveLength(50);
+    expect(l.coverage).toMatchObject({ complete: false, pages: 2, reasonKey: "noPaging" });
   });
 
-  it("says the history is limited when the server ignores paging", async () => {
-    const l = await loadLedger(pagedServer(200, "ignores").get);
-    expect(l.rows).toHaveLength(PAGE_SIZE);
-    expect(l.coverage.complete).toBe(false);
-    expect(l.coverage.reason).toMatch(/doesn't page/);
+  it("counts a repeated row only once even on a short page", async () => {
+    const l = await loadLedger(async () => ({ status: 200, body: [row(1), row(1), row(2)] }));
+    expect(l.rows.map((r) => r.job_id)).toEqual(["job-0001", "job-0002"]);
+    expect(l.coverage).toMatchObject({ complete: false, pages: 1, reasonKey: "noPaging" });
   });
 
-  it("stops at the page cap and says so", async () => {
-    const l = await loadLedger(pagedServer(PAGE_SIZE * MAX_PAGES + 10).get);
+  it("stops at the page limit when every page is full and new", async () => {
+    let calls = 0;
+    const l = await loadLedger(async () => {
+      if (++calls > MAX_PAGES) throw new Error("Exceeded the page limit");
+      return { status: 200, body: Array.from({ length: PAGE_SIZE }, (_, i) => row(calls * PAGE_SIZE + i)) };
+    });
     expect(l.rows).toHaveLength(PAGE_SIZE * MAX_PAGES);
-    expect(l.coverage.complete).toBe(false);
+    expect(l.coverage).toMatchObject({ complete: false, pages: MAX_PAGES, reasonKey: "maxPages" });
+    expect(l.coverage.reason).toContain(`${MAX_PAGES} pages`);
+  });
+
+  it("keeps the first page when its last job disappears before page two", async () => {
+    const server = pagedServer(51);
+    const l = await loadLedger(async (path) => {
+      if (server.calls.length === 1) server.all.splice(49, 1);
+      return server.get(path);
+    });
+    expect(server.calls).toHaveLength(2);
+    expect(l.rows).toHaveLength(50);
+    expect(l.coverage).toMatchObject({
+      complete: false, pages: 1, route: "/settlements", reasonKey: "pageFailed",
+      reasonValues: { page: 2, status: 404, count: 50 },
+    });
+    expect(l.coverage.reason).toContain("404");
   });
 
   it("falls back to /jobs when there is no /settlements route", async () => {
@@ -73,12 +95,6 @@ describe("loadLedger", () => {
     const l = await loadLedger(get);
     expect(l.rows.map((r) => r.job_id)).toEqual(["j1"]);
     expect(l.coverage).toMatchObject({ complete: true, route: "/jobs" });
-  });
-
-  it("an empty coordinator is complete and empty", async () => {
-    const l = await loadLedger(pagedServer(0).get);
-    expect(l.rows).toEqual([]);
-    expect(l.coverage.complete).toBe(true);
   });
 });
 
