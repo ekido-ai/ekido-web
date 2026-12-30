@@ -1127,7 +1127,18 @@
       "name": "Name",
       "members": "Members",
       "keys": "Active keys",
-      "created": "Created"
+      "created": "Created",
+      "lead": "The assistant is off for a team until you turn it on here. Every change is in the audit log.",
+      "assistant": "Assistant",
+      "on": "On",
+      "off": "Off",
+      "turnOn": "Turn on",
+      "turnOff": "Turn off",
+      "turnOnFor": "Turn on the assistant for {team}",
+      "turnOffFor": "Turn off the assistant for {team}",
+      "assistantNowOn": "The assistant is on for {team}.",
+      "assistantNowOff": "The assistant is off for {team}.",
+      "assistantFailed": "Couldn't load who has the assistant. Refresh to try again."
     },
     "providers": {
       "title": "Providers",

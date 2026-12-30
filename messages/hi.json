@@ -1127,7 +1127,18 @@
       "name": "Name",
       "members": "Members",
       "keys": "Active keys",
-      "created": "Created"
+      "created": "Created",
+      "lead": "जब तक आप यहाँ चालू न करें, टीम के लिए असिस्टेंट बंद रहता है। हर बदलाव ऑडिट लॉग में दर्ज होता है।",
+      "assistant": "असिस्टेंट",
+      "on": "चालू",
+      "off": "बंद",
+      "turnOn": "चालू करें",
+      "turnOff": "बंद करें",
+      "turnOnFor": "{team} के लिए असिस्टेंट चालू करें",
+      "turnOffFor": "{team} के लिए असिस्टेंट बंद करें",
+      "assistantNowOn": "{team} के लिए असिस्टेंट चालू है।",
+      "assistantNowOff": "{team} के लिए असिस्टेंट बंद है।",
+      "assistantFailed": "किसके पास असिस्टेंट है, यह लोड नहीं हुआ। फिर से रिफ़्रेश करें।"
     },
     "providers": {
       "title": "Providers",
