@@ -12,6 +12,8 @@ const SETTLED_STATES = new Set(["COMPLETED", "SETTLED", "DISPUTED"]);
 export interface RealSnapshot extends LiveSnapshot {
   /** The CPU fallback is running, so none of this is the real model. */
   synthetic: boolean;
+  /** The coordinator answered, and there is no job this visitor may see. */
+  noJobs: boolean;
 }
 
 type Listener = () => void;
@@ -61,7 +63,7 @@ export class RealLiveSource {
 
   constructor(baseUrl: string) {
     this.base = baseUrl.replace(/\/$/, "");
-    this.snap = { state: emptyState, connection: "idle", failures: 0, lastMessageAt: null, hello: null, error: null, url: this.base, synthetic: false };
+    this.snap = { state: emptyState, connection: "idle", failures: 0, lastMessageAt: null, hello: null, error: null, url: this.base, synthetic: false, noJobs: false };
     this.initial = this.snap;
   }
 
@@ -170,7 +172,7 @@ export class RealLiveSource {
       // Holding on would wait forever for that job's socket and map its old events onto the new providers.
       else if (!newest && this.jobId) this.forget();
       this.polledOk = true;
-      this.set({ failures: 0, error: null, connection: this.connectionNow(0), lastMessageAt: Date.now(), hello: { kind: "hello", server: "coordinator", provenance: "live" } });
+      this.set({ noJobs: newest === null, failures: 0, error: null, connection: this.connectionNow(0), lastMessageAt: Date.now(), hello: { kind: "hello", server: "coordinator", provenance: "live" } });
       this.scheduleRebuild();
       await this.refreshSettlement();
     } catch (error) {
@@ -264,6 +266,8 @@ export class RealLiveSource {
     const id = encodeURIComponent(jobId);
     const [preview, job] = await Promise.all([this.json<Omit<SettlementPreview, "budget">>(`/jobs/${id}/settlement-preview`), this.json<{ budget_usdc: string }>(`/jobs/${id}`)]);
     if (!this.running || this.jobId !== jobId) return;
+    // A rupee job's split is the Platform's; the coordinator has no sums to show for it.
+    if (preview.refund === null) return;
     this.preview = { ...preview, budget: job.budget_usdc };
     this.scheduleRebuild();
   }

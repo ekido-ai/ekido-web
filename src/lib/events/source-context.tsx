@@ -61,6 +61,8 @@ export function EventSourceProvider({ children }: { children: React.ReactNode })
   const [live] = useState(() => new RealLiveSource(config.coordinatorUrl));
   const [mode, setModeState] = useState<SourceMode>(config.defaultSource);
   const autoplaySpeed = useRef(0);
+  // Whether the visitor (or the link they followed) picked live or recorded. Until then we may pick for them.
+  const chosen = useRef(false);
   // Only the job screens read the coordinator; other pages make no job or provider calls (ekido-ai/ekido-internal#93).
   const path = usePathname();
   const onJobScreen = showsJob(path);
@@ -69,6 +71,7 @@ export function EventSourceProvider({ children }: { children: React.ReactNode })
   // `?at=<seconds>` opens the replay at that moment: for rehearsals and screenshots.
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
+    chosen.current = query.has("source") || query.has("job") || query.has("at") || readStoredMode() !== null;
     const job = query.get("job");
     if (job && /^[a-f0-9-]{36}$/.test(job)) live.selectJob(job);
     if (query.get("source") === "live") {
@@ -113,9 +116,24 @@ export function EventSourceProvider({ children }: { children: React.ReactNode })
     };
   }, [mode, live, player, onJobScreen]);
 
+  // Nobody's live job is public, so these screens would be empty. Show the finished recorded run instead (its badge says
+  // "recorded"). Not stored: a live job is shown again on the next visit. A customer's own job page always stays live.
+  useEffect(() => {
+    if (mode !== "live" || !onJobScreen || path.startsWith("/jobs/")) return;
+    const stopListening = live.subscribe(() => {
+      if (chosen.current || !live.getSnapshot().noJobs) return;
+      player.seek(player.durationMs);
+      setModeState("replay");
+    });
+    return () => {
+      stopListening();
+    };
+  }, [mode, live, player, onJobScreen, path]);
+
   useEffect(() => () => player.pause(), [player]);
 
   const setMode = useCallback((m: SourceMode) => {
+    chosen.current = true;
     setModeState(m);
     try {
       localStorage.setItem(STORAGE_KEY, m);

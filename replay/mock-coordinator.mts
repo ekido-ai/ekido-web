@@ -383,6 +383,9 @@ const server = createServer(async (req, res) => {
     if (url.pathname.startsWith("/v1/admin/") && req.method === "GET") {
       const now = new Date().toISOString();
       const fixtures: Record<string, unknown> = {
+        // Already opened with a passkey, so the page inside renders.
+        "/v1/admin/lock": { state: "open", email: "demo@example.com", passkeys: [] },
+        "/v1/admin/overview": { people: 1, teams: 1, teams_paused: 0, orders: {}, bulk_runs_active: 0, paused: [], refused_today: 0 },
         "/v1/admin/orgs": [{ org_id: "org-demo", name: "Sharma Electronics", members: 2, active_keys: 1, created_at: now }],
         "/v1/admin/jobs": [{ job_id: "00000000-0000-4000-8000-000000000001", state: "RUNNING", budget_usdc: "12.5", created_at: now }],
         "/v1/admin/providers": [],

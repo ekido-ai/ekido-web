@@ -49,12 +49,14 @@ describe("RealLiveSource after a coordinator restart", () => {
     // Following the job, but its socket never opened: the polls answer, so the page is live without it.
     expect(source.getSnapshot().connection).toBe("live");
     expect(source.getSnapshot().state.jobState).toBe("RUNNING");
+    expect(source.getSnapshot().noJobs).toBe(false);
 
     jobs = []; // restarted, empty database
     await vi.advanceTimersByTimeAsync(3500);
     expect(source.getSnapshot().connection).toBe("live");
     // Only the new provider list is left: no job, nothing from the old run.
     expect(source.getSnapshot().state.jobId).toBeNull();
+    expect(source.getSnapshot().noJobs).toBe(true); // the screens then show the recorded run
     expect(source.getSnapshot().state.log.every((e) => e.type === "provider.updated")).toBe(true);
     source.stop();
   });
