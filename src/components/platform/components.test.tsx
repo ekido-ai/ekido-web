@@ -78,6 +78,38 @@ describe("QuoteCard", () => {
     expect((screen.getByRole("button", { name: "Waiting for the payment…" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("distill quote: shows written examples on its own line from quote values", () => {
+    renderEn(
+      <QuoteCard
+        quote={{
+          ...quote(30),
+          distill: true,
+          compute_paise: 10000,
+          distillation_paise: 4850,
+          training_paise: 14850,
+          gst_paise: 2673,
+          total_paise: 17523,
+          plan: {
+            train_rows: 1000,
+            generated_rows: 970,
+            epochs: 3,
+            logical_batch_size: 16,
+            max_seq_length: 256,
+            total_logical_steps: 188,
+          },
+        }}
+        {...handlers()}
+        now={NOW}
+      />,
+    );
+    expect(screen.getByText("Training")).toBeTruthy();
+    expect(screen.getByText("₹100.00")).toBeTruthy();
+    expect(screen.getByText("Written examples (970)")).toBeTruthy();
+    expect(screen.getByText("₹48.50")).toBeTruthy();
+    expect(screen.getByText("₹26.73")).toBeTruthy();
+    expect(screen.getByText("₹175.23")).toBeTruthy();
+  });
+
   it("quoteTime: the edges", () => {
     expect(quoteTime(new Date(NOW + 5 * 60_000).toISOString(), NOW)).toEqual({ kind: "ok" });
     expect(quoteTime(new Date(NOW + 10_000).toISOString(), NOW)).toEqual({ kind: "expiring", minutes: 1 });

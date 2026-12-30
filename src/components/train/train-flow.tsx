@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import { QuoteCard } from "@/components/platform/quote-card";
 import { hasAccountHint } from "@/lib/platform/account-hint";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { parseCsv, rowsForRecipe, train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
+import { examples, MAX_SEED_ROWS, MIN_TEST_ROWS, type ExampleSetSummary } from "@/lib/platform/examples";
 import { checkTime } from "@/lib/platform/check-time";
 import { checkRows, PROBLEMS_SHOWN, type Problem } from "@/lib/platform/check-rows";
 import { loadPiiStripper, stripRows, type PiiKind, type Removal } from "@/lib/pii/strip";
@@ -52,9 +54,12 @@ function loadCheckout(messages: { failed: string; offline: string }): Promise<Ra
 export function TrainFlow() {
   const t = useTranslations("train");
   const router = useRouter();
+  const choiceId = useId();
   const [me, setMe] = useState<Me | null | "signed-out">(null);
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const [useFewExamples, setUseFewExamples] = useState(false);
+  const [waitingSets, setWaitingSets] = useState<ExampleSetSummary[]>([]);
   const [rows, setRows] = useState<Rows | null>(null);
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [reading, setReading] = useState<string | null>(null);
@@ -85,6 +90,16 @@ export function TrainFlow() {
         if (!alive) return;
         if (hadHint) checkedSessionRef.current = true;
         setMe(value);
+        if (value !== "signed-out" && value.orgs[0]) {
+          examples
+            .list(value.orgs[0].org_id)
+            .then((list) => {
+              if (alive) setWaitingSets(list);
+            })
+            .catch(() => {
+              // Optional notice: older Platforms or offline states keep /train working as usual.
+            });
+        }
       })
       .catch((e) => {
         if (!alive) return;
@@ -219,7 +234,9 @@ export function TrainFlow() {
     }
   }
 
-  const uploadRows = !rows
+  const tooManyForFew = Boolean(recipe?.few_examples && useFewExamples && rows && rows.train.length > MAX_SEED_ROWS);
+
+  const uploadRows = !rows || tooManyForFew
     ? null
     : keepOriginal
       ? rows
@@ -227,17 +244,24 @@ export function TrainFlow() {
         ? null
         : stripResult.rows;
 
+  const quoteErrorMessage = (e: unknown): string => {
+    if (e instanceof PlatformError && e.code === "TOO_MANY_SEEDS") return t("tooManySeeds", { max: MAX_SEED_ROWS });
+    if (e instanceof PlatformError && e.code === "FEW_EXAMPLES_UNAVAILABLE") return t("fewExamplesUnavailable");
+    return (e as Error).message;
+  };
+
   async function uploadAndQuote(targetOrg = org) {
     if (!targetOrg || !recipe || !uploadRows) return;
     setBusy(true);
     setError(null);
+    const wantFew = Boolean(recipe.few_examples && useFewExamples);
     try {
       const ds = await train.upload(targetOrg.org_id, { recipe_id: recipe.recipe_id, ...uploadRows });
       setDataset(ds);
-      setQuote(await train.quote(targetOrg.org_id, ds.dataset_id));
+      setQuote(await train.quote(targetOrg.org_id, ds.dataset_id, wantFew || undefined));
       setStep("quote");
     } catch (e) {
-      setError((e as Error).message);
+      setError(quoteErrorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -281,25 +305,26 @@ export function TrainFlow() {
     if (!org || !dataset) return;
     setBusy(true);
     setError(null);
+    const wantFew = Boolean(recipe?.few_examples && useFewExamples);
     // The expired quote stays on screen (with its button off while busy) until the new one arrives, so a failure
     // leaves "Get a new price" there to try again.
     try {
-      setQuote(await train.quote(org.org_id, dataset.dataset_id));
+      setQuote(await train.quote(org.org_id, dataset.dataset_id, wantFew || undefined));
     } catch (e) {
-      setError((e as Error).message);
+      setError(quoteErrorMessage(e));
     } finally {
       setBusy(false);
     }
   }
 
-  async function waitForPaidAndStart(orderId: string, quoteId: string) {
+  async function waitForPaidAndStart(orderId: string, quoteId: string, isDistill: boolean) {
     setStep("starting");
     // Starting a job probes a device first, which can outlast one request. So after asking once, keep reading the order:
     // it shows the job id when the start finishes. Two minutes for the payment to arrive, six in all.
     let asked = false;
     for (let i = 0; i < (asked ? 180 : 60); i++) {
       const status = await train.orderStatus(orderId).catch(() => null);
-      if (status?.job_id) return router.push(`/jobs/${status.job_id}`);
+      if (!isDistill && status?.job_id) return router.push(`/jobs/${status.job_id}`);
       if (status?.error === "QUOTE_EXPIRED") {
         setError(t("paidTooLate"));
         setStep("quote");
@@ -307,11 +332,28 @@ export function TrainFlow() {
       }
       if (!asked && status?.status === "HELD") {
         asked = true;
-        try {
-          const job = await train.start(org!.org_id, quoteId);
-          return router.push(`/jobs/${job.job_id}`);
-        } catch (e) {
-          if (!(e instanceof PlatformError && e.code === "OFFLINE")) throw e;
+        if (isDistill) {
+          try {
+            const started = await examples.start(org!.org_id, orderId);
+            return router.push(`/train/examples/${started.distillation_id}`);
+          } catch (e) {
+            if (e instanceof PlatformError && (e.code === "ALREADY_STARTED" || e.code === "OFFLINE")) {
+              const list = await examples.list(org!.org_id).catch(() => []);
+              const found = list.find((item) => item.order_id === orderId);
+              if (found) return router.push(`/train/examples/${found.distillation_id}`);
+              if (e.code === "OFFLINE") asked = false;
+              else throw e;
+            } else {
+              throw e;
+            }
+          }
+        } else {
+          try {
+            const job = await train.start(org!.org_id, quoteId);
+            return router.push(`/jobs/${job.job_id}`);
+          } catch (e) {
+            if (!(e instanceof PlatformError && e.code === "OFFLINE")) throw e;
+          }
         }
       }
       await new Promise((r) => setTimeout(r, 2000));
@@ -336,7 +378,7 @@ export function TrainFlow() {
         name: "Ekido",
         description: recipe?.title ?? "Model training",
         theme: { color: "#FE5000" },
-        handler: () => void waitForPaidAndStart(order.order_id, quote.quote_id).catch((e) => {
+        handler: () => void waitForPaidAndStart(order.order_id, quote.quote_id, Boolean(quote.distill)).catch((e) => {
           setError((e as Error).message);
           setStep("quote");
         }),
@@ -384,8 +426,44 @@ export function TrainFlow() {
       </Panel>
     );
 
+  const reviewSets = waitingSets.filter((s) => s.state === "REVIEW");
+  const generatingSets = waitingSets.filter((s) => s.state === "GENERATING" || s.state === "APPROVED");
+  const recipeTitleFor = (recipeId: string) => recipes?.find((r) => r.recipe_id === recipeId)?.title ?? recipeId;
+
   return (
     <div className="space-y-6">
+      {reviewSets.length > 0 && (
+        <Panel title={t("waitingSetsTitle", { count: reviewSets.length })} subtitle={t("waitingSetsLead")}>
+          <ul className="space-y-2">
+            {reviewSets.map((s) => (
+              <li key={s.distillation_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning bg-surface-2 px-4 py-3 text-sm">
+                <span className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">
+                  {t("waitingSetItem", { recipe: recipeTitleFor(s.recipe_id), n: s.generated_rows })}
+                </span>
+                <Link href={`/train/examples/${encodeURIComponent(s.distillation_id)}`} className={buttonStyles("primary", "sm")}>
+                  {t("reviewSet")}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      {reviewSets.length === 0 && generatingSets.length > 0 && (
+        <Panel title={t("generatingSetTitle")} subtitle={t("generatingSetLead")}>
+          <ul className="space-y-2">
+            {generatingSets.map((s) => (
+              <li key={s.distillation_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface-2 px-4 py-3 text-sm">
+                <span className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">
+                  {recipeTitleFor(s.recipe_id)}
+                </span>
+                <Link href={`/train/examples/${encodeURIComponent(s.distillation_id)}`} className={buttonStyles("secondary", "sm")}>
+                  {t("openSet")}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
       <ol className="flex flex-wrap gap-2 text-sm" aria-label={t("stepsLabel")}>
         {(["recipe", "file", "quote"] as const).map((s, i) => (
           <li key={s} className={cx("rounded-full px-3 py-1", step === s || (s === "quote" && (step === "paying" || step === "starting")) ? "bg-ink text-surface" : "bg-surface-2 text-ink-2")}>
@@ -407,6 +485,7 @@ export function TrainFlow() {
                   type="button"
                   onClick={() => {
                     setRecipe(r);
+                    setUseFewExamples(false);
                     setError(null);
                     setAskSignIn(false);
                     resetFile();
@@ -428,6 +507,59 @@ export function TrainFlow() {
         <Panel title={t("fileTitle", { recipe: recipe.title })} subtitle={t("fileLead", { input: recipe.columns.input, answer: recipe.columns.answer })}>
           <div className="space-y-4">
             <p className="rounded-lg border border-warning bg-surface-2 p-3 text-sm text-ink">{t("privacyNote")}</p>
+            {recipe.few_examples === true && (
+              <fieldset className="space-y-2 rounded-xl border border-line bg-surface-2 p-4">
+                <legend className="px-1 text-sm font-semibold text-ink">{t("fewExamplesLegend")}</legend>
+                <div className="space-y-2">
+                  <div className="flex items-start gap-2.5">
+                    <input
+                      id={`${choiceId}-enough`}
+                      type="radio"
+                      name={`${choiceId}-examples`}
+                      checked={!useFewExamples}
+                      disabled={busy}
+                      onChange={() => {
+                        setUseFewExamples(false);
+                        setError(null);
+                      }}
+                      aria-describedby={`${choiceId}-enough-hint`}
+                      className="mt-1"
+                    />
+                    <div className="min-w-0">
+                      <label htmlFor={`${choiceId}-enough`} className="block text-sm font-medium text-ink">
+                        {t("enoughExamples")}
+                      </label>
+                      <p id={`${choiceId}-enough-hint`} className="text-sm text-ink-2">
+                        {t("enoughExamplesHint")}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-2.5">
+                    <input
+                      id={`${choiceId}-few`}
+                      type="radio"
+                      name={`${choiceId}-examples`}
+                      checked={useFewExamples}
+                      disabled={busy}
+                      onChange={() => {
+                        setUseFewExamples(true);
+                        setError(null);
+                      }}
+                      aria-describedby={`${choiceId}-few-hint`}
+                      className="mt-1"
+                    />
+                    <div className="min-w-0">
+                      <label htmlFor={`${choiceId}-few`} className="block text-sm font-medium text-ink">
+                        {t("onlyFewExamples")}
+                      </label>
+                      <p id={`${choiceId}-few-hint`} className="text-sm text-ink-2">
+                        {t("onlyFewExamplesHint", { max: MAX_SEED_ROWS, minTest: MIN_TEST_ROWS })}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </fieldset>
+            )}
             {recipe.labels.length > 0 && <p className="text-sm text-ink-2">{t("labels", { labels: recipe.labels.join(", ") })}</p>}
             <DropZone accept={[".csv"]} maxBytes={20 * 1024 * 1024} onFile={(f) => void readFile(f)} reading={reading} chosen={file} disabled={busy} />
             {recipe.recipe_id === "ticket-sorter-hinglish" && (
@@ -453,6 +585,11 @@ export function TrainFlow() {
             {rows && file && (
               <div className="space-y-3">
                 <p className="text-sm text-ink">{t("rowsRead", { file: file.name, train: rows.train.length, test: rows.test.length })}</p>
+                {tooManyForFew && (
+                  <p role="alert" className="rounded-lg border border-danger bg-surface-2 p-3 text-sm text-ink">
+                    {t("tooManyForFew", { count: rows.train.length, max: MAX_SEED_ROWS })}
+                  </p>
+                )}
                 {stripping && <p role="status" className="text-sm text-ink-2">{t("piiChecking")}</p>}
                 {!stripping && stripError && !keepOriginal && (
                   <div role="alert" className="space-y-2 rounded-lg border border-danger bg-surface-2 p-3 text-sm text-ink">
@@ -570,6 +707,7 @@ export function TrainFlow() {
             quote={quote}
             payState={step === "quote" ? "idle" : step}
             busy={busy}
+            startingLabel={quote?.distill ? t("writingStarting") : undefined}
             onPay={() => void pay()}
             onNewQuote={() => void newQuote()}
           />

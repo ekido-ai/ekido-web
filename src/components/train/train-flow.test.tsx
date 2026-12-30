@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderEn } from "@/components/platform/test-intl";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
+import { examples } from "@/lib/platform/examples";
 import { train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
 import { loadPiiStripper, loadPiiStripperFromBytes } from "@/lib/pii/strip";
 import { TrainFlow } from "./train-flow";
@@ -67,6 +68,7 @@ beforeEach(() => {
   localStorage.setItem("ekido.account", "1");
   mockedLoad.mockReset().mockResolvedValue(undefined);
   vi.spyOn(platform, "me").mockResolvedValue({ user_id: "u1", email: "a@example.com", name: null, orgs: [{ org_id: "org1", name: "Acme", role: "owner" }] } as Me);
+  vi.spyOn(examples, "list").mockResolvedValue([]);
   vi.spyOn(train, "recipes").mockResolvedValue([LABEL_RECIPE, OPEN_RECIPE]);
   vi.spyOn(train, "upload").mockResolvedValue({ dataset_id: "ds1", recipe_id: LABEL_RECIPE.recipe_id, sha256: "abc", bytes: 100, train_rows: 2, test_rows: 20 } as Dataset);
   vi.spyOn(train, "quote").mockResolvedValue({
@@ -411,5 +413,93 @@ describe("TrainFlow account hint handling", () => {
     // Clicking again does not repeat the /v1/me call.
     fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
     expect(platform.me).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TrainFlow few examples", () => {
+  const FEW_RECIPE: Recipe = { ...LABEL_RECIPE, recipe_id: "few-recipe", title: "Few example sorter", few_examples: true };
+
+  it("hides the choice when few_examples is missing or false and quotes without distill", async () => {
+    vi.spyOn(train, "recipes").mockResolvedValue([LABEL_RECIPE, { ...OPEN_RECIPE, few_examples: false }]);
+    await openRecipe(LABEL_RECIPE.title);
+    expect(screen.queryByRole("group", { name: /How many examples/ })).toBeNull();
+    chooseFile(csvFile([
+      ...makeRows(2, "train", (i) => `train ${i}`),
+      ...makeRows(20, "test", (i) => `test ${i}`),
+    ]));
+    await screen.findByText("No personal details were found.");
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+    await waitFor(() => expect(train.quote).toHaveBeenCalledWith("org1", "ds1", undefined));
+  });
+
+  it("shows the choice when few_examples is true, states limits, and requests a distill quote", async () => {
+    vi.spyOn(train, "recipes").mockResolvedValue([FEW_RECIPE]);
+    vi.spyOn(train, "quote").mockResolvedValue({
+      quote_id: "q2",
+      dataset_id: "ds1",
+      distill: true,
+      compute_paise: 10000,
+      distillation_paise: 4850,
+      training_paise: 14850,
+      gst_paise: 2673,
+      total_paise: 17523,
+      eta_minutes: 8,
+      expires_at: new Date(Date.now() + 600_000).toISOString(),
+      quality_terms: { metric: "accuracy", floor: 0.8, plain_words: "80% accuracy" },
+      refund_policy: "Full refund if it misses.",
+      prices_provisional: true,
+      plan: { train_rows: 1000, generated_rows: 970, epochs: 3, logical_batch_size: 16, max_seq_length: 256, total_logical_steps: 188 },
+    } as Quote);
+
+    await openRecipe(FEW_RECIPE.title);
+    expect(screen.getByText(/up to 100 training examples/i)).toBeTruthy();
+    expect(screen.getByText(/never used for writing new ones/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "I only have a few" }));
+
+    chooseFile(csvFile([
+      ...makeRows(30, "train", (i) => `train ${i}`),
+      ...makeRows(20, "test", (i) => `test ${i}`),
+    ]));
+    await screen.findByText("No personal details were found.");
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+
+    await waitFor(() => expect(train.quote).toHaveBeenCalledWith("org1", "ds1", true));
+    expect(await screen.findByText("Written examples (970)")).toBeTruthy();
+    expect(screen.getByText("₹48.50")).toBeTruthy();
+    expect(screen.getByText("₹100.00")).toBeTruthy();
+  });
+
+  it("blocks uploading more than 100 training examples when few examples is chosen", async () => {
+    vi.spyOn(train, "recipes").mockResolvedValue([FEW_RECIPE]);
+    await openRecipe(FEW_RECIPE.title);
+    fireEvent.click(screen.getByRole("radio", { name: "I only have a few" }));
+
+    chooseFile(csvFile([
+      ...makeRows(101, "train", (i) => `train ${i}`),
+      ...makeRows(20, "test", (i) => `test ${i}`),
+    ]));
+    expect(await screen.findByText(/This file has 101 training examples/)).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Upload and see the price/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("shows a set waiting for review when returning to /train", async () => {
+    vi.spyOn(examples, "list").mockResolvedValue([
+      {
+        distillation_id: "set-wait",
+        order_id: "ord-1",
+        recipe_id: LABEL_RECIPE.recipe_id,
+        state: "REVIEW",
+        generated_rows: 970,
+        removed: 0,
+        regenerations_left: 1,
+        training_job_id: null,
+        reason: null,
+        created_at: "2026-12-30T10:00:00Z",
+      },
+    ]);
+    renderEn(<TrainFlow />);
+    expect(await screen.findByText("A set of written examples is waiting for your review")).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Review" });
+    expect(link.getAttribute("href")).toBe("/train/examples/set-wait");
   });
 });

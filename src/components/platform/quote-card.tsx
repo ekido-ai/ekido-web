@@ -42,6 +42,7 @@ export function QuoteCard({
   busy = false,
   onPay,
   onNewQuote,
+  startingLabel,
   now: fixedNow,
 }: {
   quote: Quote | null;
@@ -50,6 +51,7 @@ export function QuoteCard({
   busy?: boolean;
   onPay: () => void;
   onNewQuote: () => void;
+  startingLabel?: string;
   /** For tests and the design kit; otherwise the real clock. */
   now?: number;
 }) {
@@ -60,10 +62,28 @@ export function QuoteCard({
   if (!quote) return <SkeletonLines lines={5} />;
 
   const time = payState === "idle" ? quoteTime(quote.expires_at, now) : ({ kind: "ok" } as const);
+  const showWrittenLine =
+    quote.distill === true &&
+    typeof quote.distillation_paise === "number" &&
+    typeof quote.compute_paise === "number";
   return (
     <div className="space-y-5" data-state={time.kind}>
       <dl className="grid gap-x-8 gap-y-2 text-sm sm:grid-cols-2">
-        <Row label={t("training")} value={rupees(quote.training_paise)} />
+        {showWrittenLine ? (
+          <>
+            <Row label={t("training")} value={rupees(quote.compute_paise!)} />
+            <Row
+              label={
+                quote.plan?.generated_rows
+                  ? t("writtenExamplesCount", { n: quote.plan.generated_rows })
+                  : t("writtenExamples")
+              }
+              value={rupees(quote.distillation_paise!)}
+            />
+          </>
+        ) : (
+          <Row label={t("training")} value={rupees(quote.training_paise)} />
+        )}
         <Row label={t("gst")} value={rupees(quote.gst_paise)} />
         <Row label={t("total")} value={rupees(quote.total_paise)} strong />
         <Row label={t("eta")} value={t("minutes", { n: quote.eta_minutes })} />
@@ -97,7 +117,7 @@ export function QuoteCard({
         <>
           <p className="text-sm text-ink-2">{t("testMode")}</p>
           <button type="button" className={buttonStyles("primary", "lg")} disabled={busy || payState !== "idle"} onClick={onPay}>
-            {payState === "starting" ? t("starting") : payState === "paying" ? t("paying") : t("pay", { amount: rupees(quote.total_paise) })}
+            {payState === "starting" ? (startingLabel ?? t("starting")) : payState === "paying" ? t("paying") : t("pay", { amount: rupees(quote.total_paise) })}
           </button>
         </>
       )}
