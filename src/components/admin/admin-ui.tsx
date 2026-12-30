@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -17,17 +17,29 @@ export function useAdmin<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
+  const latest = useRef<symbol | null>(null);
   const fetchData = useCallback(() => {
+    const request = Symbol();
+    latest.current = request;
     load()
       .then((d) => {
+        if (request !== latest.current) return;
         setData(d);
         setError(null);
       })
-      .catch((e) => setError((e as Error).message))
-      .finally(() => setBusy(false));
+      .catch((e) => {
+        if (request === latest.current) setError((e as Error).message);
+      })
+      .finally(() => {
+        if (request === latest.current) setBusy(false);
+      });
   }, [load]);
-  useEffect(fetchData, [fetchData]);
+  useEffect(() => {
+    fetchData();
+    return () => { latest.current = null; };
+  }, [fetchData]);
   const refresh = useCallback(() => {
+    if (!latest.current) return;
     setBusy(true);
     fetchData();
   }, [fetchData]);
@@ -80,15 +92,20 @@ export function useChange() {
   const t = useTranslations("admin.lock");
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
+  const running = useRef(false);
   const run = async (change: () => Promise<string>) => {
+    if (running.current) return;
+    running.current = true;
     setResult(null);
     setBusy(true);
     try {
       setResult({ ok: true, text: await change() });
     } catch (e) {
       setResult({ ok: false, text: e instanceof PasskeyCancelled ? t("cancelled") : (e as Error).message });
+    } finally {
+      running.current = false;
+      setBusy(false);
     }
-    setBusy(false);
   };
   return { result, busy, run };
 }

@@ -64,6 +64,7 @@ export function TrainFlow() {
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [reading, setReading] = useState<string | null>(null);
   const [problems, setProblems] = useState<Problem[]>([]);
+  const paymentRequest = useRef<symbol | null>(null);
   const readSeqRef = useRef(0);
   const checkedSessionRef = useRef(false);
   const [stripping, setStripping] = useState(false);
@@ -75,6 +76,7 @@ export function TrainFlow() {
   const [teamName, setTeamName] = useState("");
   const [dataset, setDataset] = useState<Dataset | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
+  const [paid, setPaid] = useState(false);
   const [step, setStep] = useState<Step>("recipe");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,6 +130,7 @@ export function TrainFlow() {
       });
     return () => {
       alive = false;
+      paymentRequest.current = null;
     };
   }, []);
 
@@ -264,6 +267,7 @@ export function TrainFlow() {
       const ds = await train.upload(targetOrg.org_id, { recipe_id: recipe.recipe_id, ...uploadRows });
       setDataset(ds);
       setQuote(await train.quote(targetOrg.org_id, ds.dataset_id, wantFew || undefined));
+      setPaid(false);
       setStep("quote");
     } catch (e) {
       setError(quoteErrorMessage(e));
@@ -315,6 +319,7 @@ export function TrainFlow() {
     // leaves "Get a new price" there to try again.
     try {
       setQuote(await train.quote(org.org_id, dataset.dataset_id, wantFew || undefined));
+      setPaid(false);
     } catch (e) {
       setError(quoteErrorMessage(e));
     } finally {
@@ -322,28 +327,36 @@ export function TrainFlow() {
     }
   }
 
-  async function waitForPaidAndStart(orderId: string, quoteId: string, isDistill: boolean) {
+  async function waitForPaidAndStart(orderId: string, quoteId: string, isDistill: boolean, current: () => boolean) {
+    if (!current()) return;
     setStep("starting");
     // Starting a job probes a device first, which can outlast one request. So after asking once, keep reading the order:
     // it shows the job id when the start finishes. Two minutes for the payment to arrive, six in all.
     let asked = false;
     for (let i = 0; i < (asked ? 180 : 60); i++) {
+      if (!current()) return;
       const status = await train.orderStatus(orderId).catch(() => null);
+      if (!current()) return;
       if (!isDistill && status?.job_id) return router.push(`/jobs/${status.job_id}`);
-      if (status?.error === "QUOTE_EXPIRED") {
-        setError(t("paidTooLate"));
+      if (status?.error === "QUOTE_EXPIRED" || status?.status === "REFUNDED") {
+        setPaid(false);
+        setError(t(status.error === "QUOTE_EXPIRED" ? "paidTooLate" : "orderRefunded"));
         setStep("quote");
         return;
       }
-      if (!asked && status?.status === "HELD") {
+      if (!asked && (status?.status === "HELD" || status?.status === "SETTLED")) {
+        setPaid(true);
         asked = true;
         if (isDistill) {
           try {
             const started = await examples.start(org!.org_id, orderId);
+            if (!current()) return;
             return router.push(`/train/examples/${started.distillation_id}`);
           } catch (e) {
+            if (!current()) return;
             if (e instanceof PlatformError && (e.code === "ALREADY_STARTED" || e.code === "OFFLINE")) {
               const list = await examples.list(org!.org_id).catch(() => []);
+              if (!current()) return;
               const found = list.find((item) => item.order_id === orderId);
               if (found) return router.push(`/train/examples/${found.distillation_id}`);
               if (e.code === "OFFLINE") asked = false;
@@ -355,25 +368,44 @@ export function TrainFlow() {
         } else {
           try {
             const job = await train.start(org!.org_id, quoteId);
+            if (!current()) return;
             return router.push(`/jobs/${job.job_id}`);
           } catch (e) {
+            if (!current()) return;
             if (!(e instanceof PlatformError && e.code === "OFFLINE")) throw e;
           }
         }
       }
       await new Promise((r) => setTimeout(r, 2000));
     }
+    if (!current()) return;
     setError(t(asked ? "startSlow" : "paymentSlow"));
     setStep("quote");
   }
 
   async function pay() {
     if (!quote) return;
+    const request = Symbol();
+    paymentRequest.current = request;
+    const current = () => paymentRequest.current === request;
     setBusy(true);
     setError(null);
     try {
       const order = await train.order(quote.quote_id);
+      if (!current()) return;
+      if (order.status === "HELD" || order.status === "SETTLED") {
+        setPaid(true);
+        await waitForPaidAndStart(order.order_id, quote.quote_id, Boolean(quote.distill), current);
+        return;
+      }
+      // A refunded order is replaced with a new CREATED order. Start never authorizes a new payment.
+      if (paid || order.status === "REFUNDED") {
+        setPaid(false);
+        setError(t("orderRefunded"));
+        return;
+      }
       const Razorpay = await loadCheckout({ failed: t("checkoutFailed"), offline: t("checkoutOffline") });
+      if (!current()) return;
       setStep("paying");
       const checkout = new Razorpay({
         key: order.key_id,
@@ -383,22 +415,25 @@ export function TrainFlow() {
         name: "Ekido",
         description: recipe?.title ?? "Model training",
         theme: { color: "#FE5000" },
-        handler: () => void waitForPaidAndStart(order.order_id, quote.quote_id, Boolean(quote.distill)).catch((e) => {
+        handler: () => void waitForPaidAndStart(order.order_id, quote.quote_id, Boolean(quote.distill), current).catch((e) => {
+          if (!current()) return;
           setError((e as Error).message);
           setStep("quote");
         }),
-        modal: { ondismiss: () => setStep((s) => (s === "paying" ? "quote" : s)) },
+        modal: { ondismiss: () => current() && setStep((s) => (s === "paying" ? "quote" : s)) },
       });
       checkout.on("payment.failed", () => {
+        if (!current()) return;
         setError(t("paymentFailed"));
         setStep("quote");
       });
       checkout.open();
     } catch (e) {
+      if (!current()) return;
       setError((e as Error).message);
       setStep("quote");
     } finally {
-      setBusy(false);
+      if (current()) setBusy(false);
     }
   }
 
@@ -720,6 +755,7 @@ export function TrainFlow() {
         <Panel title={t("quoteTitle")} subtitle={t("quoteLead", { train: dataset.train_rows, test: dataset.test_rows })}>
           <QuoteCard
             quote={quote}
+            paid={paid}
             payState={step === "quote" ? "idle" : step}
             busy={busy}
             startingLabel={quote?.distill ? t("writingStarting") : undefined}

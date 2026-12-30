@@ -130,7 +130,7 @@ function Device({ device, busy, onRemove }: { device: MyDevice; busy: boolean; o
         <ul className="mt-3 space-y-1 text-sm">
           {proven.map((p) => (
             <li key={p.job_id}>
-              <a href={`${BASE_SEPOLIA.explorer}/tx/${p.tx_hash}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-ink underline underline-offset-4">
+              <a href={`${BASE_SEPOLIA.explorer}/tx/${encodeURIComponent(p.tx_hash!)}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-ink underline underline-offset-4">
                 {t("proof", { amount: earned(p.earned_paise * 1000) })} <ExternalLink className="size-3.5" aria-hidden />
               </a>
             </li>

@@ -9,7 +9,7 @@ import { MyDevices } from "./my-devices";
 
 const phone: MyDevice = { id: "d1", kind: "pieces", linked_at: "2026-12-30T09:00:00Z", name: "Test phone", platform: "android", state: "online", today_milli_paise: 2000, total_milli_paise: 18000, done: 72, proofs: [] };
 const pc: MyDevice = { ...phone, id: "d2", kind: "training", name: "RTX 4060", platform: "computer", state: "offline", today_milli_paise: 0, total_milli_paise: 9_000_000, done: 2,
-  proofs: [{ job_id: "j2", earned_paise: 4000, status: "WAITING", tx_hash: null }, { job_id: "j1", earned_paise: 5000, status: "ANCHORED", tx_hash: "0xabc" }] };
+  proofs: [{ job_id: "j2", earned_paise: 4000, status: "WAITING", tx_hash: null }, { job_id: "j1", earned_paise: 5000, status: "ANCHORED", tx_hash: "0xabc/?#" }] };
 const serve = (over: Partial<Mine> = {}) => vi.spyOn(myDevices, "list").mockResolvedValue({ devices: [phone, pc], today_milli_paise: 2000, total_milli_paise: 9_018_000, complete: true, ...over });
 
 beforeEach(() => localStorage.setItem(ACCOUNT_HINT_KEY, "1"));
@@ -27,7 +27,7 @@ describe("MyDevices", () => {
     expect(screen.getByText("Test phone")).toBeTruthy();
     expect(screen.getByText("Offline")).toBeTruthy();
     const proofs = screen.getAllByRole("link", { name: /proven on the public ledger/ });
-    expect(proofs.map((a) => a.getAttribute("href"))).toEqual([expect.stringMatching(/\/tx\/0xabc$/)]);
+    expect(proofs.map((a) => a.getAttribute("href"))).toEqual([expect.stringMatching(/\/tx\/0xabc%2F%3F%23$/)]);
     expect(screen.queryByText(/leaves it out/)).toBeNull();
   });
 

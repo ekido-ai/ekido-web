@@ -10,7 +10,8 @@ import { train, type Dataset, type Quote, type Recipe } from "@/lib/platform/tra
 import { loadPiiStripper, loadPiiStripperFromBytes } from "@/lib/pii/strip";
 import { TrainFlow } from "./train-flow";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/pii/strip", async (original) => {
   const mod = await original<typeof import("@/lib/pii/strip")>();
   return { ...mod, loadPiiStripper: vi.fn(() => Promise.resolve()) };
@@ -89,6 +90,7 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   window.history.replaceState({}, "", "/");
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -580,4 +582,71 @@ describe("TrainFlow few examples", () => {
     const link = screen.getByRole("link", { name: "Review" });
     expect(link.getAttribute("href")).toBe("/train/examples/set-wait");
   });
+});
+
+async function payQuote(distill = false) {
+  const quote = await train.quote("org1", "ds1");
+  vi.mocked(train.quote).mockResolvedValue({ ...quote, distill });
+  await openRecipe();
+  chooseFile(csvFile([...makeRows(2, "train", i => `train ${i}`), ...makeRows(20, "test", i => `test ${i}`)]));
+  await screen.findByText("No personal details were found.");
+  fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Pay / }));
+}
+
+it("ignores a paid status after leaving training", async () => {
+  vi.spyOn(train, "order").mockResolvedValue(held);
+  const pending = Promise.withResolvers<Awaited<ReturnType<typeof train.orderStatus>>>();
+  vi.spyOn(train, "orderStatus").mockReturnValue(pending.promise);
+  const start = vi.spyOn(train, "start").mockResolvedValue({ job_id: "j1" });
+  await payQuote();
+  await waitFor(() => expect(train.orderStatus).toHaveBeenCalled());
+  cleanup();
+  push.mockClear();
+  pending.resolve({ ...held, job_id: null });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(start).not.toHaveBeenCalled();
+  expect(push).not.toHaveBeenCalled();
+});
+
+const held = { order_id: "o1", status: "HELD", key_id: "key", gateway_order_id: "g1", amount_paise: 11800, currency: "INR" };
+
+it.each(["HELD", "SETTLED"])("retries a paid %s order without checkout", async (status) => {
+  vi.spyOn(train, "order").mockResolvedValue({ ...held, status });
+  vi.spyOn(train, "orderStatus").mockResolvedValue({ order_id: "o1", status, job_id: null });
+  const start = status === "HELD" ? vi.spyOn(train, "start") : vi.spyOn(examples, "start");
+  start.mockRejectedValue(new Error("Try again"));
+  await payQuote(status === "SETTLED");
+  await screen.findByText("You have already paid. Nothing is charged again.");
+  fireEvent.click(screen.getByRole("button", { name: "Start" }));
+  await waitFor(() => expect(start).toHaveBeenCalledTimes(2));
+});
+
+it("retries a failed start with just one checkout", async () => {
+  const opened = vi.fn();
+  vi.stubGlobal("Razorpay", class {
+    constructor(private options: { handler: () => void }) {}
+    on() {}
+    open() {
+      opened();
+      this.options.handler();
+    }
+  });
+  vi.spyOn(train, "order").mockResolvedValueOnce({ ...held, status: "CREATED" }).mockResolvedValue(held);
+  vi.spyOn(train, "orderStatus").mockResolvedValue({ ...held, job_id: null });
+  vi.spyOn(train, "start").mockRejectedValueOnce(new Error("Try again")).mockResolvedValue({ job_id: "j1" });
+  await payQuote();
+  fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+  await waitFor(() => expect(push).toHaveBeenCalledWith("/jobs/j1"));
+  expect(opened).toHaveBeenCalledTimes(1);
+});
+
+it("does not open checkout for a replacement order after a refund", async () => {
+  vi.spyOn(train, "order").mockResolvedValueOnce(held).mockResolvedValue({ ...held, order_id: "o2", status: "CREATED" });
+  vi.spyOn(train, "orderStatus").mockResolvedValue({ ...held, job_id: null });
+  vi.spyOn(train, "start").mockRejectedValue(new Error("Try again"));
+  await payQuote();
+  fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+  await screen.findByText(/previous payment was refunded/i);
+  expect(screen.getByRole("button", { name: /^Pay / })).toBeTruthy();
 });

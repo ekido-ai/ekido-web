@@ -97,12 +97,17 @@ export function ExamplesView({ setId }: { setId: string }) {
   );
 
   const loadAll = useCallback(async () => {
+    const mine = ++version.current;
+    setBusy(null);
+    setProblem(null);
+    setLoad({ kind: "loading" });
     if (!hasAccountHint()) {
       setLoad({ kind: "signed-out" });
       return;
     }
     try {
       const org = (await platform.me()).orgs[0];
+      if (mine !== version.current) return;
       if (!org) {
         setLoad({ kind: "no-team" });
         return;
@@ -111,11 +116,13 @@ export function ExamplesView({ setId }: { setId: string }) {
         examples.get(org.org_id, setId),
         train.recipes().catch(() => [] as Recipe[]),
       ]);
+      if (mine !== version.current) return;
       setItem(found);
       setRecipes(recipeList);
       setLocalRemoved(new Set());
       setLoad({ kind: "ready", orgId: org.org_id, role: org.role });
     } catch (error) {
+      if (mine !== version.current) return;
       if (error instanceof PlatformError && error.status === 401) setLoad({ kind: "signed-out" });
       else if (error instanceof PlatformError && error.status === 404) setLoad({ kind: "not-found" });
       else setLoad({ kind: "error", detail: explain(error) });
@@ -123,7 +130,14 @@ export function ExamplesView({ setId }: { setId: string }) {
   }, [setId, explain]);
 
   useEffect(() => {
-    void Promise.resolve().then(loadAll);
+    let stopped = false;
+    void Promise.resolve().then(() => {
+      if (!stopped) void loadAll();
+    });
+    return () => {
+      stopped = true;
+      version.current++;
+    };
   }, [loadAll]);
 
   const orgId = load.kind === "ready" ? load.orgId : null;
@@ -345,10 +359,7 @@ export function ExamplesView({ setId }: { setId: string }) {
       <ErrorState
         title={t("errorTitle")}
         detail={load.kind === "error" ? load.detail : undefined}
-        onRetry={() => {
-          setLoad({ kind: "loading" });
-          void loadAll();
-        }}
+        onRetry={() => void loadAll()}
       />
     );
   }

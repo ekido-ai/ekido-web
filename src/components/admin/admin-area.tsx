@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Cpu, IndianRupee, KeyRound, Laptop, Layers, LayoutDashboard, LockKeyhole, Network, Power, ScrollText, Smartphone, UserRound, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -49,14 +49,19 @@ export function AdminArea() {
   const [gate, setGate] = useState<Gate>({ kind: "loading" });
   const [section, setSection] = useState<Section>("overview");
 
+  const gateRequest = useRef(0);
   const fetchGate = useCallback(() => {
+    const request = ++gateRequest.current;
     // Ask the admin API only once /v1/me says someone is signed in: a signed-out visitor shouldn't get a second 401
     // in the console (ekido-ai/ekido-internal#93).
     platform
       .me()
       .then(() => lock.state())
-      .then((found) => setGate({ kind: "door", lock: found }))
+      .then((found) => {
+        if (request === gateRequest.current) setGate({ kind: "door", lock: found });
+      })
       .catch((e) => {
+        if (request !== gateRequest.current) return;
         if (e instanceof PlatformError && e.status === 401) setGate({ kind: "signed-out" });
         else if (e instanceof PlatformError && e.status === 404) setGate({ kind: "not-admin" });
         else setGate({ kind: "error", message: (e as Error).message });
@@ -65,7 +70,10 @@ export function AdminArea() {
   useEffect(fetchGate, [fetchGate]);
 
   /** Everything inside is taken off the page at once, so a late answer has nowhere to show. */
-  const hide = useCallback(() => setGate((g) => (g.kind === "door" ? { kind: "door", lock: { ...g.lock, state: g.lock.state === "new" ? "new" : "shut", passkeys: [] } } : g)), []);
+  const hide = useCallback(() => {
+    gateRequest.current++;
+    setGate((g) => (g.kind === "door" ? { kind: "door", lock: { ...g.lock, state: g.lock.state === "new" ? "new" : "shut", passkeys: [] } } : g));
+  }, []);
   const shut = useCallback(() => {
     hide();
     lock.shut().catch(() => {}); // it also shuts by itself on the server
@@ -142,6 +150,13 @@ export function AdminArea() {
   );
 }
 
+function budget(job: AdminJob) {
+  if (!job.budget_usdc) return "–";
+  const amount = Number(job.budget_usdc);
+  if (job.payment_rail === "fiat") return rupees(Math.round(amount * 100));
+  return job.payment_rail === "usdc" ? `${amount} USDC` : String(amount);
+}
+
 function Jobs() {
   const t = useTranslations("admin.jobs");
   const { data, error, busy, refresh } = useAdmin(admin.jobs);
@@ -160,7 +175,7 @@ function Jobs() {
                 <button type="button" className="font-mono text-ink underline underline-offset-4" onClick={() => setOpen(j.job_id)}>{short(j.job_id)}</button>
               </td>
               <td className={cell}>{j.state.toLowerCase()}</td>
-              <td className={cx(cell, "tabular")}>{j.budget_usdc ? `${Number(j.budget_usdc)} USDC` : "–"}</td>
+              <td className={cx(cell, "tabular")}>{budget(j)}</td>
               <td className={cell}>{when(j.created_at)}</td>
             </tr>
           ))}
@@ -176,7 +191,7 @@ function JobDetail({ jobId, onBack }: { jobId: string; onBack: () => void }) {
   const t = useTranslations("admin.jobs");
   const load = useCallback(() => admin.job(jobId), [jobId]);
   const { data, error, busy, refresh } = useAdmin<AdminJobDetail>(load);
-  const { result, run } = useChange();
+  const { result, busy: changing, run } = useChange();
   const cancel = () =>
     run(async () => {
       const job = await admin.cancelJob(jobId);
@@ -202,7 +217,7 @@ function JobDetail({ jobId, onBack }: { jobId: string; onBack: () => void }) {
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
             <Fact label={t("job")} value={jobId} mono />
             <Fact label={t("state")} value={data.job.state.toLowerCase()} />
-            <Fact label={t("budget")} value={data.job.budget_usdc ? `${Number(data.job.budget_usdc)} USDC` : "–"} />
+            <Fact label={t("budget")} value={budget(data.job)} />
             <Fact label={t("attempt")} value={String(data.job.attempt ?? "–")} />
             <Fact label={t("deadline")} value={when(data.job.deadline)} />
             <Fact label={t("onchain")} value={data.job.onchain_id != null ? String(data.job.onchain_id) : "–"} />
@@ -226,7 +241,7 @@ function JobDetail({ jobId, onBack }: { jobId: string; onBack: () => void }) {
           </div>
           {CANCELLABLE.has(data.job.state) && (
             <div className="flex flex-wrap items-center gap-3 border-t border-line pt-4">
-              <ConfirmButton onConfirm={cancel} confirmLabel={t("cancelConfirm")}>{t("cancel")}</ConfirmButton>
+              <ConfirmButton disabled={changing} onConfirm={cancel} confirmLabel={t("cancelConfirm")}>{t("cancel")}</ConfirmButton>
               <span className="text-sm text-ink-2">{t("cancelLead")}</span>
             </div>
           )}
@@ -241,7 +256,7 @@ function Payments() {
   const t = useTranslations("admin.payments");
   const orders = useAdmin(admin.orders);
   const settlements = useAdmin(admin.settlements);
-  const { result, run } = useChange();
+  const { result, busy: changing, run } = useChange();
   const refund = (order: AdminOrder) =>
     run(async () => {
       const done = await admin.refund(order.order_id);
@@ -267,7 +282,7 @@ function Payments() {
                 <td className={cell}>{when(o.created_at)}</td>
                 <td className={cx(cell, "text-right")}>
                   {o.status === "HELD" && (
-                    <ConfirmButton size="sm" onConfirm={() => refund(o)} confirmLabel={t("refundConfirm", { amount: rupees(o.amount_paise) })}>
+                    <ConfirmButton size="sm" disabled={changing} onConfirm={() => refund(o)} confirmLabel={t("refundConfirm", { amount: rupees(o.amount_paise) })}>
                       {t("refund")}
                     </ConfirmButton>
                   )}

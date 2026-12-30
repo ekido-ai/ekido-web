@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderEn } from "@/components/platform/test-intl";
 import { ACCOUNT_HINT_KEY } from "@/lib/platform/account-hint";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
@@ -80,6 +80,17 @@ afterEach(() => {
 });
 
 describe("ExamplesView", () => {
+  it("ignores a late error from the previous example set", async () => {
+    const old = Promise.withResolvers<ExampleSet>();
+    vi.spyOn(examples, "get").mockReturnValueOnce(old.promise).mockResolvedValue(makeSet("REVIEW", { distillation_id: "set-2" }));
+    const view = renderEn(<ExamplesView setId="set-1" />);
+    await waitFor(() => expect(examples.get).toHaveBeenCalled());
+    view.rerender(<ExamplesView setId="set-2" />);
+    await screen.findByText("written row 1");
+    await act(async () => old.reject(new PlatformError(404, "NOT_FOUND", "missing")));
+    expect(screen.queryByText("written row 1")).toBeTruthy();
+  });
+
   it("asks a signed-out visitor to sign in without calling the API", async () => {
     localStorage.clear();
     const me = vi.spyOn(platform, "me");
@@ -427,7 +438,7 @@ describe("ExamplesView", () => {
     renderEn(<ExamplesView setId="set-1" />);
 
     const rejectButton = await screen.findByRole("button", { name: "Reject and refund" });
-    expect(screen.getByText(/refunds everything you paid/i)).toBeTruthy();
+    expect(screen.getByText(/cancels the order before training starts and requests a full refund/i)).toBeTruthy();
     fireEvent.click(rejectButton);
     expect(reject).not.toHaveBeenCalled();
 

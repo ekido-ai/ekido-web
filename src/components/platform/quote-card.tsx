@@ -42,6 +42,7 @@ export function QuoteCard({
   busy = false,
   onPay,
   onNewQuote,
+  paid = false,
   startingLabel,
   now: fixedNow,
 }: {
@@ -51,6 +52,7 @@ export function QuoteCard({
   busy?: boolean;
   onPay: () => void;
   onNewQuote: () => void;
+  paid?: boolean;
   startingLabel?: string;
   /** For tests and the design kit; otherwise the real clock. */
   now?: number;
@@ -115,9 +117,9 @@ export function QuoteCard({
         </div>
       ) : (
         <>
-          <p className="text-sm text-ink-2">{t("testMode")}</p>
+          <p className="text-sm text-ink-2">{t(paid ? "alreadyPaid" : "testMode")}</p>
           <button type="button" className={buttonStyles("primary", "lg")} disabled={busy || payState !== "idle"} onClick={onPay}>
-            {payState === "starting" ? (startingLabel ?? t("starting")) : payState === "paying" ? t("paying") : t("pay", { amount: rupees(quote.total_paise) })}
+            {payState === "starting" ? (startingLabel ?? t("starting")) : payState === "paying" ? t("paying") : paid ? t("retryStart") : t("pay", { amount: rupees(quote.total_paise) })}
           </button>
         </>
       )}
