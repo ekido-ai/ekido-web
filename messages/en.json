@@ -2202,7 +2202,8 @@
       "recording": "Earnings reads every settlement from the live coordinator. The recording has one job; its split is on the <link>Settlement</link> screen.",
       "privateTitle": "Earnings are private on this network",
       "yourAccount": "Your account",
-      "private": "The coordinator shows every provider's settlements only to its operator. As a provider, see what you're owed on your account page by signing in with your wallet.",
+      "private": "The coordinator shows the full list only to its operator. What your own phones and PCs earned in rupees is on My devices, once they are linked to your account. Earnings in test dollars (USDC) are on your account page, when you sign in with your wallet.",
+      "myDevices": "My devices",
       "loadFailed": "Couldn't load earnings",
       "loadFailedDetail": "{error} Nothing is shown rather than a stale or partial total.",
       "waitingFor": "settlements from the coordinator",
@@ -2257,8 +2258,8 @@
         "onchain": "Credited: the escrow's getJob() holds the final split after any dispute. Withdrawn: Withdrawal events are per wallet, not per job, so no receipt can say this job's money was withdrawn."
       },
       "coverage": {
-        "noPaging": "The coordinator sent the same {count} rows again, so it doesn't page. Older settlements may be missing.",
-        "maxPages": "Stopped after {count} rows ({pages} pages). Older settlements are not shown.",
+        "noPaging": "The coordinator sent repeated or invalid data. Showing {count} settlements. Some may be missing.",
+        "maxPages": "Reached the limit of {pages} pages ({count} settlements). Older settlements may be missing.",
         "pageFailed": "Page {page} failed (HTTP {status}). Showing the first {count}.",
         "jobsCap": "The coordinator lists at most {cap} jobs and can't page, so only settlements from the newest {cap} jobs are shown."
       }

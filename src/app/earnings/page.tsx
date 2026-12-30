@@ -183,9 +183,14 @@ export default function EarningsPage() {
         <EmptyState
           title={t("privateTitle")}
           action={
-            <Link href="/account" className={buttonStyles("secondary", "md")}>
-              {t("yourAccount")}
-            </Link>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link href="/my-devices" className={buttonStyles("primary", "md")}>
+                {t("myDevices")}
+              </Link>
+              <Link href="/account" className={buttonStyles("secondary", "md")}>
+                {t("yourAccount")}
+              </Link>
+            </div>
           }
         >
           {t("private")}
