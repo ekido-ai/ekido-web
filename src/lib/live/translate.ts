@@ -33,7 +33,8 @@ export interface RealProvider {
 export interface SettlementPreview {
   steps: Record<string, number>;
   payouts: Record<string, string>;
-  refund: string;
+  /** Null for a rupee job: its money is the Platform's (coordinator, settlement-preview). */
+  refund: string | null;
   budget: string;
 }
 
