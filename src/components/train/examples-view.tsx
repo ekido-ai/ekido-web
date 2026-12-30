@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Button, ConfirmButton } from "@/components/ui/button";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { cx } from "@/components/ui/cx";
@@ -14,10 +14,12 @@ import { rememberReturn } from "@/lib/auth-return";
 import { hasAccountHint } from "@/lib/platform/account-hint";
 import { platform, PlatformError, type Role } from "@/lib/platform/api";
 import { explainError } from "@/lib/platform/explain-error";
+import { rupees, train, type Recipe } from "@/lib/platform/train";
 import {
   countMarkedBad,
   examples,
   isMarkedBad,
+  resolveRefundView,
   sampleEntries,
   shouldSuggestRewrite,
   type ExampleSet,
@@ -49,8 +51,20 @@ const OWN_CODES = [
   "PAYMENTS_UNAVAILABLE",
   "GATEWAY_UNREACHABLE",
   "FEW_EXAMPLES_UNAVAILABLE",
+  "TOO_FEW_SEEDS",
   "TOO_MANY_SEEDS",
 ];
+
+/** Keeps display metadata sent by GET /distillations/{id} when a mutation returns only the shorter view. */
+function mergeSet(prev: ExampleSet | null, next: ExampleSet): ExampleSet {
+  if (!prev) return next;
+  return {
+    ...next,
+    created_at: next.created_at ?? prev.created_at,
+    recipe_id: next.recipe_id ?? prev.recipe_id,
+    columns: next.columns ?? prev.columns,
+  };
+}
 
 type Load =
   | { kind: "loading" }
@@ -63,13 +77,14 @@ type Load =
 export function ExamplesView({ setId }: { setId: string }) {
   const t = useTranslations("examples");
   const te = useTranslations("errors");
+  const format = useFormatter();
   const router = useRouter();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [item, setItem] = useState<ExampleSet | null>(null);
+  const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [localRemoved, setLocalRemoved] = useState<Set<number>>(() => new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const [refundFailed, setRefundFailed] = useState(false);
   const [stale, setStale] = useState(false);
   const version = useRef(0);
 
@@ -92,10 +107,13 @@ export function ExamplesView({ setId }: { setId: string }) {
         setLoad({ kind: "no-team" });
         return;
       }
-      const found = await examples.get(org.org_id, setId);
+      const [found, recipeList] = await Promise.all([
+        examples.get(org.org_id, setId),
+        train.recipes().catch(() => [] as Recipe[]),
+      ]);
       setItem(found);
+      setRecipes(recipeList);
       setLocalRemoved(new Set());
-      setRefundFailed(false);
       setLoad({ kind: "ready", orgId: org.org_id, role: org.role });
     } catch (error) {
       if (error instanceof PlatformError && error.status === 401) setLoad({ kind: "signed-out" });
@@ -156,6 +174,51 @@ export function ExamplesView({ setId }: { setId: string }) {
     });
   };
 
+  const syncFromServer = async (targetOrgId: string, mine: number): Promise<boolean> => {
+    try {
+      const latest = await examples.get(targetOrgId, setId);
+      if (mine !== version.current) return false;
+      setItem(latest);
+      if (latest.state !== "REVIEW") {
+        setLocalRemoved(new Set());
+      } else if (latest.sample) {
+        const serverRemoved = new Set(latest.sample.filter((r) => r.removed).map((r) => r.index));
+        setLocalRemoved((prev) => new Set([...prev].filter((i) => !serverRemoved.has(i))));
+      }
+      return true;
+    } catch (error) {
+      if (mine === version.current && error instanceof PlatformError && error.status === 401) {
+        setLoad({ kind: "signed-out" });
+      }
+      return false;
+    }
+  };
+
+  const putBack = async (index: number) => {
+    if (!orgId) return;
+    version.current += 1;
+    const mine = version.current;
+    setBusy(`restore-${index}`);
+    setProblem(null);
+    try {
+      const updated = await examples.restore(orgId, setId, [index]);
+      if (mine !== version.current) return;
+      setItem((prev) => mergeSet(prev, updated));
+      setLocalRemoved((prev) => {
+        if (!prev.has(index)) return prev;
+        const next = new Set(prev);
+        next.delete(index);
+        return next;
+      });
+    } catch (error) {
+      if (mine !== version.current) return;
+      setProblem(explain(error));
+      await syncFromServer(orgId, mine);
+    } finally {
+      if (mine === version.current) setBusy(null);
+    }
+  };
+
   const approve = async () => {
     if (!orgId || !item) return;
     version.current += 1;
@@ -170,13 +233,13 @@ export function ExamplesView({ setId }: { setId: string }) {
         if (toRemove.length > 0) {
           const updated = await examples.remove(orgId, setId, toRemove);
           if (mine !== version.current) return;
-          setItem(updated);
+          setItem((prev) => mergeSet(prev, updated));
           setLocalRemoved(new Set());
         }
       }
       const result = await examples.approve(orgId, setId);
       if (mine !== version.current) return;
-      setItem(result);
+      setItem((prev) => mergeSet(prev, result));
       const jobId = result.job_id ?? result.training_job_id;
       if (jobId) {
         router.push(`/jobs/${encodeURIComponent(jobId)}`);
@@ -197,7 +260,7 @@ export function ExamplesView({ setId }: { setId: string }) {
     try {
       const updated = await examples.regenerate(orgId, setId);
       if (mine !== version.current) return;
-      setItem(updated);
+      setItem((prev) => mergeSet(prev, updated));
       setLocalRemoved(new Set());
     } catch (error) {
       if (mine === version.current) setProblem(explain(error));
@@ -215,14 +278,16 @@ export function ExamplesView({ setId }: { setId: string }) {
     try {
       const updated = await examples.reject(orgId, setId);
       if (mine !== version.current) return;
-      setItem(updated);
+      setItem((prev) => mergeSet(prev, updated));
       setLocalRemoved(new Set());
-      setRefundFailed(false);
-    } catch (error) {
-      if (mine === version.current) {
-        setProblem(explain(error));
-        setRefundFailed(true);
+      const synced = await syncFromServer(orgId, mine);
+      if (!synced && mine === version.current) {
+        setProblem(t("refundStatusUnavailable"));
       }
+    } catch (error) {
+      if (mine !== version.current) return;
+      setProblem(explain(error));
+      await syncFromServer(orgId, mine);
     } finally {
       if (mine === version.current) setBusy(null);
     }
@@ -291,6 +356,45 @@ export function ExamplesView({ setId }: { setId: string }) {
   const sample = item.sample ?? [];
   const badCount = countMarkedBad(sample, localRemoved);
   const suggestRewrite = shouldSuggestRewrite(sample, localRemoved, item.suggest_regenerate);
+  const refundView = resolveRefundView(item.state, item.refund);
+  const recipeTitle = item.recipe_id
+    ? (recipes.find((r) => r.recipe_id === item.recipe_id)?.title ?? item.recipe_id)
+    : null;
+  const parsedDate = item.created_at ? Date.parse(item.created_at) : NaN;
+  const createdDate = Number.isFinite(parsedDate)
+    ? format.dateTime(new Date(parsedDate), { day: "numeric", month: "short", year: "numeric" })
+    : null;
+  const subtitleParts = [
+    recipeTitle,
+    createdDate,
+    item.generated_rows > 0 ? t("generatedCount", { n: item.generated_rows }) : null,
+  ].filter((part): part is string => Boolean(part));
+  const subtitle = subtitleParts.length > 0 ? subtitleParts.join(" · ") : undefined;
+
+  const refundSentence = (() => {
+    switch (refundView.kind) {
+      case "refunded":
+        return t("refund.refunded", { amount: rupees(refundView.amountPaise) });
+      case "pending":
+        return refundView.amountPaise !== null
+          ? t("refund.pending", { amount: rupees(refundView.amountPaise) })
+          : t("refund.pendingNoAmount");
+      case "retry-button":
+        return canManage
+          ? refundView.amountPaise !== null
+            ? t("refund.retryManage", { amount: rupees(refundView.amountPaise) })
+            : t("refund.retryManageNoAmount")
+          : refundView.amountPaise !== null
+            ? t("refund.retryMember", { amount: rupees(refundView.amountPaise) })
+            : t("refund.retryMemberNoAmount");
+      case "retry-auto":
+        return refundView.amountPaise !== null
+          ? t("refund.retryAuto", { amount: rupees(refundView.amountPaise) })
+          : t("refund.retryAutoNoAmount");
+      case "none":
+        return null;
+    }
+  })();
 
   return (
     <div className="space-y-5">
@@ -298,7 +402,7 @@ export function ExamplesView({ setId }: { setId: string }) {
 
       <Panel
         title={t("title")}
-        subtitle={item.generated_rows > 0 ? t("generatedCount", { n: item.generated_rows }) : undefined}
+        subtitle={subtitle}
         actions={<StatusPill tone={TONE[item.state]}>{t(`status.${item.state}`)}</StatusPill>}
       >
         <div className="space-y-4">
@@ -316,6 +420,12 @@ export function ExamplesView({ setId }: { setId: string }) {
             <p className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink [overflow-wrap:anywhere]">
               <span className="font-semibold">{t("reasonLabel")}: </span>
               {item.reason}
+            </p>
+          )}
+
+          {refundSentence && (
+            <p role="status" className="text-sm leading-relaxed text-ink">
+              {refundSentence}
             </p>
           )}
 
@@ -343,7 +453,7 @@ export function ExamplesView({ setId }: { setId: string }) {
               <ol aria-label={t("listLabel")} className="space-y-3">
                 {sample.map((row, position) => {
                   const bad = isMarkedBad(row, localRemoved);
-                  const entries = sampleEntries(row);
+                  const entries = sampleEntries(row, item.columns);
                   const rowNum = position + 1;
                   return (
                     <li
@@ -362,7 +472,16 @@ export function ExamplesView({ setId }: { setId: string }) {
                             </span>
                           )}
                         </div>
-                        {canManage && !row.removed && (
+                        {canManage && row.removed ? (
+                          <Button
+                            size="sm"
+                            disabled={busy !== null}
+                            onClick={() => void putBack(row.index)}
+                          >
+                            {busy === `restore-${row.index}` ? t("puttingBack") : t("putBack")}
+                            <span className="sr-only"> ({t("rowLabel", { n: rowNum })})</span>
+                          </Button>
+                        ) : canManage ? (
                           <Button
                             size="sm"
                             aria-pressed={bad}
@@ -372,7 +491,7 @@ export function ExamplesView({ setId }: { setId: string }) {
                             {bad ? t("undoBad") : t("markBad")}
                             <span className="sr-only"> ({t("rowLabel", { n: rowNum })})</span>
                           </Button>
-                        )}
+                        ) : null}
                       </div>
                       <dl className="mt-3 space-y-2">
                         {entries.map((entry) => (
@@ -461,7 +580,7 @@ export function ExamplesView({ setId }: { setId: string }) {
 
           {(item.state === "REJECTED" || item.state === "FAILED") && (
             <div className="flex flex-wrap gap-3">
-              {item.state === "REJECTED" && canManage && refundFailed && (
+              {item.state === "REJECTED" && canManage && refundView.kind === "retry-button" && (
                 <Button disabled={busy !== null} onClick={() => void reject()}>
                   {busy === "reject" ? t("rejecting") : t("retryRefund")}
                 </Button>

@@ -452,7 +452,8 @@ describe("TrainFlow few examples", () => {
     } as Quote);
 
     await openRecipe(FEW_RECIPE.title);
-    expect(screen.getByText(/up to 100 training examples/i)).toBeTruthy();
+    expect(screen.getByText(/30 to 100 training examples/i)).toBeTruthy();
+    expect(screen.getByText(/at least 20 test examples/i)).toBeTruthy();
     expect(screen.getByText(/never used for writing new ones/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "I only have a few" }));
 
@@ -469,7 +470,7 @@ describe("TrainFlow few examples", () => {
     expect(screen.getByText("₹100.00")).toBeTruthy();
   });
 
-  it("blocks uploading more than 100 training examples when few examples is chosen", async () => {
+  it("blocks uploading more than 100 training examples when few examples is chosen (fallback limits)", async () => {
     vi.spyOn(train, "recipes").mockResolvedValue([FEW_RECIPE]);
     await openRecipe(FEW_RECIPE.title);
     fireEvent.click(screen.getByRole("radio", { name: "I only have a few" }));
@@ -479,7 +480,84 @@ describe("TrainFlow few examples", () => {
       ...makeRows(20, "test", (i) => `test ${i}`),
     ]));
     expect(await screen.findByText(/This file has 101 training examples/)).toBeTruthy();
+    expect(screen.getByText(/at most 100/)).toBeTruthy();
     expect((screen.getByRole("button", { name: /Upload and see the price/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("blocks uploading fewer than 30 training examples on an older server without few_examples_limits", async () => {
+    vi.spyOn(train, "recipes").mockResolvedValue([FEW_RECIPE]);
+    await openRecipe(FEW_RECIPE.title);
+    fireEvent.click(screen.getByRole("radio", { name: "I only have a few" }));
+
+    chooseFile(csvFile([
+      ...makeRows(29, "train", (i) => `train ${i}`),
+      ...makeRows(20, "test", (i) => `test ${i}`),
+    ]));
+    expect(await screen.findByText(/This file has 29 training examples\. Written examples need at least 30\./)).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Upload and see the price/ }) as HTMLButtonElement).disabled).toBe(true);
+    expect(train.upload).not.toHaveBeenCalled();
+  });
+
+  it("uses recipe few_examples_limits for hint and pre-upload validation", async () => {
+    const CUSTOM_RECIPE: Recipe = {
+      ...FEW_RECIPE,
+      few_examples_limits: { min_train_rows: 15, max_train_rows: 50, min_test_rows: 25 },
+    };
+    vi.spyOn(train, "recipes").mockResolvedValue([CUSTOM_RECIPE]);
+    await openRecipe(CUSTOM_RECIPE.title);
+    expect(screen.getByText(/15 to 50 training examples, and at least 25 test examples/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "I only have a few" }));
+
+    // Too few train rows
+    chooseFile(csvFile([
+      ...makeRows(14, "train", (i) => `train ${i}`),
+      ...makeRows(25, "test", (i) => `test ${i}`),
+    ]));
+    expect(await screen.findByText(/This file has 14 training examples\. Written examples need at least 15\./)).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Upload and see the price/ }) as HTMLButtonElement).disabled).toBe(true);
+
+    // Too many train rows
+    chooseFile(csvFile([
+      ...makeRows(51, "train", (i) => `train ${i}`),
+      ...makeRows(25, "test", (i) => `test ${i}`),
+    ]));
+    expect(await screen.findByText(/This file has 51 training examples\. Written examples work with at most 50\./)).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Upload and see the price/ }) as HTMLButtonElement).disabled).toBe(true);
+
+    // Too few test rows
+    chooseFile(csvFile([
+      ...makeRows(15, "train", (i) => `train ${i}`),
+      ...makeRows(24, "test", (i) => `test ${i}`),
+    ]));
+    expect(await screen.findByText(/This file has 24 test examples\. Written examples need at least 25\./)).toBeTruthy();
+    expect((screen.getByRole("button", { name: /Upload and see the price/ }) as HTMLButtonElement).disabled).toBe(true);
+
+    // Valid within custom limits -> enabled
+    chooseFile(csvFile([
+      ...makeRows(15, "train", (i) => `train ${i}`),
+      ...makeRows(25, "test", (i) => `test ${i}`),
+    ]));
+    await screen.findByText("No personal details were found.");
+    expect((screen.getByRole("button", { name: /Upload and see the price/ }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("shows server TOO_FEW_SEEDS in plain words", async () => {
+    const CUSTOM_RECIPE: Recipe = {
+      ...FEW_RECIPE,
+      few_examples_limits: { min_train_rows: 15, max_train_rows: 50, min_test_rows: 20 },
+    };
+    vi.spyOn(train, "recipes").mockResolvedValue([CUSTOM_RECIPE]);
+    vi.spyOn(train, "quote").mockRejectedValueOnce(new PlatformError(422, "TOO_FEW_SEEDS", "raw server detail"));
+    await openRecipe(CUSTOM_RECIPE.title);
+    fireEvent.click(screen.getByRole("radio", { name: "I only have a few" }));
+
+    chooseFile(csvFile([
+      ...makeRows(15, "train", (i) => `train ${i}`),
+      ...makeRows(20, "test", (i) => `test ${i}`),
+    ]));
+    await screen.findByText("No personal details were found.");
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+    expect(await screen.findByText("Ekido writes more examples from at least 15 training rows. Add more examples to ask for them.")).toBeTruthy();
   });
 
   it("shows a set waiting for review when returning to /train", async () => {
