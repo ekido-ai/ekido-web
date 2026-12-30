@@ -7,6 +7,7 @@ import { Panel } from "@/components/ui/panel";
 import { ErrorState, SkeletonLines } from "@/components/ui/states";
 import { JobProgress } from "@/components/platform/job-progress";
 import { LiveTraining } from "@/components/train/live-training";
+import { InvoiceLink } from "@/components/train/invoice-link";
 import { TryModel } from "@/components/train/try-model";
 import { PlatformError } from "@/lib/platform/api";
 import { explainError } from "@/lib/platform/explain-error";
@@ -117,6 +118,7 @@ export function JobView({ jobId }: { jobId: string }) {
           <JobProgress job={job} />
           {/* A refund's payment line is already in the timeline's last step. */}
           {job.payment && job.stage !== "refunded" && <p className="text-sm text-ink-2">{t(`payment.${job.payment.status}`, { amount: rupees(job.payment.amount_paise) })}</p>}
+          {job.payment?.status === "SETTLED" && <InvoiceLink orderId={job.payment.order_id} />}
         </div>
       </Panel>
 

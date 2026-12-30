@@ -82,6 +82,11 @@ export const platform = {
   verifyEmailSignIn: (token: string) => call<Me>("POST", "/auth/email/verify", { token }).then(signedIn),
   signOut: () => call<void>("POST", "/auth/logout").finally(forgetAccount),
   me: () => call<Me>("GET", "/me").then(signedIn, signedOutOn401),
+  /** Erases the signed-in person and any team they are alone in. There is no way back. */
+  deleteAccount: () => call<{ status: string; due_by: string | null }>("DELETE", "/me").then((done) => {
+    forgetAccount();
+    return done;
+  }),
   createOrg: (name: string) => call<Org>("POST", "/orgs", { name }),
   org: (orgId: string) => call<Org>("GET", `/orgs/${encodeURIComponent(orgId)}`),
   invite: (orgId: string, email: string, role: Role) => call<{ user_id: string; invited: boolean }>("POST", `/orgs/${encodeURIComponent(orgId)}/members`, { email, role }),
@@ -90,6 +95,9 @@ export const platform = {
   createKey: (orgId: string, name: string, mode: KeyMode, scopes: KeyScope[]) => call<NewApiKey>("POST", `/orgs/${encodeURIComponent(orgId)}/api-keys`, { name, mode, scopes }),
   revokeKey: (orgId: string, keyId: string) => call<void>("DELETE", `/orgs/${encodeURIComponent(orgId)}/api-keys/${encodeURIComponent(keyId)}`),
 };
+
+/** A ZIP of everything the Platform holds about the signed-in person. */
+export const dataExportUrl = () => `${base()}/me/data-export`;
 
 /** A plain email check before asking the API; the Platform validates again. */
 export const looksLikeEmail = (value: string) => /^[^@\s]{1,64}@[^@\s]{1,253}\.[^@\s]{2,}$/.test(value.trim());
