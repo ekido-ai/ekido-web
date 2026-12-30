@@ -1238,6 +1238,8 @@
       "shutTitle": "Locked",
       "shutLead": "Open it with your passkey. It locks again after 15 minutes without use.",
       "setupCode": "Setup code",
+      "lost": "Lost your passkey? Use a setup code",
+      "haveIt": "Open with a passkey instead",
       "passkeyName": "Name of this passkey",
       "passkeyNameHint": "For example: my laptop",
       "waiting": "Waiting for your passkey…",
