@@ -326,24 +326,65 @@ function Payments() {
 function Teams() {
   const t = useTranslations("admin.teams");
   const { data, error, busy, refresh } = useAdmin(admin.teams);
+  const assistant = useAdmin(admin.assistantTeams);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [switching, setSwitching] = useState<string | null>(null);
+
+  async function switchAssistant(team: AdminTeam, enabled: boolean) {
+    setResult(null);
+    setSwitching(team.org_id);
+    try {
+      const done = await admin.switchAssistant(team.org_id, enabled);
+      setResult({ ok: true, text: t(done.enabled ? "assistantNowOn" : "assistantNowOff", { team: team.name }) });
+    } catch (e) {
+      setResult({ ok: false, text: (e as Error).message });
+    }
+    setSwitching(null);
+    assistant.refresh();
+  }
+
   return (
-    <Panel title={t("title")} actions={<RefreshButton busy={busy} onClick={refresh} />}>
+    <Panel title={t("title")} subtitle={t("lead")} actions={<RefreshButton busy={busy} onClick={() => { refresh(); assistant.refresh(); }} />}>
+      {result && <p role="status" className={cx("mb-4 text-sm", result.ok ? "text-ink" : "text-critical")}>{result.text}</p>}
+      {assistant.error && <p role="alert" className="mb-4 text-sm text-critical">{t("assistantFailed")}</p>}
       {error && <ErrorState title={t("loadFailed")} detail={error} onRetry={refresh} />}
       {!error && !data && <SkeletonLines lines={3} />}
       {data && data.length === 0 && <EmptyState title={t("empty")} />}
       {data && data.length > 0 && (
-        <Table head={[t("name"), t("members"), t("keys"), t("created")]}>
+        <Table head={[t("name"), t("members"), t("keys"), t("created"), t("assistant")]}>
           {data.map((team: AdminTeam) => (
             <tr key={team.org_id}>
               <td className={cell}>{team.name}</td>
               <td className={cn(cell, "tabular")}>{team.members}</td>
               <td className={cn(cell, "tabular")}>{team.active_keys}</td>
               <td className={cell}>{when(team.created_at)}</td>
+              <td className={cell}>
+                <AssistantSwitch
+                  team={team.name}
+                  enabled={assistant.data?.find((a) => a.org_id === team.org_id)?.enabled}
+                  disabled={switching !== null || assistant.busy}
+                  onSwitch={(enabled) => void switchAssistant(team, enabled)}
+                />
+              </td>
             </tr>
           ))}
         </Table>
       )}
     </Panel>
+  );
+}
+
+/** Shows nothing to press until the server has said whether it's on, so a press can't undo a state nobody saw. */
+function AssistantSwitch({ team, enabled, disabled, onSwitch }: { team: string; enabled: boolean | undefined; disabled: boolean; onSwitch: (enabled: boolean) => void }) {
+  const t = useTranslations("admin.teams");
+  if (enabled === undefined) return <>–</>;
+  return (
+    <span className="flex items-center gap-3">
+      <span>{enabled ? t("on") : t("off")}</span>
+      <Button size="sm" disabled={disabled} aria-label={t(enabled ? "turnOffFor" : "turnOnFor", { team })} onClick={() => onSwitch(!enabled)}>
+        {enabled ? t("turnOff") : t("turnOn")}
+      </Button>
+    </span>
   );
 }
 

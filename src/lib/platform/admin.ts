@@ -8,6 +8,7 @@ import { PlatformError } from "@/lib/platform/api";
  */
 
 export type AdminTeam = { org_id: string; name: string; members: number; active_keys: number; created_at: string | null };
+export type AdminAssistantTeam = { org_id: string; team: string; enabled: boolean };
 export type AdminJob = { job_id: string; state: string; budget_usdc?: string; total_steps?: number | null; created_at?: string; attempt?: number };
 export type AdminJobDetail = {
   job: AdminJob & { spec_hash?: string; policy_hash?: string; deadline?: string; onchain_id?: string | number | null };
@@ -29,10 +30,15 @@ export type AdminAction = { id: string; at: string; email: string; action: strin
 
 const base = () => `${config.coordinatorUrl.replace(/\/$/, "")}/v1/admin`;
 
-async function call<T>(method: "GET" | "POST", path: string): Promise<T> {
+async function call<T>(method: "GET" | "POST" | "PUT", path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(base() + path, { method, credentials: "include", signal: AbortSignal.timeout(20000) });
+    response = await fetch(base() + path, {
+      method,
+      credentials: "include",
+      signal: AbortSignal.timeout(20000),
+      ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+    });
   } catch {
     throw new PlatformError(0, "OFFLINE", "Couldn't reach Ekido. Check your connection and try again.");
   }
@@ -49,6 +55,8 @@ const id = encodeURIComponent;
 
 export const admin = {
   teams: () => call<AdminTeam[]>("GET", "/orgs"),
+  assistantTeams: () => call<AdminAssistantTeam[]>("GET", "/assistant/teams"),
+  switchAssistant: (orgId: string, enabled: boolean) => call<{ org_id: string; enabled: boolean }>("PUT", `/assistant/teams/${id(orgId)}`, { enabled }),
   jobs: () => call<AdminJob[]>("GET", "/jobs"),
   job: (jobId: string) => call<AdminJobDetail>("GET", `/jobs/${id(jobId)}`),
   cancelJob: (jobId: string) => call<AdminJob>("POST", `/jobs/${id(jobId)}/cancel`),
