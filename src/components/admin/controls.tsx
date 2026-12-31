@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Button, ConfirmButton } from "@/components/ui/button";
 import { cx } from "@/components/ui/cx";
@@ -10,6 +11,7 @@ import { StatusIcon } from "@/components/ui/status";
 import { cell, RefreshButton, ResultLine, short, Table, useAdmin, useChange, when } from "@/components/admin/admin-ui";
 import type { Section } from "@/components/admin/admin-area";
 import { admin, rupees, type AdminPhone, type AdminSwitch } from "@/lib/platform/admin";
+import { resetPlansVisibleCache } from "@/lib/platform/plans";
 
 /* The owner's controls: what the service is doing, what can be paused, and who can be stopped. */
 
@@ -83,29 +85,77 @@ export function Switches() {
       return t(paused ? "nowPaused" : "nowRunning", { part: t(`part.${item.name}.name`) });
     });
   return (
+    <div className="space-y-6">
+      <PlansVisibilitySwitch />
+      <Panel title={t("title")} subtitle={t("lead")} actions={<RefreshButton busy={busy} onClick={refresh} />}>
+        <ResultLine result={result} className="mb-4" />
+        {error && <ErrorState title={t("loadFailed")} detail={error} onRetry={refresh} />}
+        {!error && !data && <SkeletonLines lines={4} />}
+        <ul className="divide-y divide-line">
+          {data?.map((item) => {
+            const part = t(`part.${item.name}.name`);
+            return (
+              <li key={item.name} className="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0">
+                <StatusIcon tone={item.paused ? "warning" : "good"} />
+                <span className="min-w-0 flex-1 basis-60">
+                  <span className="block font-semibold text-ink">{part}</span>
+                  <span className="block text-sm text-ink-2">{item.paused ? t("pausedSince", { when: when(item.since) }) : t(`part.${item.name}.lead`)}</span>
+                </span>
+                {item.paused ? (
+                  <Button size="sm" disabled={changing} aria-label={t("resumePart", { part })} onClick={() => set(item, false)}>{t("resume")}</Button>
+                ) : (
+                  <ConfirmButton size="sm" disabled={changing} aria-label={t("pausePart", { part })} onConfirm={() => set(item, true)} confirmLabel={t("pauseConfirm")}>{t("pause")}</ConfirmButton>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
+    </div>
+  );
+}
+
+function PlansVisibilitySwitch() {
+  const t = useTranslations("admin.plansVisibility");
+  const { data, error, busy, refresh } = useAdmin(admin.plansVisibility);
+  const { result, busy: changing, run } = useChange();
+  const toggle = (visible: boolean) =>
+    run(async () => {
+      const done = await admin.setPlansVisibility(visible);
+      resetPlansVisibleCache();
+      refresh();
+      return t(done.visible ? "nowVisible" : "nowHidden");
+    });
+  return (
     <Panel title={t("title")} subtitle={t("lead")} actions={<RefreshButton busy={busy} onClick={refresh} />}>
       <ResultLine result={result} className="mb-4" />
       {error && <ErrorState title={t("loadFailed")} detail={error} onRetry={refresh} />}
-      {!error && !data && <SkeletonLines lines={4} />}
-      <ul className="divide-y divide-line">
-        {data?.map((item) => {
-          const part = t(`part.${item.name}.name`);
-          return (
-            <li key={item.name} className="flex flex-wrap items-center gap-4 py-4 first:pt-0 last:pb-0">
-              <StatusIcon tone={item.paused ? "warning" : "good"} />
-              <span className="min-w-0 flex-1 basis-60">
-                <span className="block font-semibold text-ink">{part}</span>
-                <span className="block text-sm text-ink-2">{item.paused ? t("pausedSince", { when: when(item.since) }) : t(`part.${item.name}.lead`)}</span>
-              </span>
-              {item.paused ? (
-                <Button size="sm" disabled={changing} aria-label={t("resumePart", { part })} onClick={() => set(item, false)}>{t("resume")}</Button>
-              ) : (
-                <ConfirmButton size="sm" disabled={changing} aria-label={t("pausePart", { part })} onConfirm={() => set(item, true)} confirmLabel={t("pauseConfirm")}>{t("pause")}</ConfirmButton>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      {!error && !data && <SkeletonLines lines={2} />}
+      {data && (
+        <div className="flex flex-wrap items-center gap-4">
+          <StatusIcon tone={data.visible ? "good" : "warning"} />
+          <span className="min-w-0 flex-1 basis-60">
+            <span className="block font-semibold text-ink">{t(data.visible ? "stateVisible" : "stateHidden")}</span>
+            <span className="block text-sm text-ink-2">
+              {data.updated_at ? t("updatedAt", { when: when(data.updated_at) }) : t("defaultOff")}
+            </span>
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/plans" className="px-2 text-sm font-semibold text-ink underline underline-offset-4">
+              {t("preview")}
+            </Link>
+            {data.visible ? (
+              <ConfirmButton size="sm" disabled={changing} onConfirm={() => toggle(false)} confirmLabel={t("hideConfirm")}>
+                {t("hide")}
+              </ConfirmButton>
+            ) : (
+              <ConfirmButton size="sm" disabled={changing} onConfirm={() => toggle(true)} confirmLabel={t("showConfirm")}>
+                {t("show")}
+              </ConfirmButton>
+            )}
+          </div>
+        </div>
+      )}
     </Panel>
   );
 }

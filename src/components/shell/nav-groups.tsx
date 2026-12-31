@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BadgeCheck, Blocks, Boxes, ChevronDown, Code2, Coins, Gauge, Layers, RotateCcw, Server, ShieldCheck, Sparkles, Tag, Wallet } from "lucide-react";
 import { cx } from "@/components/ui/cx";
 import { useTranslations } from "next-intl";
+import { PlansLink } from "@/components/plans/plans-link";
 import { closedMenu, menuReducer, type MenuState } from "./menu-state";
 
 /*
@@ -129,6 +130,12 @@ export function NavGroups({ path }: { path: string }) {
           </div>
         );
       })}
+      <PlansLink
+        className={cx(
+          "nav-link inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md px-1.5 py-1.5 text-[13px] font-medium sm:min-w-0 sm:shrink sm:justify-start sm:gap-1.5 sm:px-2.5 sm:text-sm",
+          path.startsWith("/plans") ? "bg-surface-3 text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
+        )}
+      />
     </nav>
   );
 }

@@ -41,6 +41,7 @@ export type AdminTeamDetail = {
 };
 export type AdminPerson = { user_id: string; email: string; teams: string[]; sessions: number; last_sign_in: string | null; joined_at: string | null };
 export type AdminSwitch = { name: "orders" | "bulk_runs" | "sign_ups" | "model_answers"; paused: boolean; since: string | null };
+export type AdminPlansVisibility = { visible: boolean; updated_at: string | null };
 export type AdminPhone = {
   device_id: string;
   platform: string;
@@ -149,6 +150,8 @@ export const admin = {
   signOut: (userId: string) => change<{ sessions_ended: number }>("POST", `/people/${id(userId)}/sign-out`),
   switches: () => call<AdminSwitch[]>("GET", "/switches"),
   setSwitch: (name: AdminSwitch["name"], paused: boolean) => change<{ paused: boolean }>("PUT", `/switches/${name}`, { paused }),
+  plansVisibility: () => call<AdminPlansVisibility>("GET", "/plans/visibility"),
+  setPlansVisibility: (visible: boolean) => change<{ visible: boolean }>("PUT", "/plans/visibility", { visible }),
   phones: () => call<AdminPhone[]>("GET", "/phones"),
   invitePhone: () => change<{ invite: string; expires_in_hours: number }>("POST", "/phones/invites"),
   blockPhone: (deviceId: string) => change<{ blocked: boolean }>("POST", `/phones/${id(deviceId)}/block`),
