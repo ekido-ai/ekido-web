@@ -7,7 +7,10 @@ import type { ChainProof } from "@/lib/platform/proof";
  * and the API share a host, so the httpOnly session cookie goes with every call.
  */
 
+export type BaseModel = "qwen2.5-0.5b-instruct" | "qwen2.5-1.5b-instruct";
+export type JobProposal = { recipe_id: string; dataset_id: string; base_model: BaseModel; distill?: boolean };
 export type Recipe = {
+  base_models?: BaseModel[];
   recipe_id: string;
   title: string;
   task: string;
@@ -27,6 +30,7 @@ export type Recipe = {
 };
 export type Dataset = { dataset_id: string; recipe_id: string; sha256: string; bytes: number; train_rows: number; test_rows: number };
 export type Quote = {
+  proposal?: JobProposal;
   quote_id: string;
   dataset_id: string;
   total_paise: number;
@@ -129,8 +133,8 @@ export const train = {
   recipes: () => call<Recipe[]>("GET", "/recipes"),
   upload: (orgId: string, body: { recipe_id: string; train: Record<string, string>[]; test: Record<string, string>[] }) =>
     call<Dataset>("POST", `/orgs/${id(orgId)}/datasets`, body),
-  quote: (orgId: string, datasetId: string, distill?: boolean) =>
-    call<Quote>("POST", `/orgs/${id(orgId)}/quotes`, distill ? { dataset_id: datasetId, distill: true } : { dataset_id: datasetId }),
+  quote: (orgId: string, proposal: JobProposal) =>
+    call<Quote>("POST", `/orgs/${id(orgId)}/quotes`, proposal),
   order: (quoteId: string) => call<Order>("POST", `/quotes/${id(quoteId)}/orders`),
   orderStatus: (orderId: string) => call<OrderStatus>("GET", `/orders/${id(orderId)}`),
   start: (orgId: string, quoteId: string) => call<{ job_id: string }>("POST", `/orgs/${id(orgId)}/jobs`, { quote_id: quoteId }),
