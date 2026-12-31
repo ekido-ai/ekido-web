@@ -813,7 +813,7 @@ h1, h2, h3, .font-serif {
 :root[data-theme="light"] .header-ember { background-image: none; border-bottom: 1px solid var(--border); }
 
 /* Cards: white with a thin warm line; dark cards are flat ink, as on the deck's dark slides. */
-/* Depth is back (DESIGN.md, "The Sash"): white cards cast a warm, soft shadow; ink cards sit a little deeper. */
+/* Depth is back: white cards cast a warm, soft shadow; ink cards sit a little deeper. */
 :root[data-theme="light"] .panel { background: var(--surface); box-shadow: 0 1px 0 rgba(31, 42, 51, 0.04), 0 22px 44px -30px rgba(31, 42, 51, 0.38); }
 .device { background: #131e29; color: #ffffff; border-radius: 1.5rem; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 34px 70px -40px rgba(31, 42, 51, 0.7); }
 :root[data-theme="light"] .stage-light { background: var(--surface); box-shadow: none; }
@@ -832,7 +832,7 @@ h1, h2, h3, .font-serif {
 /* The deck's kicker: a small sash label above a heading. */
 .kicker { font-family: var(--font-sans); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--accent-text); }
 
-/* ── "The Sash" materials (DESIGN.md) ────────────────────────────────── */
+/* ── "The Sash" materials ────────────────────────────────── */
 /* Fine grain on paper and ink, so surfaces feel like material rather than flat colour. */
 .grain { position: relative; isolation: isolate; }
 .grain::after {

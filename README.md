@@ -89,11 +89,10 @@ CI verifies that `src/lib/pii/wasm/` matches a fresh build byte for byte.
 | `pii/` | Rust crate and build scripts for the in-browser PII remover |
 | `e2e/` | Playwright browser tests |
 | `replay/` | Mock coordinator and recorded/sample runs |
-| `DESIGN.md` | Design system reference |
 
 ## Configuration
 
-Client settings use `NEXT_PUBLIC_*` environment variables defined in `.env.example` and baked into the Next.js build. See [`pii/README.md`](pii/README.md) for PII detector details and [`qa/checklist.md`](qa/checklist.md) for manual checks.
+Client settings use `NEXT_PUBLIC_*` environment variables defined in `.env.example` and baked into the Next.js build. See [`pii/README.md`](pii/README.md) for PII detector details.
 
 ## Contributing
 
