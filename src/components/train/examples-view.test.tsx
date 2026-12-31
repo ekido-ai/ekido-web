@@ -24,6 +24,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const ME: Me = { user_id: "u-1", email: "asha@example.com", name: "Asha", orgs: [{ org_id: "org-1", name: "Team", role: "owner" }] };
 const RECIPE: Recipe = {
+  few_examples: true,
   recipe_id: "ticket-sorter",
   title: "Ticket sorter",
   task: "classification",
@@ -53,10 +54,20 @@ function makeSet(state: ExampleSetState, over: Partial<ExampleSet> = {}): Exampl
     regenerations_left: 1,
     training_job_id: state === "TRAINING" ? "job-99" : null,
     reason: null,
-    suggest_regenerate: false,
-    ...(state === "REVIEW" ? { sample: makeSample() } : {}),
+    recipe_id: RECIPE.recipe_id,
+    created_at: "2026-12-30T10:00:00Z",
+    columns: RECIPE.columns,
+    ...(state === "REVIEW" ? { sample: makeSample(), suggest_regenerate: false } : {}),
     ...over,
   };
+}
+
+function mutation(state: ExampleSetState, over: Partial<ExampleSet> = {}) {
+  const result = makeSet(state, over);
+  delete result.created_at;
+  delete result.recipe_id;
+  delete result.columns;
+  return result;
 }
 
 function keyPaths(value: unknown, prefix = ""): string[] {
@@ -91,7 +102,7 @@ describe("ExamplesView", () => {
     expect(screen.queryByText("written row 1")).toBeTruthy();
   });
 
-  it("asks a signed-out visitor to sign in without calling the API", async () => {
+  it("asks a signed-out visitor to sign in without requesting account data", async () => {
     localStorage.clear();
     const me = vi.spyOn(platform, "me");
     renderEn(<ExamplesView setId="set-1" />);
@@ -161,10 +172,10 @@ describe("ExamplesView", () => {
     expect(screen.getByRole("status").textContent).toBe("Writing the examples did not finish.");
     expect(document.body.textContent).not.toMatch(/refund/i);
     expect(screen.queryByRole("button", { name: "Retry refund" })).toBeNull();
-    expect(screen.getByText(/no device in time/)).toBeTruthy();
+    expect(screen.getByText(/No device was available in time/)).toBeTruthy();
   });
 
-  it("shows task name, date, and server column names/order, and works without them on older servers", async () => {
+  it("shows task name, date, and server column names/order, and hides sets without an enabled recipe", async () => {
     const sample: ExampleRow[] = [
       { index: 0, removed: false, category: "order", customer_note: "where is my box?", internal_tag: "secret" },
     ];
@@ -183,26 +194,39 @@ describe("ExamplesView", () => {
     expect(screen.queryByText("internal_tag")).toBeNull();
     cleanup();
 
-    // If recipes request fails, fall back to recipe_id cleanly.
-    vi.spyOn(train, "recipes").mockRejectedValueOnce(new Error("down"));
-    vi.spyOn(examples, "get").mockResolvedValueOnce(
-      makeSet("REVIEW", {
-        recipe_id: "custom-task",
-        created_at: "2026-12-30T10:00:00Z",
-        columns: { input: "text", answer: "label" },
-        sample: makeSample(1),
-      }),
-    );
+    vi.spyOn(examples, "get").mockResolvedValueOnce(makeSet("REVIEW", { recipe_id: "other" }));
     renderEn(<ExamplesView setId="set-1" />);
-    expect(await screen.findByText("custom-task · Dec 30, 2026 · 970 written examples ready")).toBeTruthy();
-    cleanup();
+    await screen.findByText("Back to Train");
+    expect(screen.queryByText("written row 1")).toBeNull();
+  });
 
-    // Older server without recipe_id, created_at, or columns still renders row keys.
-    vi.spyOn(examples, "get").mockResolvedValueOnce(makeSet("REVIEW", { sample: makeSample(1) }));
+  it("does not request a set when the feature is off", async () => {
+    vi.mocked(train.recipes).mockResolvedValue([{ ...RECIPE, few_examples: false }]);
+    const get = vi.spyOn(examples, "get");
     renderEn(<ExamplesView setId="set-1" />);
-    expect(await screen.findByText("970 written examples ready")).toBeTruthy();
-    expect(document.querySelectorAll("dt")[0].textContent).toBe("text");
-    expect(document.querySelectorAll("dt")[1].textContent).toBe("label");
+    await screen.findByText("Back to Train");
+    expect(get).not.toHaveBeenCalled();
+    expect(document.body.textContent).not.toMatch(/written examples/i);
+  });
+
+  it("polls writing and approved states and stops when training starts", async () => {
+    vi.useFakeTimers();
+    try {
+      const get = vi.spyOn(examples, "get")
+        .mockResolvedValueOnce(makeSet("GENERATING"))
+        .mockResolvedValueOnce(makeSet("APPROVED"))
+        .mockResolvedValueOnce(makeSet("TRAINING"));
+      await act(async () => { renderEn(<ExamplesView setId="set-1" />); });
+      expect(screen.getByText("Writing")).toBeTruthy();
+      await act(async () => vi.advanceTimersByTimeAsync(3000));
+      expect(screen.getByText("Approved")).toBeTruthy();
+      await act(async () => vi.advanceTimersByTimeAsync(3000));
+      expect(screen.getByText("Training")).toBeTruthy();
+      await act(async () => vi.advanceTimersByTimeAsync(6000));
+      expect(get).toHaveBeenCalledTimes(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows refund money from the server for every status and state", async () => {
@@ -212,7 +236,7 @@ describe("ExamplesView", () => {
     );
     renderEn(<ExamplesView setId="set-1" />);
     expect(await screen.findByText(/₹175\.23 has been refunded/)).toBeTruthy();
-    expect(document.body.textContent).toMatch(/payment method's bank or on its way there/i);
+    expect(document.body.textContent).toMatch(/refunded in full/i);
     expect(document.body.textContent).not.toMatch(/\bday(s)?\b/i);
     expect(screen.queryByRole("button", { name: "Retry refund" })).toBeNull();
     cleanup();
@@ -241,7 +265,7 @@ describe("ExamplesView", () => {
     vi.spyOn(examples, "get")
       .mockResolvedValueOnce(makeSet("REJECTED", { refund: { status: "retry", amount_paise: 17523 } }))
       .mockResolvedValueOnce(makeSet("REJECTED", { refund: { status: "refunded", amount_paise: 17523 } }));
-    const retryReject = vi.spyOn(examples, "reject").mockResolvedValueOnce(makeSet("REJECTED"));
+    const retryReject = vi.spyOn(examples, "reject").mockResolvedValueOnce(mutation("REJECTED"));
     renderEn(<ExamplesView setId="set-1" />);
     const retryBtn = await screen.findByRole("button", { name: "Retry refund" });
     expect(document.body.textContent).not.toMatch(/refunded/i);
@@ -330,6 +354,7 @@ describe("ExamplesView", () => {
     }
     expect(screen.getByText("5 of 20 marked bad")).toBeTruthy();
     expect(screen.queryByText(/More than 25%/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Write them again" })).toBeNull();
 
     // Mark 6th row (30%) -> suggestion appears.
     fireEvent.click(screen.getByRole("button", { name: "Mark as bad (Example 6)" }));
@@ -340,11 +365,12 @@ describe("ExamplesView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Undo (Example 6)" }));
     expect(screen.getByText("5 of 20 marked bad")).toBeTruthy();
     expect(screen.queryByText(/More than 25%/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Write them again" })).toBeNull();
   });
 
   it("allows writing again only once", async () => {
-    vi.spyOn(examples, "get").mockResolvedValueOnce(makeSet("REVIEW", { regenerations_left: 1 }));
-    const regen = vi.spyOn(examples, "regenerate").mockResolvedValueOnce(makeSet("GENERATING", { regenerations_left: 0 }));
+    vi.spyOn(examples, "get").mockResolvedValueOnce(makeSet("REVIEW", { sample: makeSample(20, [0, 10, 20, 30, 40, 50]), removed: 6, suggest_regenerate: true }));
+    const regen = vi.spyOn(examples, "regenerate").mockResolvedValueOnce(mutation("GENERATING", { regenerations_left: 0 }));
     renderEn(<ExamplesView setId="set-1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Write them again" }));
     await waitFor(() => expect(regen).toHaveBeenCalledWith("org-1", "set-1"));
@@ -357,11 +383,22 @@ describe("ExamplesView", () => {
     expect(screen.queryByRole("button", { name: "Write them again" })).toBeNull();
   });
 
+  it("recovers an approval when training could not start", async () => {
+    vi.spyOn(examples, "get").mockResolvedValueOnce(makeSet("REVIEW")).mockResolvedValueOnce(makeSet("APPROVED"));
+    vi.spyOn(examples, "approve").mockRejectedValueOnce(new PlatformError(502, "JOB_REFUSED", "internal detail"));
+    renderEn(<ExamplesView setId="set-1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Approve and start training" }));
+    expect(await screen.findByText("Approved")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Start training" })).toBeTruthy();
+    expect(screen.getByText(/The training job could not start/)).toBeTruthy();
+    expect(screen.queryByText("internal detail")).toBeNull();
+  });
+
   it("sends marked rows on approve and navigates to the training job", async () => {
     const sample = makeSample(20, [0]); // row 1 already removed on server
     vi.spyOn(examples, "get").mockResolvedValue(makeSet("REVIEW", { sample, removed: 1 }));
-    const remove = vi.spyOn(examples, "remove").mockResolvedValue(makeSet("REVIEW", { sample: makeSample(20, [0, 20]), removed: 2 }));
-    const approve = vi.spyOn(examples, "approve").mockResolvedValue(makeSet("TRAINING", { job_id: "job-42", training_job_id: "job-42" }));
+    const remove = vi.spyOn(examples, "remove").mockResolvedValue(mutation("REVIEW", { sample: makeSample(20, [0, 20]), removed: 2 }));
+    const approve = vi.spyOn(examples, "approve").mockResolvedValue(mutation("TRAINING", { job_id: "job-42", training_job_id: "job-42" }));
     renderEn(<ExamplesView setId="set-1" />);
     await screen.findByText("Removed earlier");
     expect(screen.queryByRole("button", { name: "Mark as bad (Example 1)" })).toBeNull();
@@ -388,7 +425,7 @@ describe("ExamplesView", () => {
     });
     vi.spyOn(examples, "get").mockResolvedValue(initial);
     // Server restore returns the shorter view() without recipe_id/created_at/columns.
-    const restore = vi.spyOn(examples, "restore").mockResolvedValue(makeSet("REVIEW", { sample: makeSample(20, []), removed: 0 }));
+    const restore = vi.spyOn(examples, "restore").mockResolvedValue(mutation("REVIEW", { sample: makeSample(20, []), removed: 0 }));
 
     renderEn(<ExamplesView setId="set-1" />);
     await screen.findByText("Ticket sorter · Dec 30, 2026 · 970 written examples ready");
@@ -434,7 +471,7 @@ describe("ExamplesView", () => {
     vi.spyOn(examples, "get")
       .mockResolvedValueOnce(makeSet("REVIEW"))
       .mockResolvedValueOnce(makeSet("REJECTED", { refund: { status: "refunded", amount_paise: 17523 } }));
-    const reject = vi.spyOn(examples, "reject").mockResolvedValueOnce(makeSet("REJECTED"));
+    const reject = vi.spyOn(examples, "reject").mockResolvedValueOnce(mutation("REJECTED"));
     renderEn(<ExamplesView setId="set-1" />);
 
     const rejectButton = await screen.findByRole("button", { name: "Reject and refund" });
@@ -451,7 +488,7 @@ describe("ExamplesView", () => {
     vi.spyOn(examples, "get")
       .mockResolvedValueOnce(makeSet("REVIEW"))
       .mockRejectedValueOnce(new PlatformError(0, "OFFLINE", "down"));
-    vi.spyOn(examples, "reject").mockResolvedValueOnce(makeSet("REJECTED"));
+    vi.spyOn(examples, "reject").mockResolvedValueOnce(mutation("REJECTED"));
     renderEn(<ExamplesView setId="set-1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Reject and refund" }));
     fireEvent.click(screen.getByRole("button", { name: "Press again to reject and refund in full" }));
@@ -482,7 +519,7 @@ describe("examples helpers", () => {
       min_test_rows: 20,
     });
     expect(fewExamplesLimits({ min_train_rows: 15, max_train_rows: 60, min_test_rows: 25 })).toEqual({
-      min_train_rows: 15,
+      min_train_rows: 30,
       max_train_rows: 60,
       min_test_rows: 25,
     });

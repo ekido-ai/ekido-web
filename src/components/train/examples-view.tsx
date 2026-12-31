@@ -8,12 +8,12 @@ import { Button, ConfirmButton } from "@/components/ui/button";
 import { buttonStyles } from "@/components/ui/button-styles";
 import { cx } from "@/components/ui/cx";
 import { Panel } from "@/components/ui/panel";
-import { EmptyState, ErrorState, LoadingState, SkeletonLines } from "@/components/ui/states";
+import { EmptyState, ErrorState, SkeletonLines } from "@/components/ui/states";
 import { StatusPill, type Tone } from "@/components/ui/status";
 import { rememberReturn } from "@/lib/auth-return";
 import { hasAccountHint } from "@/lib/platform/account-hint";
 import { platform, PlatformError, type Role } from "@/lib/platform/api";
-import { explainError } from "@/lib/platform/explain-error";
+import { useExampleError } from "./use-example-error";
 import { rupees, train, type Recipe } from "@/lib/platform/train";
 import {
   countMarkedBad,
@@ -37,24 +37,6 @@ const TONE: Record<ExampleSetState, Tone> = {
   FAILED: "critical",
 };
 
-const OWN_CODES = [
-  "NOT_IN_REVIEW",
-  "NOT_IN_SAMPLE",
-  "NO_REGENERATIONS_LEFT",
-  "CANNOT_REJECT",
-  "NOT_PAID",
-  "ALREADY_STARTED",
-  "NOT_A_DISTILLATION",
-  "GENERATION_REFUSED",
-  "JOB_REFUSED",
-  "UNAVAILABLE",
-  "PAYMENTS_UNAVAILABLE",
-  "GATEWAY_UNREACHABLE",
-  "FEW_EXAMPLES_UNAVAILABLE",
-  "TOO_FEW_SEEDS",
-  "TOO_MANY_SEEDS",
-];
-
 /** Keeps display metadata sent by GET /distillations/{id} when a mutation returns only the shorter view. */
 function mergeSet(prev: ExampleSet | null, next: ExampleSet): ExampleSet {
   if (!prev) return next;
@@ -67,6 +49,7 @@ function mergeSet(prev: ExampleSet | null, next: ExampleSet): ExampleSet {
 }
 
 type Load =
+  | { kind: "hidden" }
   | { kind: "loading" }
   | { kind: "signed-out" }
   | { kind: "no-team" }
@@ -76,7 +59,6 @@ type Load =
 
 export function ExamplesView({ setId }: { setId: string }) {
   const t = useTranslations("examples");
-  const te = useTranslations("errors");
   const format = useFormatter();
   const router = useRouter();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
@@ -88,35 +70,36 @@ export function ExamplesView({ setId }: { setId: string }) {
   const [stale, setStale] = useState(false);
   const version = useRef(0);
 
-  const explain = useCallback(
-    (error: unknown) =>
-      error instanceof PlatformError && OWN_CODES.includes(error.code)
-        ? t(`errors.${error.code}`)
-        : explainError(error, te),
-    [t, te],
-  );
+  const explain = useExampleError();
 
   const loadAll = useCallback(async () => {
     const mine = ++version.current;
     setBusy(null);
     setProblem(null);
     setLoad({ kind: "loading" });
-    if (!hasAccountHint()) {
-      setLoad({ kind: "signed-out" });
-      return;
-    }
     try {
+      const recipeList = await train.recipes();
+      if (mine !== version.current) return;
+      if (!recipeList.some((r) => r.few_examples === true)) {
+        setLoad({ kind: "hidden" });
+        return;
+      }
+      if (!hasAccountHint()) {
+        setLoad({ kind: "signed-out" });
+        return;
+      }
       const org = (await platform.me()).orgs[0];
       if (mine !== version.current) return;
       if (!org) {
         setLoad({ kind: "no-team" });
         return;
       }
-      const [found, recipeList] = await Promise.all([
-        examples.get(org.org_id, setId),
-        train.recipes().catch(() => [] as Recipe[]),
-      ]);
+      const found = await examples.get(org.org_id, setId);
       if (mine !== version.current) return;
+      if (!recipeList.some((r) => r.recipe_id === found.recipe_id && r.few_examples === true)) {
+        setLoad({ kind: "hidden" });
+        return;
+      }
       setItem(found);
       setRecipes(recipeList);
       setLocalRemoved(new Set());
@@ -141,10 +124,11 @@ export function ExamplesView({ setId }: { setId: string }) {
   }, [loadAll]);
 
   const orgId = load.kind === "ready" ? load.orgId : null;
-  const generating = item?.state === "GENERATING";
+  const polling = item?.state === "GENERATING" || item?.state === "APPROVED" ||
+    item?.refund?.status === "pending" || item?.refund?.status === "retry";
 
   useEffect(() => {
-    if (!orgId || !generating) return;
+    if (!orgId || !polling || busy) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
     const poll = async () => {
@@ -157,7 +141,6 @@ export function ExamplesView({ setId }: { setId: string }) {
           if (latest.state === "REVIEW") setLocalRemoved(new Set());
         }
         setStale(false);
-        if (latest.state !== "GENERATING") return;
       } catch (error) {
         if (stopped) return;
         if (error instanceof PlatformError && error.status === 401) {
@@ -174,7 +157,7 @@ export function ExamplesView({ setId }: { setId: string }) {
       clearTimeout(timer);
       setStale(false);
     };
-  }, [orgId, setId, generating]);
+  }, [orgId, setId, polling, busy]);
 
   const canManage = load.kind === "ready" && (load.role === "owner" || load.role === "admin");
 
@@ -259,7 +242,9 @@ export function ExamplesView({ setId }: { setId: string }) {
         router.push(`/jobs/${encodeURIComponent(jobId)}`);
       }
     } catch (error) {
-      if (mine === version.current) setProblem(explain(error));
+      if (mine !== version.current) return;
+      setProblem(explain(error));
+      await syncFromServer(orgId, mine);
     } finally {
       if (mine === version.current) setBusy(null);
     }
@@ -277,7 +262,9 @@ export function ExamplesView({ setId }: { setId: string }) {
       setItem((prev) => mergeSet(prev, updated));
       setLocalRemoved(new Set());
     } catch (error) {
-      if (mine === version.current) setProblem(explain(error));
+      if (mine !== version.current) return;
+      setProblem(explain(error));
+      await syncFromServer(orgId, mine);
     } finally {
       if (mine === version.current) setBusy(null);
     }
@@ -307,14 +294,12 @@ export function ExamplesView({ setId }: { setId: string }) {
     }
   };
 
+  if (load.kind === "hidden") {
+    return <Link href="/train" className={buttonStyles("secondary", "md")}>{t("backToTrain")}</Link>;
+  }
   if (load.kind === "loading") {
     return (
-      <Panel>
-        <div className="space-y-4">
-          <LoadingState waitingFor={t("waitingFor")} />
-          <SkeletonLines lines={4} />
-        </div>
-      </Panel>
+      <Panel><SkeletonLines lines={4} /></Panel>
     );
   }
   if (load.kind === "signed-out") {
@@ -418,10 +403,10 @@ export function ExamplesView({ setId }: { setId: string }) {
       >
         <div className="space-y-4">
           <p className="text-sm leading-relaxed text-ink-2" role="status">
-            {t(`explain.${item.state}`)}
+            {t(`explain.${item.state}`, { count: sample.length })}
           </p>
 
-          {item.state === "GENERATING" && stale && (
+          {polling && stale && (
             <p role="status" className="text-sm text-warning">
               {t("stale")}
             </p>
@@ -430,7 +415,10 @@ export function ExamplesView({ setId }: { setId: string }) {
           {item.state === "FAILED" && item.reason && (
             <p className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink [overflow-wrap:anywhere]">
               <span className="font-semibold">{t("reasonLabel")}: </span>
-              {item.reason}
+              {item.reason.includes("too long") ? t("failureTimeout")
+                : item.reason.includes("no device") ? t("failureDevice")
+                : item.reason.includes("could not start") ? t("errors.GENERATION_REFUSED")
+                : t("failureChecks")}
             </p>
           )}
 
@@ -525,7 +513,7 @@ export function ExamplesView({ setId }: { setId: string }) {
                     <Button variant="primary" disabled={busy !== null} onClick={() => void approve()}>
                       {busy === "approve" ? t("approving") : t("approveButton")}
                     </Button>
-                    {item.regenerations_left > 0 && (
+                    {suggestRewrite && item.regenerations_left > 0 && (
                       <Button disabled={busy !== null} onClick={() => void rewrite()}>
                         {busy === "rewrite" ? t("rewriting") : t("rewriteButton")}
                       </Button>

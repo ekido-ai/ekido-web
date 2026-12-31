@@ -425,6 +425,7 @@ describe("TrainFlow few examples", () => {
     vi.spyOn(train, "recipes").mockResolvedValue([LABEL_RECIPE, { ...OPEN_RECIPE, few_examples: false }]);
     await openRecipe(LABEL_RECIPE.title);
     expect(screen.queryByRole("group", { name: /How many examples/ })).toBeNull();
+    expect(examples.list).not.toHaveBeenCalled();
     chooseFile(csvFile([
       ...makeRows(2, "train", (i) => `train ${i}`),
       ...makeRows(20, "test", (i) => `test ${i}`),
@@ -432,6 +433,49 @@ describe("TrainFlow few examples", () => {
     await screen.findByText("No personal details were found.");
     fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
     await waitFor(() => expect(train.quote).toHaveBeenCalledWith("org1", "ds1", undefined));
+  });
+
+  it("keeps separate files apart and blocks 19 test rows before upload", async () => {
+    vi.mocked(train.recipes).mockResolvedValue([FEW_RECIPE]);
+    await openRecipe(FEW_RECIPE.title);
+    fireEvent.click(screen.getByLabelText("I only have a few"));
+    fireEvent.click(screen.getByLabelText("Use separate training and test files"));
+    const [training, testing] = document.querySelectorAll('input[type="file"]');
+    const choose = (input: Element, name: string, count: number) => {
+      const data = Array.from({ length: count }, (_, i) => name + i + ",order");
+      fireEvent.change(input, { target: { files: [new File([["text,label", ...data].join("\n")], name + ".csv")] } });
+    };
+    choose(training, "seed", 30);
+    choose(testing, "test", 19);
+    await screen.findByText(/this file gives 19/i);
+    const submit = screen.getByRole("button", { name: /Upload and see the price/ });
+    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    expect(train.quote).not.toHaveBeenCalled();
+    choose(testing, "test", 20);
+    await screen.findByText("No personal details were found.");
+    fireEvent.click(submit);
+    await waitFor(() => expect(train.upload).toHaveBeenCalled());
+    const data = vi.mocked(train.upload).mock.calls[0][1];
+    expect(data.train).toHaveLength(30);
+    expect(data.test).toHaveLength(20);
+    expect(data.train.every((row) => row.text.startsWith("seed"))).toBe(true);
+    expect(data.test.every((row) => row.text.startsWith("test"))).toBe(true);
+  });
+
+  it("holds back 20 of 50 rows without a split and refuses an ordinary quote", async () => {
+    vi.mocked(train.recipes).mockResolvedValue([FEW_RECIPE]);
+    await openRecipe(FEW_RECIPE.title);
+    fireEvent.click(screen.getByLabelText("I only have a few"));
+    const data = Array.from({ length: 50 }, (_, i) => "row " + i + ",order");
+    chooseFile(new File([["text,label", ...data].join("\n")], "rows.csv"));
+    await screen.findByText("No personal details were found.");
+    fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+    await screen.findByText(/price does not match your choice/i);
+    expect(screen.queryByRole("button", { name: /^Pay / })).toBeNull();
+    const rows = vi.mocked(train.upload).mock.calls[0][1];
+    expect(rows.train).toHaveLength(30);
+    expect(rows.test).toHaveLength(20);
+    expect(rows.test[0].text).toBe("row 30");
   });
 
   it("shows the choice when few_examples is true, states limits, and requests a distill quote", async () => {
@@ -470,6 +514,19 @@ describe("TrainFlow few examples", () => {
     expect(await screen.findByText("Written examples (970)")).toBeTruthy();
     expect(screen.getByText("₹48.50")).toBeTruthy();
     expect(screen.getByText("₹100.00")).toBeTruthy();
+
+    vi.spyOn(train, "order").mockResolvedValue({ ...held, amount_paise: 17523 });
+    vi.spyOn(train, "orderStatus").mockResolvedValue({ order_id: "o1", status: "HELD", job_id: null });
+    const fetchStart = vi.fn().mockResolvedValue(Response.json({
+      distillation_id: "set-1", order_id: "o1", state: "GENERATING", generated_rows: 0,
+      removed: 0, regenerations_left: 1, training_job_id: null, reason: null,
+    }, { status: 201 }));
+    vi.stubGlobal("fetch", fetchStart);
+    fireEvent.click(screen.getByRole("button", { name: /^Pay / }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/train/examples/set-1"));
+    expect(fetchStart).toHaveBeenCalledWith(expect.stringMatching(/\/v1\/orgs\/org1\/distillations$/), expect.objectContaining({
+      method: "POST", body: JSON.stringify({ order_id: "o1" }),
+    }));
   });
 
   it("blocks uploading more than 100 training examples when few examples is chosen (fallback limits)", async () => {
@@ -503,11 +560,11 @@ describe("TrainFlow few examples", () => {
   it("uses recipe few_examples_limits for hint and pre-upload validation", async () => {
     const CUSTOM_RECIPE: Recipe = {
       ...FEW_RECIPE,
-      few_examples_limits: { min_train_rows: 15, max_train_rows: 50, min_test_rows: 25 },
+      few_examples_limits: { min_train_rows: 35, max_train_rows: 50, min_test_rows: 25 },
     };
     vi.spyOn(train, "recipes").mockResolvedValue([CUSTOM_RECIPE]);
     await openRecipe(CUSTOM_RECIPE.title);
-    expect(screen.getByText(/15 to 50 training examples, and at least 25 test examples/i)).toBeTruthy();
+    expect(screen.getByText(/35 to 50 training examples, and at least 25 test examples/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("radio", { name: "I only have a few" }));
 
     // Too few train rows
@@ -515,7 +572,7 @@ describe("TrainFlow few examples", () => {
       ...makeRows(14, "train", (i) => `train ${i}`),
       ...makeRows(25, "test", (i) => `test ${i}`),
     ]));
-    expect(await screen.findByText(/This file has 14 training examples\. Written examples need at least 15\./)).toBeTruthy();
+    expect(await screen.findByText(/This file has 14 training examples\. Written examples need at least 35\./)).toBeTruthy();
     expect((screen.getByRole("button", { name: /Upload and see the price/ }) as HTMLButtonElement).disabled).toBe(true);
 
     // Too many train rows
@@ -528,7 +585,7 @@ describe("TrainFlow few examples", () => {
 
     // Too few test rows
     chooseFile(csvFile([
-      ...makeRows(15, "train", (i) => `train ${i}`),
+      ...makeRows(35, "train", (i) => `train ${i}`),
       ...makeRows(24, "test", (i) => `test ${i}`),
     ]));
     expect(await screen.findByText(/This file has 24 test examples\. Written examples need at least 25\./)).toBeTruthy();
@@ -536,7 +593,7 @@ describe("TrainFlow few examples", () => {
 
     // Valid within custom limits -> enabled
     chooseFile(csvFile([
-      ...makeRows(15, "train", (i) => `train ${i}`),
+      ...makeRows(35, "train", (i) => `train ${i}`),
       ...makeRows(25, "test", (i) => `test ${i}`),
     ]));
     await screen.findByText("No personal details were found.");
@@ -546,7 +603,7 @@ describe("TrainFlow few examples", () => {
   it("shows server TOO_FEW_SEEDS in plain words", async () => {
     const CUSTOM_RECIPE: Recipe = {
       ...FEW_RECIPE,
-      few_examples_limits: { min_train_rows: 15, max_train_rows: 50, min_test_rows: 20 },
+      few_examples_limits: { min_train_rows: 35, max_train_rows: 50, min_test_rows: 20 },
     };
     vi.spyOn(train, "recipes").mockResolvedValue([CUSTOM_RECIPE]);
     vi.spyOn(train, "quote").mockRejectedValueOnce(new PlatformError(422, "TOO_FEW_SEEDS", "raw server detail"));
@@ -554,21 +611,23 @@ describe("TrainFlow few examples", () => {
     fireEvent.click(screen.getByRole("radio", { name: "I only have a few" }));
 
     chooseFile(csvFile([
-      ...makeRows(15, "train", (i) => `train ${i}`),
+      ...makeRows(35, "train", (i) => `train ${i}`),
       ...makeRows(20, "test", (i) => `test ${i}`),
     ]));
     await screen.findByText("No personal details were found.");
     fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
-    expect(await screen.findByText("Ekido writes more examples from at least 15 training rows. Add more examples to ask for them.")).toBeTruthy();
+    expect(await screen.findByText("Ekido writes more examples from at least 35 training rows. Add more examples to ask for them.")).toBeTruthy();
   });
 
   it("shows a set waiting for review when returning to /train", async () => {
+    vi.mocked(train.recipes).mockResolvedValue([{ ...LABEL_RECIPE, few_examples: true }]);
     vi.spyOn(examples, "list").mockResolvedValue([
       {
         distillation_id: "set-wait",
         order_id: "ord-1",
         recipe_id: LABEL_RECIPE.recipe_id,
         state: "REVIEW",
+        suggest_regenerate: false,
         generated_rows: 970,
         removed: 0,
         regenerations_left: 1,
@@ -586,9 +645,11 @@ describe("TrainFlow few examples", () => {
 
 async function payQuote(distill = false) {
   const quote = await train.quote("org1", "ds1");
-  vi.mocked(train.quote).mockResolvedValue({ ...quote, distill });
+  vi.mocked(train.quote).mockResolvedValue({ ...quote, distill, ...(distill ? { compute_paise: 8000, distillation_paise: 2000 } : {}) });
+  if (distill) vi.mocked(train.recipes).mockResolvedValue([{ ...LABEL_RECIPE, few_examples: true }]);
   await openRecipe();
-  chooseFile(csvFile([...makeRows(2, "train", i => `train ${i}`), ...makeRows(20, "test", i => `test ${i}`)]));
+  if (distill) fireEvent.click(screen.getByRole("radio", { name: "I only have a few" }));
+  chooseFile(csvFile([...makeRows(distill ? 30 : 2, "train", i => `train ${i}`), ...makeRows(20, "test", i => `test ${i}`)]));
   await screen.findByText("No personal details were found.");
   fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
   fireEvent.click(await screen.findByRole("button", { name: /^Pay / }));

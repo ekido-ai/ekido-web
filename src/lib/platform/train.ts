@@ -180,9 +180,9 @@ export function parseCsv(text: string): string[][] {
 
 /**
  * The recipe's two columns from a CSV, split into train and test. A "split" column (train/test) is used when present;
- * otherwise every fifth row (at least 20) is held back for the test, so the check uses examples the model never saw.
+ * a file without a split column holds back every fifth row or the requested minimum.
  */
-export function rowsForRecipe(rows: string[][], recipe: Recipe): { train: Record<string, string>[]; test: Record<string, string>[] } {
+export function rowsForRecipe(rows: string[][], recipe: Recipe, split?: "train" | "test" | number): { train: Record<string, string>[]; test: Record<string, string>[] } {
   if (rows.length < 2) throw new Error("The file needs a header row and some examples.");
   const header = rows[0].map((h) => h.trim().toLowerCase());
   const { input, answer } = recipe.columns;
@@ -191,8 +191,16 @@ export function rowsForRecipe(rows: string[][], recipe: Recipe): { train: Record
   const splitAt = at("split");
   const records = rows.slice(1).map((r) => ({ [input]: (r[at(input)] ?? "").trim(), [answer]: (r[at(answer)] ?? "").trim(), split: splitAt >= 0 ? (r[splitAt] ?? "").trim().toLowerCase() : "" }));
   const strip = (r: Record<string, string>) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== "split"));
+  if (typeof split === "string") {
+    if (splitAt >= 0 && records.some((r) => r.split !== split)) throw new Error("split");
+    return { train: split === "train" ? records.map(strip) : [], test: split === "test" ? records.map(strip) : [] };
+  }
   if (splitAt >= 0) {
+    if (split && records.some((r) => r.split !== "train" && r.split !== "test")) throw new Error("split");
     return { train: records.filter((r) => r.split !== "test").map(strip), test: records.filter((r) => r.split === "test").map(strip) };
+  }
+  if (split && Math.floor(records.length / 5) < split) {
+    return { train: records.slice(0, -split).map(strip), test: records.slice(-split).map(strip) };
   }
   const testEvery = 5;
   const test = records.filter((_, i) => i % testEvery === testEvery - 1);

@@ -74,9 +74,9 @@ function validLimit(value: unknown, fallback: number): number {
 /** Uses the recipe's limits from the server when valid, otherwise falls back to the fixed defaults. */
 export function fewExamplesLimits(limits?: Partial<FewExamplesLimits> | null): FewExamplesLimits {
   return {
-    min_train_rows: validLimit(limits?.min_train_rows, MIN_SEED_ROWS),
+    min_train_rows: Math.max(MIN_SEED_ROWS, validLimit(limits?.min_train_rows, MIN_SEED_ROWS)),
     max_train_rows: validLimit(limits?.max_train_rows, MAX_SEED_ROWS),
-    min_test_rows: validLimit(limits?.min_test_rows, MIN_TEST_ROWS),
+    min_test_rows: Math.max(MIN_TEST_ROWS, validLimit(limits?.min_test_rows, MIN_TEST_ROWS)),
   };
 }
 
