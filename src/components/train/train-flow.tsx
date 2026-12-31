@@ -13,6 +13,7 @@ import { DropZone } from "@/components/platform/drop-zone";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { Field } from "@/components/auth/field";
 import { rememberReturn } from "@/lib/auth-return";
+import { useExampleError } from "./use-example-error";
 import { QuoteCard } from "@/components/platform/quote-card";
 import { hasAccountHint } from "@/lib/platform/account-hint";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
@@ -53,6 +54,8 @@ function loadCheckout(messages: { failed: string; offline: string }): Promise<Ra
 
 export function TrainFlow() {
   const t = useTranslations("train");
+  const explain = useExampleError();
+  const exampleText = useTranslations("examples");
   const router = useRouter();
   const choiceId = useId();
   const [me, setMe] = useState<Me | null | "signed-out">(null);
@@ -60,6 +63,7 @@ export function TrainFlow() {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [useFewExamples, setUseFewExamples] = useState(false);
   const [waitingSets, setWaitingSets] = useState<ExampleSetSummary[]>([]);
+  const [pair, setPair] = useState<Partial<Record<keyof Rows, File>> | null>(null);
   const [rows, setRows] = useState<Rows | null>(null);
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [reading, setReading] = useState<string | null>(null);
@@ -92,16 +96,6 @@ export function TrainFlow() {
         if (!alive) return;
         if (hadHint) checkedSessionRef.current = true;
         setMe(value);
-        if (value !== "signed-out" && value.orgs[0]) {
-          examples
-            .list(value.orgs[0].org_id)
-            .then((list) => {
-              if (alive) setWaitingSets(list);
-            })
-            .catch(() => {
-              // Optional notice: older Platforms or offline states keep /train working as usual.
-            });
-        }
       })
       .catch((e) => {
         if (!alive) return;
@@ -136,9 +130,25 @@ export function TrainFlow() {
 
   const org = me && me !== "signed-out" ? me.orgs[0] : undefined;
 
+  const orgId = org?.org_id;
+  useEffect(() => {
+    if (!orgId || !recipes?.some((r) => r.few_examples === true)) return;
+    let active = true;
+    examples.list(orgId).then((sets) => {
+      if (active) setWaitingSets(sets.filter((s) => recipes.some((r) => r.recipe_id === s.recipe_id && r.few_examples === true)));
+    }).catch(() => {
+      // A missing notice should not block a new upload.
+    });
+    return () => { active = false; };
+  }, [orgId, recipes]);
+
+  const limits = fewExamplesLimits(recipe?.few_examples_limits);
+  const fewActive = recipe?.few_examples === true && useFewExamples;
+
   const resetFile = useCallback(() => {
     readSeqRef.current += 1;
     setRows(null);
+    setReading(null);
     setFile(null);
     setProblems([]);
     setStripping(false);
@@ -195,16 +205,27 @@ export function TrainFlow() {
   }, []);
 
   const readFile = useCallback(
-    async (file: File) => {
+    async (file: File, side?: keyof Rows) => {
       if (!recipe) return;
       setError(null);
       resetFile();
+      const files = side ? { ...pair, [side]: file } : null;
+      setPair(files);
+      if (files && (!files.train || !files.test)) return;
       const seq = readSeqRef.current;
       setReading(file.name);
       let parsed: Rows | null = null;
       try {
         // The drop zone has already refused a wrong type, an empty file and anything over the limit.
-        parsed = rowsForRecipe(parseCsv(await file.text()), recipe);
+        if (files?.train && files.test) {
+          const [training, testing] = await Promise.all([files.train.text(), files.test.text()]);
+          parsed = {
+            train: rowsForRecipe(parseCsv(training), recipe, "train").train,
+            test: rowsForRecipe(parseCsv(testing), recipe, "test").test,
+          };
+        } else {
+          parsed = rowsForRecipe(parseCsv(await file.text()), recipe, fewActive ? limits.min_test_rows : undefined);
+        }
         if (readSeqRef.current !== seq) return;
         const found = checkRows(parsed, recipe);
         if (found.length > 0) {
@@ -212,9 +233,13 @@ export function TrainFlow() {
           return;
         }
         setRows(parsed);
-        setFile({ name: file.name, size: file.size });
+        setFile(files?.train && files.test
+          ? { name: [files.train.name, files.test.name].join(" + "), size: files.train.size + files.test.size }
+          : { name: file.name, size: file.size });
       } catch (e) {
-        if (readSeqRef.current === seq) setError((e as Error).message);
+        if (readSeqRef.current === seq) setError(fewActive
+          ? t("fewCsvError", recipe.columns)
+          : (e as Error).message);
       } finally {
         if (readSeqRef.current === seq) setReading(null);
       }
@@ -222,23 +247,24 @@ export function TrainFlow() {
         await runStrip(parsed, recipe, seq);
       }
     },
-    [recipe, resetFile, runStrip],
+    [recipe, resetFile, runStrip, pair, fewActive, limits.min_test_rows, t],
   );
 
   /** The small demo file for the kirana-shop task (20 training and 20 test examples), read as if the person had chosen it. */
   async function loadDemo() {
     setError(null);
+    const seq = readSeqRef.current;
     try {
       const response = await fetch("/demo/kirana-20-20.csv");
       if (!response.ok) throw new Error("not found");
-      await readFile(new File([await response.text()], "kirana-demo.csv", { type: "text/csv" }));
+      const csv = await response.text();
+      if (seq !== readSeqRef.current) return;
+      await readFile(new File([csv], "kirana-demo.csv", { type: "text/csv" }));
     } catch {
-      setError(t("demoFailed"));
+      if (seq === readSeqRef.current) setError(t("demoFailed"));
     }
   }
 
-  const limits = fewExamplesLimits(recipe?.few_examples_limits);
-  const fewActive = Boolean(recipe?.few_examples && useFewExamples);
   const tooFewForFew = Boolean(fewActive && rows && rows.train.length < limits.min_train_rows);
   const tooManyForFew = Boolean(fewActive && rows && rows.train.length > limits.max_train_rows);
   const tooFewTestForFew = Boolean(fewActive && rows && rows.test.length < limits.min_test_rows);
@@ -255,18 +281,26 @@ export function TrainFlow() {
     if (e instanceof PlatformError && e.code === "TOO_FEW_SEEDS") return t("tooFewSeeds", { min: limits.min_train_rows });
     if (e instanceof PlatformError && e.code === "TOO_MANY_SEEDS") return t("tooManySeeds", { max: limits.max_train_rows });
     if (e instanceof PlatformError && e.code === "FEW_EXAMPLES_UNAVAILABLE") return t("fewExamplesUnavailable");
-    return (e as Error).message;
+    return fewActive && e instanceof PlatformError ? explain(e) : (e as Error).message;
   };
+
+  async function requestPrice(team: string, datasetId: string) {
+    const price = await train.quote(team, datasetId, fewActive || undefined);
+    const missingCosts = typeof price.compute_paise !== "number" || typeof price.distillation_paise !== "number";
+    if ((price.distill === true) !== fewActive || (fewActive && missingCosts)) {
+      throw new Error(t("priceMismatch"));
+    }
+    return price;
+  }
 
   async function uploadAndQuote(targetOrg = org) {
     if (!targetOrg || !recipe || !uploadRows) return;
     setBusy(true);
     setError(null);
-    const wantFew = Boolean(recipe.few_examples && useFewExamples);
     try {
       const ds = await train.upload(targetOrg.org_id, { recipe_id: recipe.recipe_id, ...uploadRows });
       setDataset(ds);
-      setQuote(await train.quote(targetOrg.org_id, ds.dataset_id, wantFew || undefined));
+      setQuote(await requestPrice(targetOrg.org_id, ds.dataset_id));
       setPaid(false);
       setStep("quote");
     } catch (e) {
@@ -314,11 +348,10 @@ export function TrainFlow() {
     if (!org || !dataset) return;
     setBusy(true);
     setError(null);
-    const wantFew = Boolean(recipe?.few_examples && useFewExamples);
     // The expired quote stays on screen (with its button off while busy) until the new one arrives, so a failure
     // leaves "Get a new price" there to try again.
     try {
-      setQuote(await train.quote(org.org_id, dataset.dataset_id, wantFew || undefined));
+      setQuote(await requestPrice(org.org_id, dataset.dataset_id));
       setPaid(false);
     } catch (e) {
       setError(quoteErrorMessage(e));
@@ -395,7 +428,7 @@ export function TrainFlow() {
       if (!current()) return;
       if (order.status === "HELD" || order.status === "SETTLED") {
         setPaid(true);
-        await waitForPaidAndStart(order.order_id, quote.quote_id, Boolean(quote.distill), current);
+        await waitForPaidAndStart(order.order_id, quote.quote_id, fewActive, current);
         return;
       }
       // A refunded order is replaced with a new CREATED order. Start never authorizes a new payment.
@@ -413,11 +446,11 @@ export function TrainFlow() {
         amount: order.amount_paise,
         currency: order.currency,
         name: "Ekido",
-        description: recipe?.title ?? "Model training",
+        description: recipe?.title ?? t("title"),
         theme: { color: "#FE5000" },
-        handler: () => void waitForPaidAndStart(order.order_id, quote.quote_id, Boolean(quote.distill), current).catch((e) => {
+        handler: () => void waitForPaidAndStart(order.order_id, quote.quote_id, fewActive, current).catch((e) => {
           if (!current()) return;
-          setError((e as Error).message);
+          setError(quoteErrorMessage(e));
           setStep("quote");
         }),
         modal: { ondismiss: () => current() && setStep((s) => (s === "paying" ? "quote" : s)) },
@@ -430,7 +463,7 @@ export function TrainFlow() {
       checkout.open();
     } catch (e) {
       if (!current()) return;
-      setError((e as Error).message);
+      setError(quoteErrorMessage(e));
       setStep("quote");
     } finally {
       if (current()) setBusy(false);
@@ -488,13 +521,13 @@ export function TrainFlow() {
           </ul>
         </Panel>
       )}
-      {reviewSets.length === 0 && generatingSets.length > 0 && (
+      {generatingSets.length > 0 && (
         <Panel title={t("generatingSetTitle")} subtitle={t("generatingSetLead")}>
           <ul className="space-y-2">
             {generatingSets.map((s) => (
               <li key={s.distillation_id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface-2 px-4 py-3 text-sm">
                 <span className="min-w-0 font-medium text-ink [overflow-wrap:anywhere]">
-                  {recipeTitleFor(s.recipe_id)}
+                  {recipeTitleFor(s.recipe_id)} · {exampleText(`status.${s.state}`)}
                 </span>
                 <Link href={`/train/examples/${encodeURIComponent(s.distillation_id)}`} className={buttonStyles("secondary", "sm")}>
                   {t("openSet")}
@@ -525,6 +558,7 @@ export function TrainFlow() {
                   type="button"
                   onClick={() => {
                     setRecipe(r);
+                    setPair(null);
                     setUseFewExamples(false);
                     setError(null);
                     setAskSignIn(false);
@@ -544,7 +578,7 @@ export function TrainFlow() {
       )}
 
       {step === "file" && recipe && (
-        <Panel title={t("fileTitle", { recipe: recipe.title })} subtitle={t("fileLead", { input: recipe.columns.input, answer: recipe.columns.answer })}>
+        <Panel title={t("fileTitle", { recipe: recipe.title })} subtitle={fewActive ? t("fewFileLead", { ...recipe.columns, min: limits.min_test_rows }) : t("fileLead", { input: recipe.columns.input, answer: recipe.columns.answer })}>
           <div className="space-y-4">
             <p className="rounded-lg border border-warning bg-surface-2 p-3 text-sm text-ink">{t("privacyNote")}</p>
             {recipe.few_examples === true && (
@@ -559,6 +593,8 @@ export function TrainFlow() {
                       checked={!useFewExamples}
                       disabled={busy}
                       onChange={() => {
+                        resetFile();
+                        setPair(null);
                         setUseFewExamples(false);
                         setError(null);
                       }}
@@ -582,6 +618,8 @@ export function TrainFlow() {
                       checked={useFewExamples}
                       disabled={busy}
                       onChange={() => {
+                        resetFile();
+                        setPair(null);
                         setUseFewExamples(true);
                         setError(null);
                       }}
@@ -601,8 +639,30 @@ export function TrainFlow() {
               </fieldset>
             )}
             {recipe.labels.length > 0 && <p className="text-sm text-ink-2">{t("labels", { labels: recipe.labels.join(", ") })}</p>}
-            <DropZone accept={[".csv"]} maxBytes={20 * 1024 * 1024} onFile={(f) => void readFile(f)} reading={reading} chosen={file} disabled={busy} />
-            {recipe.recipe_id === "ticket-sorter-hinglish" && (
+            {fewActive && (
+              <label className="flex items-center gap-2 text-sm font-medium text-ink">
+                <input type="checkbox" checked={pair !== null} disabled={busy} onChange={(event) => {
+                  resetFile();
+                  setError(null);
+                  setPair(event.target.checked ? {} : null);
+                }} />
+                {t("separateFiles")}
+              </label>
+            )}
+            {fewActive && pair ? (
+              <div className="grid gap-4 sm:grid-cols-2">
+                {(["train", "test"] as const).map((side) => (
+                  <fieldset key={side} className="min-w-0">
+                    <legend className="mb-2 text-sm font-semibold text-ink">{t(side === "train" ? "splitTrain" : "splitTest")}</legend>
+                    <DropZone accept={[".csv"]} maxBytes={20 * 1024 * 1024} chosen={pair[side]}
+                      disabled={busy || reading !== null} onFile={(f) => void readFile(f, side)} />
+                  </fieldset>
+                ))}
+              </div>
+            ) : (
+              <DropZone accept={[".csv"]} maxBytes={20 * 1024 * 1024} onFile={(f) => void readFile(f)} reading={reading} chosen={file} disabled={busy} />
+            )}
+            {!fewActive && recipe.recipe_id === "ticket-sorter-hinglish" && (
               <div className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface-2 p-3">
                 <button type="button" className={buttonStyles("secondary", "md")} disabled={busy || reading !== null} onClick={() => void loadDemo()}>
                   {t("demoButton")}
@@ -735,7 +795,7 @@ export function TrainFlow() {
               </div>
             )}
             <div className="flex flex-wrap gap-3">
-              <Button onClick={() => setStep("recipe")}>{t("back")}</Button>
+              <Button disabled={busy} onClick={() => setStep("recipe")}>{t("back")}</Button>
               <button type="button" className={buttonStyles("primary", "md")} disabled={!uploadRows || busy} onClick={() => void continueToQuote()}>
                 {busy ? t("uploading") : t("getQuote")}
               </button>

@@ -4,7 +4,7 @@ import { Panel } from "@/components/ui/panel";
 import { SkeletonLines } from "@/components/ui/states";
 import { ExamplesView } from "@/components/train/examples-view";
 
-export const metadata: Metadata = { title: "Written examples", robots: { index: false, follow: false } };
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 // A customer's own set of written examples, known only at request time (same pattern as /jobs/[id]).
 export const instant = false;
