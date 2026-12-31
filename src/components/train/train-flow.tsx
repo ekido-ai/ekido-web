@@ -17,7 +17,7 @@ import { useExampleError } from "./use-example-error";
 import { QuoteCard } from "@/components/platform/quote-card";
 import { hasAccountHint } from "@/lib/platform/account-hint";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
-import { parseCsv, rowsForRecipe, train, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
+import { parseCsv, rowsForRecipe, train, type BaseModel, type Dataset, type Quote, type Recipe } from "@/lib/platform/train";
 import { examples, fewExamplesLimits, type ExampleSetSummary } from "@/lib/platform/examples";
 import { checkTime } from "@/lib/platform/check-time";
 import { checkRows, PROBLEMS_SHOWN, type Problem } from "@/lib/platform/check-rows";
@@ -60,6 +60,7 @@ export function TrainFlow() {
   const choiceId = useId();
   const [me, setMe] = useState<Me | null | "signed-out">(null);
   const [recipes, setRecipes] = useState<Recipe[] | null>(null);
+  const [selectedModel, setSelectedModel] = useState<BaseModel>("qwen2.5-0.5b-instruct");
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [useFewExamples, setUseFewExamples] = useState(false);
   const [waitingSets, setWaitingSets] = useState<ExampleSetSummary[]>([]);
@@ -142,6 +143,9 @@ export function TrainFlow() {
     return () => { active = false; };
   }, [orgId, recipes]);
 
+  const offersLarge = recipe?.base_models?.includes("qwen2.5-1.5b-instruct");
+  const offersSmall = !offersLarge || recipe?.base_models?.includes("qwen2.5-0.5b-instruct");
+  const model = !offersLarge ? "qwen2.5-0.5b-instruct" : offersSmall ? selectedModel : "qwen2.5-1.5b-instruct";
   const limits = fewExamplesLimits(recipe?.few_examples_limits);
   const fewActive = recipe?.few_examples === true && useFewExamples;
 
@@ -285,7 +289,11 @@ export function TrainFlow() {
   };
 
   async function requestPrice(team: string, datasetId: string) {
-    const price = await train.quote(team, datasetId, fewActive || undefined);
+    if (!recipe) throw new Error(t("priceMismatch"));
+    const price = await train.quote(team, {
+      recipe_id: recipe.recipe_id, dataset_id: datasetId, base_model: model, ...(fewActive && { distill: true }),
+    });
+    if (price.proposal && price.proposal.base_model !== model) throw new Error(t("priceMismatch"));
     const missingCosts = typeof price.compute_paise !== "number" || typeof price.distillation_paise !== "number";
     if ((price.distill === true) !== fewActive || (fewActive && missingCosts)) {
       throw new Error(t("priceMismatch"));
@@ -558,6 +566,7 @@ export function TrainFlow() {
                   type="button"
                   onClick={() => {
                     setRecipe(r);
+                    setSelectedModel("qwen2.5-0.5b-instruct");
                     setPair(null);
                     setUseFewExamples(false);
                     setError(null);
@@ -581,6 +590,18 @@ export function TrainFlow() {
         <Panel title={t("fileTitle", { recipe: recipe.title })} subtitle={fewActive ? t("fewFileLead", { ...recipe.columns, min: limits.min_test_rows }) : t("fileLead", { input: recipe.columns.input, answer: recipe.columns.answer })}>
           <div className="space-y-4">
             <p className="rounded-lg border border-warning bg-surface-2 p-3 text-sm text-ink">{t("privacyNote")}</p>
+            {offersLarge && (
+              <fieldset disabled={busy} className="space-y-2 rounded-xl border border-line p-4">
+                <legend className="px-1 text-sm font-semibold">{t("modelChoice")}</legend>
+                {(["qwen2.5-0.5b-instruct", "qwen2.5-1.5b-instruct"] as const).map((id) => (
+                  <label key={id} className="flex items-center gap-2 text-sm">
+                    <input type="radio" name="base_model" value={id} checked={model === id}
+                      disabled={!offersSmall && id === "qwen2.5-0.5b-instruct"} onChange={() => setSelectedModel(id)} />
+                    {id === "qwen2.5-0.5b-instruct" ? t("smallModel") : t("largeModel")}
+                  </label>
+                ))}
+              </fieldset>
+            )}
             {recipe.few_examples === true && (
               <fieldset className="space-y-2 rounded-xl border border-line bg-surface-2 p-4">
                 <legend className="px-1 text-sm font-semibold text-ink">{t("fewExamplesLegend")}</legend>
@@ -813,6 +834,7 @@ export function TrainFlow() {
 
       {(step === "quote" || step === "paying" || step === "starting") && dataset && (
         <Panel title={t("quoteTitle")} subtitle={t("quoteLead", { train: dataset.train_rows, test: dataset.test_rows })}>
+          {offersLarge && <p className="mb-3 font-semibold">{model === "qwen2.5-1.5b-instruct" ? t("largeModel") : t("smallModel")}</p>}
           <QuoteCard
             quote={quote}
             paid={paid}

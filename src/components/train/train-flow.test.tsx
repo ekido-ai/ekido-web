@@ -2,7 +2,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import hindi from "../../../messages/hi.json";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { renderEn } from "@/components/platform/test-intl";
 import { platform, PlatformError, type Me } from "@/lib/platform/api";
 import { examples } from "@/lib/platform/examples";
@@ -418,6 +420,38 @@ describe("TrainFlow account hint handling", () => {
   });
 });
 
+it("shows the model descriptions in Hindi only for the recipe offering 1.5B", async () => {
+  vi.mocked(train.recipes).mockResolvedValue([{ ...LABEL_RECIPE, base_models: ["qwen2.5-0.5b-instruct", "qwen2.5-1.5b-instruct"] }]);
+  render(<NextIntlClientProvider locale="hi" messages={hindi} timeZone="Asia/Kolkata"><TrainFlow /></NextIntlClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: /Ticket sorter/ }));
+  expect(screen.getByRole("radio", { name: /छोटा और तेज़/ })).toBeTruthy();
+  expect(screen.getByRole("radio", { name: /बड़ा, धीमा/ })).toBeTruthy();
+});
+
+it("quotes the selected model and orders that exact quote", async () => {
+  vi.mocked(train.recipes).mockResolvedValue([{ ...LABEL_RECIPE, base_models: ["qwen2.5-0.5b-instruct", "qwen2.5-1.5b-instruct"] }]);
+  const proposal = { recipe_id: LABEL_RECIPE.recipe_id, dataset_id: "ds1", base_model: "qwen2.5-1.5b-instruct" } as const;
+  const price = await train.quote("org1", proposal);
+  vi.mocked(train.quote).mockRestore();
+  const send = vi.fn().mockResolvedValueOnce(Response.json({ ...price, proposal, quote_id: "large", total_paise: 23600 }))
+    .mockResolvedValueOnce(Response.json({ detail: "Payment cancelled" }, { status: 400 }));
+  vi.stubGlobal("fetch", send);
+  await openRecipe();
+  expect((screen.getByRole("radio", { name: /smaller and faster/ }) as HTMLInputElement).checked).toBe(true);
+  fireEvent.click(screen.getByRole("radio", { name: /bigger, slower/ }));
+  chooseFile(csvFile([...makeRows(2, "train", (i) => `train ${i}`), ...makeRows(20, "test", (i) => `test ${i}`)]));
+  await screen.findByText("No personal details were found.");
+  fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /^Pay .*236/ }));
+  expect(send).toHaveBeenCalledWith(expect.stringMatching(/orgs\/org1\/quotes$/), expect.objectContaining({
+    method: "POST", body: JSON.stringify(proposal),
+  }));
+  expect(send).toHaveBeenCalledWith(expect.stringMatching(/quotes\/large\/orders$/), expect.objectContaining({
+    method: "POST", body: undefined,
+  }));
+  await screen.findByText("Payment cancelled");
+});
+
 describe("TrainFlow few examples", () => {
   const FEW_RECIPE: Recipe = { ...LABEL_RECIPE, recipe_id: "few-recipe", title: "Few example sorter", few_examples: true };
 
@@ -425,6 +459,7 @@ describe("TrainFlow few examples", () => {
     vi.spyOn(train, "recipes").mockResolvedValue([LABEL_RECIPE, { ...OPEN_RECIPE, few_examples: false }]);
     await openRecipe(LABEL_RECIPE.title);
     expect(screen.queryByRole("group", { name: /How many examples/ })).toBeNull();
+    expect(screen.queryByRole("radio", { name: /bigger, slower/ })).toBeNull();
     expect(examples.list).not.toHaveBeenCalled();
     chooseFile(csvFile([
       ...makeRows(2, "train", (i) => `train ${i}`),
@@ -432,7 +467,7 @@ describe("TrainFlow few examples", () => {
     ]));
     await screen.findByText("No personal details were found.");
     fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
-    await waitFor(() => expect(train.quote).toHaveBeenCalledWith("org1", "ds1", undefined));
+    await waitFor(() => expect(train.quote).toHaveBeenCalledWith("org1", { recipe_id: LABEL_RECIPE.recipe_id, dataset_id: "ds1", base_model: "qwen2.5-0.5b-instruct" }));
   });
 
   it("keeps separate files apart and blocks 19 test rows before upload", async () => {
@@ -510,7 +545,7 @@ describe("TrainFlow few examples", () => {
     await screen.findByText("No personal details were found.");
     fireEvent.click(screen.getByRole("button", { name: /Upload and see the price/ }));
 
-    await waitFor(() => expect(train.quote).toHaveBeenCalledWith("org1", "ds1", true));
+    await waitFor(() => expect(train.quote).toHaveBeenCalledWith("org1", { recipe_id: FEW_RECIPE.recipe_id, dataset_id: "ds1", base_model: "qwen2.5-0.5b-instruct", distill: true }));
     expect(await screen.findByText("Written examples (970)")).toBeTruthy();
     expect(screen.getByText("₹48.50")).toBeTruthy();
     expect(screen.getByText("₹100.00")).toBeTruthy();
@@ -644,7 +679,7 @@ describe("TrainFlow few examples", () => {
 });
 
 async function payQuote(distill = false) {
-  const quote = await train.quote("org1", "ds1");
+  const quote = await train.quote("org1", { recipe_id: LABEL_RECIPE.recipe_id, dataset_id: "ds1", base_model: "qwen2.5-0.5b-instruct" });
   vi.mocked(train.quote).mockResolvedValue({ ...quote, distill, ...(distill ? { compute_paise: 8000, distillation_paise: 2000 } : {}) });
   if (distill) vi.mocked(train.recipes).mockResolvedValue([{ ...LABEL_RECIPE, few_examples: true }]);
   await openRecipe();
