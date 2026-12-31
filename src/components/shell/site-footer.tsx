@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/gpu/logo-mark";
+import { PlansLink } from "@/components/plans/plans-link";
 import { useTranslations } from "next-intl";
 
 const HREFS: string[][] = [
@@ -24,7 +25,7 @@ export function SiteFooter() {
           </Link>
           <p className="mt-3 max-w-xs text-sm text-ink-2">{t("tagline")}</p>
         </div>
-        {columns.map((col) => (
+        {columns.map((col, idx) => (
           <nav key={col.title} aria-label={col.title} className="flex flex-col gap-2 text-sm">
             <span className="font-semibold text-ink">{col.title}</span>
             {col.links.map(([href, label]) => (
@@ -32,6 +33,7 @@ export function SiteFooter() {
                 {label}
               </Link>
             ))}
+            {idx === 0 && <PlansLink className="text-ink-2 hover:text-ink" />}
           </nav>
         ))}
       </div>

@@ -6,6 +6,7 @@ import { BadgeCheck, Boxes, ChevronDown, Coins, Cpu, Menu, Server, Sparkles, X }
 import { usePathname } from "next/navigation";
 import { cx } from "@/components/ui/cx";
 import { useTranslations } from "next-intl";
+import { PlansLink } from "@/components/plans/plans-link";
 import { type Status } from "@/lib/landing/products";
 import { closedMenu, menuReducer, type MenuState } from "./menu-state";
 import { useProducts, useSolutions } from "@/lib/landing/products-client";
@@ -91,6 +92,7 @@ export function MarketingNav() {
       {trigger("solutions", t("solutions"))}
       {plain("/developers", t("developers"))}
       {plain("/pricing", t("pricing"))}
+      <PlansLink onClick={close} className="rounded-full px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink" />
       {plain("/roadmap", t("roadmap"))}
 
       {open === "products" && (
@@ -212,6 +214,7 @@ export function MarketingMenu() {
           <div className="my-2 border-t border-line" />
           <Link href="/developers" onClick={close} className={row}>{t("developers")}</Link>
           <Link href="/pricing" onClick={close} className={row}>{t("pricing")}</Link>
+          <PlansLink onClick={close} className={row} />
           <Link href="/roadmap" onClick={close} className={row}>{t("roadmap")}</Link>
           <div className="my-2 border-t border-line" />
           <Link href="/login" onClick={close} className={row}>{t("emailSignIn")}</Link>

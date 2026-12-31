@@ -1322,6 +1322,22 @@
         }
       }
     },
+    "plansVisibility": {
+      "title": "Plans page",
+      "lead": "Show or hide /plans and all links to it for customers. Off until real prices are set. Admins can always view it.",
+      "loadFailed": "Couldn't load plans visibility",
+      "stateVisible": "Visible to customers",
+      "stateHidden": "Hidden from customers",
+      "defaultOff": "Off by default.",
+      "updatedAt": "Updated {when}",
+      "preview": "Preview /plans",
+      "show": "Show to customers",
+      "showConfirm": "Press again to show",
+      "hide": "Hide from customers",
+      "hideConfirm": "Press again to hide",
+      "nowVisible": "Plans are now visible to customers.",
+      "nowHidden": "Plans are now hidden from customers."
+    },
     "people": {
       "title": "People",
       "lead": "Up to 500 accounts, newest first. Signing someone out ends every session they have, on every device.",
@@ -3733,5 +3749,95 @@
     "offlineDetail": "Check your internet connection and try again.",
     "errorTitle": "Couldn't check the status",
     "errorDetail": "Something went wrong on our side. Please try again."
+  },
+  "plans": {
+    "linkLabel": "Plans",
+    "kicker": "Plans",
+    "title": "Monthly plans",
+    "lead": "Choose a plan for included training jobs and hosted requests, or pay per job at any time.",
+    "loadFailed": "Couldn't load plans",
+    "refresh": "Refresh",
+    "testPricesLabel": "Test prices",
+    "testPricesNote": "All rupee amounts are test prices until final prices are set.",
+    "testPriceShort": "test price",
+    "gstNote": "All prices exclude 18% GST. The total with GST is shown below each price.",
+    "pricingCalloutTitle": "Monthly plans are available",
+    "pricingCalloutLead": "Compare Free, Starter and Business, or pay for one job at a time.",
+    "pricingCalloutCta": "View plans",
+    "hiddenBannerTitle": "Hidden from customers.",
+    "hiddenBannerLead": "Only admins can see this page right now. Other visitors get a 404 and no links.",
+    "hiddenBannerLink": "Open admin switch",
+    "notFoundTitle": "Page not found",
+    "notFoundLead": "There's nothing here.",
+    "notFoundPricing": "See pricing",
+    "notFoundHome": "Go home",
+    "teamLabel": "Team",
+    "currentPlanLabel": "Current plan:",
+    "currentBadge": "Current plan",
+    "perMonth": "/ month",
+    "withGst": "{total} with 18% GST",
+    "freeForever": "No monthly fee",
+    "includedFree": "Included by default",
+    "choosePlan": "Choose {plan}",
+    "upgradeTo": "Upgrade to {plan}",
+    "switchTo": "Switch to {plan}",
+    "signInLead": "Sign in to see your team's current plan or choose a subscription.",
+    "signInToChoose": "Sign in to choose",
+    "createTeamLead": "Create a team in Settings before choosing a plan.",
+    "createTeamCta": "Open Settings",
+    "ownerOnlyNote": "Only a team owner or admin can change or cancel the plan.",
+    "ownerOnlyShort": "Owner or admin only",
+    "finishPending": "Finish your pending payment first",
+    "cancelButton": "Cancel plan",
+    "cancelConfirm": "Press again to cancel",
+    "renewsOn": "Current period ends {date}.",
+    "endsOn": "Will not renew. Access continues until {date}.",
+    "startedNotice": "Subscription started for {plan}. Complete the test checkout link to activate it.",
+    "changedNotice": "Plan changed to {plan}.",
+    "cancelledNotice": "Auto-renewal is off. You keep your plan until the paid period ends.",
+    "openCheckout": "Open test checkout",
+    "perJobTitle": "Pay per job",
+    "perJobLead": "Available on every plan when you need extra jobs or a larger model size.",
+    "tierCol": "Job size",
+    "beforeGstCol": "Before GST",
+    "gstCol": "18% GST",
+    "totalCol": "Total",
+    "planName": {
+      "free": "Free",
+      "starter": "Starter",
+      "business": "Business"
+    },
+    "planTagline": {
+      "free": "Try Ekido with one small model.",
+      "starter": "For small teams shipping regularly.",
+      "business": "Large models, more seats and priority."
+    },
+    "tierShort": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "tier": {
+      "small": "Small (0.5B model, up to 500 rows)",
+      "medium": "Medium (0.5B up to 2,000 rows, or 1.5B up to 500 rows)",
+      "large": "Large (bigger models or more than 2,000 rows)"
+    },
+    "subStatus": {
+      "PENDING": "Payment pending",
+      "PAST_DUE": "Renewal past due",
+      "HALTED": "Paused after failed renewal",
+      "CANCELLED": "Cancelled"
+    },
+    "include": {
+      "jobsLifetime": "{count, plural, one {# small model per team, ever} other {# small models per team, ever}}",
+      "jobsPeriod": "{count, plural, one {# included job per billing period} other {# included jobs per billing period}}",
+      "requestsMonth": "{count} hosted requests per month",
+      "requestsPeriod": "{count} hosted requests per billing period",
+      "tiers": "Model sizes: {tiers}",
+      "seats": "{count, plural, one {# team seat} other {# team seats}}",
+      "priorityYes": "Priority training queue",
+      "priorityNo": "Standard training queue",
+      "payPerJob": "Pay per job always available"
+    }
   }
 }

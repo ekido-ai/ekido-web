@@ -22,12 +22,14 @@ const me = { user_id: "u1", email: "a@example.com", name: null, orgs: [] };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
 let on: Record<string, boolean>;
+let plansVisible: boolean;
 let calls: { method: string; path: string; body: unknown; confirm?: unknown }[];
 let door: "open" | "shut" | "new";
 let broken: string | null;
 
 beforeEach(() => {
   on = { org1: false, org2: false };
+  plansVisible = false;
   calls = [];
   broken = null;
   door = "open";
@@ -46,6 +48,13 @@ beforeEach(() => {
     }
     if (path === "/v1/admin/overview") return reply({ people: 3, teams: 2, teams_paused: 0, orders: { HELD: { count: 1, amount_paise: 11682 } }, bulk_runs_active: 0, paused: [], refused_today: 0 });
     if (path === "/v1/admin/switches") return reply([{ name: "orders", paused: false, since: null }]);
+    if (path === "/v1/admin/plans/visibility") {
+      if (method === "PUT") {
+        plansVisible = Boolean(body.visible);
+        return reply({ visible: plansVisible });
+      }
+      return reply({ visible: plansVisible, updated_at: null });
+    }
     if (`${method} ${path}` === broken) return reply({ error: "NOT_FOUND", detail: "No such team." }, 404);
     if (path === "/v1/me") return reply(me);
     if (path === "/v1/admin/orgs") return reply(teams);
@@ -206,5 +215,22 @@ describe("The admin area's lock", () => {
     vi.mocked(globalThis.fetch).mockResolvedValueOnce(reply({ error: "ADMIN_LOCKED", detail: "Open the admin area with your passkey." }, 403));
     fireEvent.click(people);
     await screen.findByRole("button", { name: "Open with passkey" });
+  });
+});
+
+describe("Plans visibility switch on Emergency stop tab", () => {
+  it("shows hidden by default and toggles with passkey confirmation", async () => {
+    renderEn(<AdminArea />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Emergency stop" }));
+    await screen.findByText("Hidden from customers");
+    const showBtn = screen.getByRole("button", { name: "Show to customers" });
+    fireEvent.click(showBtn);
+    fireEvent.click(screen.getByRole("button", { name: "Press again to show" }));
+    await screen.findByText("Plans are now visible to customers.");
+    await screen.findByText("Visible to customers");
+    const asked = 'PUT /v1/admin/plans/visibility {"visible":true}';
+    expect(calls.filter((c) => c.path === "/v1/admin/plans/visibility" && c.method === "PUT")).toEqual([
+      { method: "PUT", path: "/v1/admin/plans/visibility", body: { visible: true }, confirm: { challenge_id: "c1", credential: { signed: asked } } },
+    ]);
   });
 });

@@ -203,7 +203,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     ["/products/", "/solutions", "/developers", "/pricing", "/trust", "/roadmap", "/provide", "/help", "/security", "/privacy", "/terms", "/acceptable-use", "/login", "/deletion-status"].some((p) => path.startsWith(p));
   // A customer's own screens (train a model, a job, settings) are a normal SaaS app: no chain status and no wallet button in the header.
   // They pay in rupees; the chain is a proof layer, shown on the pages that are about it.
-  const customer = ["/train", "/models", "/my-devices", "/settings", "/prepare"].some((p) => path.startsWith(p)) || (path.startsWith("/jobs/") && !path.startsWith("/jobs/new"));
+  const customer = ["/train", "/models", "/my-devices", "/settings", "/prepare", "/plans"].some((p) => path.startsWith(p)) || (path.startsWith("/jobs/") && !path.startsWith("/jobs/new"));
   return (
     <div className="app-backdrop relative flex min-h-full flex-col">
       <a
