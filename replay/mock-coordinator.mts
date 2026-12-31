@@ -300,6 +300,8 @@ const server = createServer(async (req, res) => {
       });
       return res.end(req.method === "OPTIONS" ? "" : JSON.stringify({ user_id: "u_demo", email: "demo@example.com", name: null, orgs: [] }));
     }
+    // Public site config (GET /v1/config): the plans page stays hidden, as on a fresh server.
+    if (url.pathname === "/v1/config" && req.method === "GET") return send(res, 200, { plans_visible: false });
     // Public recipe list (GET /v1/recipes), so /train renders in local e2e runs with real recipe ids and texts from the repo.
     if (url.pathname === "/v1/recipes" && (req.method === "GET" || req.method === "OPTIONS")) {
       const recipes = [
