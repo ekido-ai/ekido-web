@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 /*
- * The landing page, and only that (DESIGN.md): a centred hero with the product under it, a proof strip, three feature
+ * The landing page, and only that: a centred hero with the product under it, a proof strip, three feature
  * rows that each show a real piece of the product, a metrics band, the product grid, a comparison, a short FAQ and a
  * call to action. Everything deeper lives on its own page (products, solutions, developers, pricing, trust, roadmap).
  * Measured numbers come from replay/recordings/real-run-2026-11-04.json; product screens use example data and say so.
